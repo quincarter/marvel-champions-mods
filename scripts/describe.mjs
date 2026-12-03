@@ -279,7 +279,13 @@ const registry = [
   `creator: ${creator ? yamlScalar(creator) : `${TODO}: creator`}`,
   "permission:",
   `  by: ${permissionBy ? yamlScalar(permissionBy) : `${TODO}: who granted permission`}`,
-  `  evidence: ${yamlScalar(`packs/${id}/PERMISSION.md (and pack.json permission)`)}`,
+  // PERMISSION.md is only cited as evidence once it records real evidence of a granted permission; until then the
+  // field stays a TODO, so the entry is never written.
+  `  evidence: ${
+    permissionEvidence && permissionStatus === "granted"
+      ? yamlScalar(`packs/${id}/PERMISSION.md (and pack.json permission): ${permissionEvidence}`)
+      : `${TODO}: permission evidence (--permission-evidence) and --permission-status granted`
+  }`,
   `  date: ${permissionDate ? yamlScalar(permissionDate) : `${TODO}: YYYY-MM-DD`}`,
   `tags: [${kind}]`,
   ...(flag("summary") ? [`summary: ${yamlScalar(flag("summary"))}`] : []),
