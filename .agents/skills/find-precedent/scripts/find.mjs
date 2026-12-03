@@ -55,9 +55,18 @@ const repo = ensureRepo();
 // folders, so switching --repo, checking out another commit or editing a script rebuilds it.
 const sha1 = (text) => createHash("sha1").update(text).digest("hex");
 const gitOut = (...args) => spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" }).stdout ?? "";
-const revision = sha1(
-  `${gitOut("rev-parse", "HEAD").trim()}\n${gitOut("status", "--porcelain", "--", "packages/cards/src", "packages/content/src/data")}`,
-);
+// Each changed or untracked file's content goes in too, so a second edit to an already-changed file rebuilds it.
+const dirty = gitOut("status", "--porcelain", "--untracked-files=all", "--", "packages/cards/src", "packages/content/src/data");
+const dirtyContent = dirty
+  .split("\n")
+  .map((line) => line.slice(3).trim().replace(/^.* -> /, ""))
+  .filter(Boolean)
+  .map((path) => {
+    const file = join(repo, path);
+    return `${path}:${existsSync(file) ? sha1(readFileSync(file)) : "deleted"}`;
+  })
+  .join("\n");
+const revision = sha1(`${gitOut("rev-parse", "HEAD").trim()}\n${dirty}\n${dirtyContent}`);
 const cacheFile = join(CACHE, `precedent-index-${sha1(resolve(repo)).slice(0, 12)}.json`);
 
 const walk = (dir, out = []) => {

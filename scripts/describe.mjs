@@ -271,6 +271,12 @@ const permissionLines = [
 ];
 const permission = permissionLines.join("\n");
 
+/** Whether a PERMISSION.md text records this grant: status granted, its grantor, date and evidence, and no TODO. */
+const permissionFileAgrees = (text) =>
+  !text.includes(TODO) &&
+  /^- Status: granted\s*$/m.test(text) &&
+  [permissionBy, permissionDate, permissionEvidence].every((v) => typeof v === "string" && text.includes(v));
+
 // ---- Registry entry (a pack kept in this repo: the `path:` form) ----------------------------------------------------
 const entryPath = join(REPO_ROOT, "packs", `${id}.yaml`);
 const registry = [
@@ -340,6 +346,12 @@ if (flags.get("write")) {
   }
   if (existsSync(entryPath)) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
   else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);
-  else writeFileSync(entryPath, registry);
+  else if (!permissionFileAgrees(readFileSync("PERMISSION.md", "utf8"))) {
+    // The entry cites PERMISSION.md: write it only when the file on disk (new or kept) records the same grant.
+    console.error(
+      `not writing packs/${id}.yaml: PERMISSION.md does not record status granted and the evidence given; update it (or pass --force) first`,
+    );
+    process.exitCode = 2;
+  } else writeFileSync(entryPath, registry);
   console.error(`wrote pack.json, CREDITS.md and PERMISSION.md; ${todos.length} TODO(s) remain`);
 }
