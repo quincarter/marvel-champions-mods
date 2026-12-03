@@ -113,7 +113,11 @@ if (!kind) {
 const sampleAuthor = "Marvel Champions Digital contributors";
 const creator = flag("creator") ?? (existing.authors?.[0] && existing.authors[0] !== sampleAuthor ? existing.authors[0] : undefined) ?? mod?.author;
 if (!creator) todo("authors: pass --creator \"Name\" (the person who made the cards)");
-const authors = creator ? [creator] : [`${TODO}: the creator's name`];
+// A pack can have several authors: keep the existing list, with --creator (if given) moved to the front.
+const existingAuthors = (existing.authors ?? []).filter((a) => a && a !== sampleAuthor && !isTodo(a));
+const authors = creator
+  ? [creator, ...existingAuthors.filter((a) => a !== creator)]
+  : [`${TODO}: the creator's name`];
 
 const name = existing.name && existing.name !== "Sample Sentinel" ? existing.name : (mod?.name ?? identities[0]?.name ?? existing.name ?? `${TODO}: pack name`);
 
@@ -302,15 +306,26 @@ if (flags.get("json")) {
 
 if (flags.get("write")) {
   const force = flags.get("force") === true;
-  const placeholder = (path) =>
-    !existsSync(path) || force || /TODO|sample pack|Sample Sentinel/.test(readFileSync(path, "utf8"));
+  // Replace a file only when nothing written by hand would be lost: it is missing, --force, the sample's text, or a
+  // draft with TODOs whose every other line is still in the new draft.
+  const placeholder = (path) => {
+    if (!existsSync(path) || force) return true;
+    const text = readFileSync(path, "utf8");
+    if (/sample pack|Sample Sentinel/.test(text)) return true;
+    if (!text.includes(TODO)) return false;
+    const draft = result.files[path];
+    return text
+      .split(/\r?\n/)
+      .filter((line) => line.trim() !== "" && !line.includes(TODO))
+      .every((line) => draft.includes(line));
+  };
   if (result.files["pack.json"].includes(TODO)) {
     console.error("not writing pack.json: it would contain a TODO placeholder. Pass --creator \"Name\" (and --name via pack.json) first.");
     process.exitCode = 2;
   } else writeFileSync("pack.json", result.files["pack.json"]);
   for (const path of ["CREDITS.md", "PERMISSION.md"]) {
     if (placeholder(path)) writeFileSync(path, result.files[path]);
-    else console.error(`kept your ${path} (it has no TODO or sample text; pass --force to replace it)`);
+    else console.error(`kept your ${path} (it has lines written by hand; fill its TODOs there, or pass --force to replace it)`);
   }
   if (existsSync(entryPath)) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
   else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);

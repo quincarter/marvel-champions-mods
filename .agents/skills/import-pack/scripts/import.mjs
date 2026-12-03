@@ -37,6 +37,10 @@ process.chdir(out);
 const validated = run("mc-pack", ["validate", ".", "--allow-unscripted"]);
 const { defects, unscripted, summary } = parseValidate(`${validated.stdout}\n${validated.stderr}`);
 console.log(`\n${summary}`);
+if (validated.status !== 0 && defects.length === 0) {
+  // validate failed before it could list problems (the SDK did not start, the pack did not load): show why.
+  console.log(`\nvalidate failed:\n${clip(`${validated.stdout}\n${validated.stderr}`, 1200)}`);
+}
 if (defects.length > 0) {
   console.log(`\n${defects.length} problem(s) to fix before scripting (see docs/validation-errors.md):`);
   for (const d of defects) console.log(`  ${d.path}: ${d.message}`);
@@ -49,4 +53,4 @@ for (const issue of unscripted) {
   console.log(`- ${abilityId}\n    card ${info?.card} "${info?.name}" (${info?.type}, ${info?.where})\n    text: ${clip(info?.text ?? "", 300)}`);
 }
 console.log(`\nNext: script each ability (script-card skill --pack ${id}), then run validate-and-fix --pack ${id}. Add packs/${id}.yaml (a path entry, README "Packs kept in this repo") when the pack is ready.`);
-process.exit(defects.length > 0 ? 1 : 0);
+process.exit(validated.status !== 0 || defects.length > 0 ? 1 : 0);
