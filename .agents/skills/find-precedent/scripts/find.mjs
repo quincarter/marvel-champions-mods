@@ -8,9 +8,10 @@
 //
 // The game's source is read from a clone: --repo <path>, $MC_GAME_REPO, or .cache/game-repo, which is made on first use
 // (a sparse, shallow clone of just packages/cards/src and packages/content/src/data; needs git and network).
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { join, relative } from "node:path";
+import { createHash } from "node:crypto";
+import { join, relative, resolve } from "node:path";
 import { REPO_ROOT } from "../../../../scripts/lib/pack-cards.mjs";
 
 const CACHE = join(REPO_ROOT, ".cache");
@@ -50,7 +51,14 @@ function ensureRepo() {
 }
 
 const repo = ensureRepo();
-const cacheFile = join(CACHE, "precedent-index.json");
+// One cache per clone, valid for one revision: the clone's HEAD plus its uncommitted changes under the two indexed
+// folders, so switching --repo, checking out another commit or editing a script rebuilds it.
+const sha1 = (text) => createHash("sha1").update(text).digest("hex");
+const gitOut = (...args) => spawnSync("git", ["-C", repo, ...args], { encoding: "utf8" }).stdout ?? "";
+const revision = sha1(
+  `${gitOut("rev-parse", "HEAD").trim()}\n${gitOut("status", "--porcelain", "--", "packages/cards/src", "packages/content/src/data")}`,
+);
+const cacheFile = join(CACHE, `precedent-index-${sha1(resolve(repo)).slice(0, 12)}.json`);
 
 const walk = (dir, out = []) => {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -99,11 +107,12 @@ function buildIndex() {
 }
 
 let index;
-if (!flag("refresh") && existsSync(cacheFile) && statSync(cacheFile).mtimeMs > statSync(join(repo, "packages")).mtimeMs) {
-  index = JSON.parse(readFileSync(cacheFile, "utf8"));
+const cached = !flag("refresh") && existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, "utf8")) : undefined;
+if (cached?.revision === revision) {
+  index = cached;
 } else {
-  console.error("Indexing the game's cards and scripts (once) ...");
-  index = buildIndex();
+  console.error("Indexing the game's cards and scripts (once per revision) ...");
+  index = { ...buildIndex(), revision };
   mkdirSync(CACHE, { recursive: true });
   writeFileSync(cacheFile, JSON.stringify(index));
 }

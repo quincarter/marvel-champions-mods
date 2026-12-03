@@ -154,10 +154,15 @@ if (identities[0]) {
   if (art && !ok) pictures.hero = { [identities[0].id]: `art/${art}` };
   else if (!art && !ok) todo("pictures.hero: add art/hero.webp (the hero select picture) and map the identity code to it");
 }
-const altArt = {};
+// Alternate art: the existing mapping wins; a file under alt-art/<lang>/ that no mapping names is added by its name.
+const altArt = existing.altArt ? structuredClone(existing.altArt) : {};
 for (const lang of dirs("alt-art")) {
+  const mapped = new Set(Object.values(altArt[lang] ?? {}));
   for (const f of files(join("alt-art", lang)).filter((f) => f.endsWith(".webp")).sort()) {
-    (altArt[lang] ??= {})[f.replace(/\.webp$/, "")] = `alt-art/${lang}/${f}`;
+    const path = `alt-art/${lang}/${f}`;
+    const code = f.replace(/\.webp$/, "");
+    if (mapped.has(path) || altArt[lang]?.[code] !== undefined) continue;
+    (altArt[lang] ??= {})[code] = path;
   }
 }
 
