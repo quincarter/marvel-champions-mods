@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+// Runs a kept pack's checks and prints one compact list of issues, each with a hint to the part of
+// docs/validation-errors.md that explains it, instead of pages of raw output.
+//
+//   node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> [--publish] [--no-test] [--games 1] [--json]
+//
+// Steps: `mc-pack validate . [--publish]` (which also type-checks abilities/ since SDK 0.53), then
+// `mc-pack test . --games <n>` (skipped with --no-test, and when validate fails, since a broken pack is not played),
+// both run inside packs/<id>/ with the SDK the repo root pins. Exit 0 when all pass (unscripted abilities count as a
+// failure), 1 otherwise.
+import { abilityIndex, clip, parseValidate, readCards, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
+import { join } from "node:path";
+
+const argv = usePack(process.argv.slice(2));
+const publish = argv.includes("--publish");
+const json = argv.includes("--json");
+const noTest = argv.includes("--no-test");
+const games = argv.includes("--games") ? argv[argv.indexOf("--games") + 1] : "1";
+
+const DOC = join(REPO_ROOT, "docs", "validation-errors.md").replaceAll("\\", "/");
+const HINTS = [
+  [/card code must start with|card code must be|card code is used/, `${DOC}#card-and-id-errors`],
+  [/ability id|names a card number/, `${DOC}#card-and-id-errors`],
+  [/is in neither the pack nor the base game/, `${DOC}#card-and-id-errors`],
+  [/keyword|uses keyword|hinder/, `${DOC}#card-and-id-errors (keyword table: docs/card-json.md)`],
+  [/missing |must be |needs |must have/, `${DOC}#card-and-id-errors (fields: docs/card-json.md)`],
+  [/DSL feature/, `${DOC}#uses-dsl-feature--which-this-game-version-lacks`],
+  [/encounter set|nemesis|scenario id|deck id|packCode/, `${DOC}#encounter-sets-decks-scenarios`],
+  [/pack\.json|permission|languages|altArt|pictures|CREDITS|PERMISSION|listed|sha256|unsafe file/, `${DOC}#packjson-art-and-permission`],
+  [/could not be checked/, `${DOC}#card-and-id-errors (wrong shape: compare with docs/card-json.md)`],
+];
+const hintFor = (message) => HINTS.find(([re]) => re.test(message))?.[1] ?? DOC;
+
+const report = { steps: [] };
+const step = (name, status, extra = {}) => report.steps.push({ name, status, ...extra });
+
+// 1. validate
+const validated = run("mc-pack", ["validate", ".", ...(publish ? ["--publish"] : [])]);
+const { defects, unscripted, summary } = parseValidate(`${validated.stdout}\n${validated.stderr}`);
+const index = abilityIndex(readCards());
+const unscriptedList = unscripted.map((issue) => {
+  const id = unscriptedId(issue);
+  const info = id ? index.get(id) : undefined;
+  return { id, card: info?.card, name: info?.name, text: clip(info?.text ?? "", 160) };
+});
+const loadFailure = defects.length === 0 && unscripted.length === 0 && validated.status !== 0;
+step("validate", validated.status === 0 ? "ok" : "fail", {
+  summary,
+  problems: defects.map((d) => ({ ...d, hint: hintFor(d.message) })),
+  unscripted: unscriptedList,
+  ...(loadFailure ? { raw: clip(`${validated.stdout}\n${validated.stderr}`, 600) } : {}),
+});
+
+// (Type errors in abilities/ come back from validate as problems on abilities/... paths: mc-pack runs tsc itself.)
+
+// 3. test
+if (noTest) step("test", "skipped", { reason: "--no-test" });
+else if (validated.status !== 0) step("test", "skipped", { reason: "validate failed" });
+else {
+  const tested = run("mc-pack", ["test", ".", "--games", games]);
+  const out = `${tested.stdout}\n${tested.stderr}`.split(/\r?\n/).filter(Boolean);
+  step("test", tested.status === 0 ? "ok" : "fail", {
+    failures: out.filter((l) => /fail|error|stuck|illegal/i.test(l)).slice(0, 12).map((l) => clip(l, 300)),
+    last: out.slice(-2),
+  });
+}
+
+const ok = report.steps.every((s) => s.status !== "fail");
+if (json) {
+  console.log(JSON.stringify(report, null, 2));
+} else {
+  for (const s of report.steps) {
+    console.log(`${s.name}: ${s.status.toUpperCase()}${s.reason ? ` (${s.reason})` : ""}${s.summary ? ` - ${s.summary}` : ""}`);
+    for (const p of s.problems ?? []) console.log(`  [problem] ${p.path}: ${p.message}\n      -> ${p.hint}`);
+    for (const u of s.unscripted ?? []) console.log(`  [unscripted] ${u.id} (card ${u.card} "${u.name}"): ${u.text}`);
+    for (const f of s.failures ?? []) console.log(`  [game] ${f}`);
+    if (s.raw) console.log(`  raw: ${s.raw}`);
+  }
+  console.log(ok ? "\nAll checks pass." : "\nFix the items above (mechanical ones yourself; DSL gaps and author questions are reported, not guessed).");
+}
+process.exit(ok ? 0 : 1);
