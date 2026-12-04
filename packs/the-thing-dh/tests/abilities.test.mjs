@@ -517,6 +517,58 @@ test("06 Rock 'Em: a confused hero removes no threat and gets nothing", () => {
   assert.equal(t.statuses(t.identity).tough, 0);
 });
 
+// Review 4806041448: each option is offered only if its status card can be placed (RRG 1.8 "Choose (Option)", p. 12;
+// "Status Cards", p. 41). A lone legal option resolves without a prompt.
+test("06 Rock 'Em: The Thing already tough -> only the villain is confused", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 3);
+  t.setStatus(t.identity, "tough", 1);
+  rockEm(t, t.mainScheme);
+  assert.equal(t.prompt, null, "no choice: confusing the villain is the only legal option");
+  assert.equal(t.threat(t.mainScheme), 0);
+  assert.deepEqual(t.statuses(t.villain), { stunned: 0, confused: 1, tough: 0 });
+  assert.equal(t.statuses(t.identity).tough, 1);
+});
+
+test("06 Rock 'Em: the villain already confused -> only The Thing gets a tough card", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 3);
+  t.setStatus(t.villain, "confused", 1);
+  rockEm(t, t.mainScheme);
+  assert.equal(t.prompt, null, "no choice: the tough card is the only legal option");
+  assert.equal(t.threat(t.mainScheme), 0);
+  assert.equal(t.statuses(t.identity).tough, 1);
+  assert.equal(t.statuses(t.villain).confused, 1);
+});
+
+test("06 Rock 'Em: neither status can be placed -> the threat is still removed, and nothing else happens", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 3);
+  t.setStatus(t.identity, "tough", 1);
+  t.setStatus(t.villain, "confused", 1);
+  const rock = t.hand("06");
+  t.giveResources(3);
+  assert.equal(t.canPlay(rock), true, "the thwart alone can be played");
+  t.play(rock);
+  pick(t, t.mainScheme);
+  assert.equal(t.prompt, null);
+  assert.equal(t.threat(t.mainScheme), 0);
+  assert.equal(t.statuses(t.identity).tough, 1);
+  assert.deepEqual(t.statuses(t.villain), { stunned: 0, confused: 1, tough: 0 });
+  assert.equal(t.zoneKind(rock), "discard");
+});
+
+test("06 Rock 'Em: both statuses can be placed -> both options are offered", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 3);
+  rockEm(t, t.mainScheme);
+  assert.deepEqual(t.options(), ["Give The Thing a tough status card", "Confuse the villain"]);
+  t.answer(/Confuse the villain/);
+  assert.equal(t.prompt, null);
+  assert.equal(t.statuses(t.villain).confused, 1);
+  assert.equal(t.statuses(t.identity).tough, 0);
+});
+
 // -- 07 True Grit -----------------------------------------------------------------------------------------------------
 
 test("07 True Grit: 2 damage to The Thing -> ready him and discard a status card", () => {
@@ -626,6 +678,32 @@ test("09 Sock 'Em: an enemy that survives gives nothing", () => {
   settle(t);
   assert.equal(t.damage(t.villain), 4);
   assert.equal(t.statuses(t.identity).tough, 0);
+});
+
+// Review 4806041457: the tough card is offered only if The Thing can take one; drawing is always legal.
+test("09 Sock 'Em: an already-tough Thing is not offered the tough card and draws", () => {
+  const t = setup();
+  t.setStatus(t.identity, "tough", 1);
+  const puppet = t.encounterInPlay("11");
+  engage(t, puppet);
+  t.giveResources(3);
+  t.play(t.hand("09"));
+  const before = handSize(t);
+  pick(t, puppet);
+  assert.equal(t.prompt, null, "no choice: drawing is the only legal option");
+  assert.notEqual(t.zoneKind(puppet), "playArea");
+  assert.equal(handSize(t), before + 1);
+  assert.equal(t.statuses(t.identity).tough, 1);
+});
+
+test("09 Sock 'Em: a Thing without a tough card is offered both", () => {
+  const t = setup();
+  const puppet = t.encounterInPlay("11");
+  engage(t, puppet);
+  t.giveResources(3);
+  t.play(t.hand("09"));
+  pick(t, puppet);
+  assert.deepEqual(t.options(), ["Give The Thing a tough status card", "Draw a card"]);
 });
 
 // -- 10 It's Clobberin' Time! -----------------------------------------------------------------------------------------

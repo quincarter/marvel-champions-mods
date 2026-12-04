@@ -23,6 +23,7 @@ import {
   andThen,
   attacksDealAdditionalDamageUntil,
   attacksGainKeywords,
+  canTakeStatus,
   cards,
   changeForm,
   chooseOne,
@@ -84,6 +85,21 @@ const discardAStatusFromYourHero = chooseOne(
   option("Discard his stunned status card", { when: hasStatus(yourIdentity, "stunned") }, removeStatus(yourIdentity, "stunned", { count: 1 })),
   option("Discard his confused status card", { when: hasStatus(yourIdentity, "confused") }, removeStatus(yourIdentity, "confused", { count: 1 })),
   option("Discard a tough status card", { when: hasStatus(yourIdentity, "tough") }, removeStatus(yourIdentity, "tough", { count: 1 })),
+);
+
+/**
+ * "Give The Thing a tough status card" / "confuse the villain" as one option of a "choose one": offered only if that
+ * card can be placed (`canTakeStatus`: one of each type, RRG 1.8 "Status Cards", p. 41; none of confused for a
+ * stalwart villain, "Stalwart", p. 40), because a player card's option that cannot be at least partially resolved
+ * cannot be chosen (RRG 1.8 "Choose (Option)", p. 12). The check is the Scarlet Twins' (Synthezoid modular:
+ * `exists(query("identity", { controller: "you", ...canTakeStatus(status) }))`), here as an option's `when`.
+ */
+const theThingCanTakeTough = exists(query("identity", { controller: "you", ...canTakeStatus("tough") }));
+const theVillainCanBeConfused = exists(query("villain", canTakeStatus("confused")));
+const giveTheThingToughOption = option(
+  "Give The Thing a tough status card",
+  { when: theThingCanTakeTough },
+  giveTough(yourIdentity),
 );
 
 /** "Discard this obligation." (to the encounter discard pile; the shared obligation helper's own step) */
@@ -183,7 +199,9 @@ export default definePackAbilities({
   // Thing a tough status card or confuse the villain." Clear the Area (04049): judged by the removal itself
   // (`removedLastThreat`), so a scheme already at 0, a partial removal or a confused hero gives nothing, while a side
   // scheme the thwart defeats, or one that gets threat back before this reads it, still counts (ruling October 10,
-  // 2025, The Search for Spiral).
+  // 2025, The Search for Spiral). Each option is offered only if its status card can be placed
+  // (`giveTheThingToughOption`, `theVillainCanBeConfused`); with neither, the threat is still removed and the choice is
+  // skipped.
   "x.the-thing-dh.06.rock-em-action": heroAction(
     { label: "thwart" },
     aScheme("scheme"),
@@ -191,8 +209,8 @@ export default definePackAbilities({
     ifThen(
       varAtLeast("cleared.removedLastThreat"),
       chooseOne(
-        option("Give The Thing a tough status card", giveTough(yourIdentity)),
-        option("Confuse the villain", confuse(theVillain)),
+        giveTheThingToughOption,
+        option("Confuse the villain", { when: theVillainCanBeConfused }, confuse(theVillain)),
       ),
     ),
   ),
@@ -226,7 +244,8 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Hero Action (attack): Deal 4 damage to an enemy. If that enemy is defeated by this attack, give The Thing a tough
-  // status card or draw a card." Berserker Barrage (35008): the attack's `defeated` result.
+  // status card or draw a card." Berserker Barrage (35008): the attack's `defeated` result. The tough card is offered
+  // only if The Thing can take one (`giveTheThingToughOption`); drawing is always offered.
   "x.the-thing-dh.09.sock-em-action": heroAction(
     { label: "attack" },
     anAttackableEnemy("enemy"),
@@ -234,7 +253,7 @@ export default definePackAbilities({
     ifThen(
       varAtLeast("hit.defeated"),
       chooseOne(
-        option("Give The Thing a tough status card", giveTough(yourIdentity)),
+        giveTheThingToughOption,
         option("Draw a card", draw(1)),
       ),
     ),
