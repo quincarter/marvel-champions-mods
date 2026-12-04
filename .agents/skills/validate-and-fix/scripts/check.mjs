@@ -7,7 +7,7 @@
 // Steps: `mc-pack validate . [--publish]` (which also type-checks abilities/ since SDK 0.53), then
 // `mc-pack test . --games <n>` (skipped with --no-test, and when validate fails, since a broken pack is not played),
 // both run inside packs/<id>/ with the SDK the repo root pins. Exit 0 when all pass (unscripted abilities count as a
-// failure), 1 otherwise.
+// failure), 1 otherwise; a skipped step (--no-test) is a partial result and exits 1 too.
 //
 // --publish is the registry-ready check, not just validate's flag: it first runs the registry's own preflight, the
 // script itself (scripts/build-entry.sh with PREFLIGHT_ONLY=1: the entry read with yq and jq, its path, pack.json's
@@ -31,6 +31,10 @@ const publish = argv.includes("--publish");
 const json = argv.includes("--json");
 const noTest = argv.includes("--no-test");
 const games = argv.includes("--games") ? argv[argv.indexOf("--games") + 1] : "1";
+// --publish plays the games exactly as the registry's build-entry.sh does (`mc-pack test .`, the SDK's own game count),
+// so a pack that would fail a later game there never passes here; --games applies to local passes only.
+const testArgs = publish ? ["test", "."] : ["test", ".", "--games", games];
+if (publish && argv.includes("--games")) console.error("--games is ignored with --publish: the games run as the registry runs them.");
 
 const DOC = join(REPO_ROOT, "docs", "validation-errors.md").replaceAll("\\", "/");
 const HINTS = [
@@ -140,7 +144,7 @@ step("validate", validated.status === 0 ? "ok" : "fail", {
 if (noTest) step("test", "skipped", { reason: "--no-test" });
 else if (validated.status !== 0) step("test", "skipped", { reason: "validate failed" });
 else {
-  const tested = run("mc-pack", ["test", ".", "--games", games]);
+  const tested = run("mc-pack", testArgs);
   const out = `${tested.stdout}\n${tested.stderr}`.split(/\r?\n/).filter(Boolean);
   const played = new Set(
     out.flatMap((l) => /pack cards played or revealed: (.+)$/.exec(l)?.[1].split(/,\s*/) ?? []).map((c) => c.trim()),
@@ -181,8 +185,9 @@ printAndExit();
 
 function printAndExit() {
 const ok = report.steps.every((s) => s.status !== "fail");
-// A registry-ready pass needs every step run: --publish with the games skipped is partial, and says so.
-const partial = publish && ok && report.steps.some((s) => s.status === "skipped");
+// A pass needs every step run: a skipped step (the games with --no-test) makes the result partial, locally too, and
+// it says so rather than "all checks pass".
+const partial = ok && report.steps.some((s) => s.status === "skipped");
 if (json) {
   report.result = !ok ? "fail" : partial ? "partial" : publish ? "registry-ready" : "local";
   console.log(JSON.stringify(report, null, 2));
@@ -197,8 +202,9 @@ if (json) {
       console.log("  The games never reached these cards: their scripts are unverified. Check each against its precedent and report it as untested.");
     if (s.raw) console.log(`  raw: ${s.raw}`);
   }
+  const skipped = report.steps.filter((s) => s.status === "skipped").map((s) => s.name).join(", ");
   const pass = partial
-    ? "Partial: the steps run pass, but a step was skipped, so the pack is NOT shown ready for its pull request. Rerun with --publish and without --no-test."
+    ? `Partial: the steps run pass, but ${skipped} did not run, so this is NOT a passing check${publish ? " and the pack is NOT shown ready for its pull request" : ""}. Rerun without --no-test${publish ? "" : " (and with --publish for registry readiness)"}.`
     : publish
       ? "All checks pass, including the registry's publish preflight and its build."
       : "All checks pass (a local authoring pass; run with --publish for registry readiness).";

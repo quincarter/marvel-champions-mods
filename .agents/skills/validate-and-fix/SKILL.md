@@ -13,9 +13,9 @@ Do not run `npm run pack:validate -- packs/<id>` and `npm run pack:test -- packs
 
 ```bash
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id>            # validate (typecheck included), test (1 game per deck)
-node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --no-test  # skip the games while editing
+node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --no-test  # skip the games while editing (the result is Partial, exit 1)
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --json     # machine-readable
-node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # registry readiness
+node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # registry readiness (the games run as the registry runs them)
 ```
 
 Without `--publish` a pass is a local authoring pass only. `--publish` first runs the registry's own preflight as a
@@ -29,8 +29,10 @@ pack.json's id. With no entry yet the step is skipped, nothing is run and the re
 skill drafts the entry; check the pack without `--publish` until then). When the step fails, the pack's code is
 never run: `validate`, `test` and `build` are reported as skipped, as `build-entry.sh` would. After validate and
 test, `--publish` builds the zip as the registry does (`mc-pack build` into a temporary folder; the pack folder is not
-touched), and the built pack.json must need no other pack. Only a full `--publish` pass (games and build included) means the pack is ready for its pull request: `--publish --no-test` ends as
-**Partial** and exits 1.
+touched), and the built pack.json must need no other pack. With `--publish` the games run exactly as `build-entry.sh`
+runs them (`mc-pack test .`, the SDK's own game count; `--games` is ignored). Only a full `--publish` pass (games and
+build included) means the pack is ready for its pull request. Any skipped step, `--no-test` included, ends as
+**Partial** and exits 1, with or without `--publish`: a pass without games is never reported as passing.
 
 Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]`, `[game]` and `[untested]`
 lines. A broken pack is not played, so `test` is skipped when the others fail. Exit code 0 only when everything passes

@@ -53,6 +53,7 @@ function checkWithSentinelEnv(root, pack, env, ...args) {
       'import { appendFileSync, writeFileSync } from "node:fs";',
       'import { join } from "node:path";',
       `appendFileSync(${JSON.stringify(marker)}, process.argv[2] + "\\n");`,
+      `appendFileSync(${JSON.stringify(marker + ".args")}, process.argv.slice(2).join(" ") + "\\n");`,
       'if (process.argv[2] === "build") {',
       '  if (process.env.MC_FAKE_BUILD === "fail") { console.error("build broke"); process.exit(1); }',
       '  const requires = process.env.MC_FAKE_BUILD === "requires" ? { packs: ["other"] } : {};',
@@ -77,7 +78,12 @@ test("without --publish there is no registry step (a local authoring pass)", () 
     const { out, ran } = checkWithSentinel(f.root, f.pack, "--no-test");
     assert.equal(registryStep(out), undefined);
     assert.deepEqual(ran, ["validate"]);
-    assert.equal(json(out).result, "local");
+    // The games were skipped: partial, not a pass, locally too.
+    assert.equal(json(out).result, "partial");
+    assert.equal(out.status, 1);
+    const played = checkWithSentinel(f.root, f.pack);
+    assert.equal(json(played.out).result, "local");
+    assert.equal(played.out.status, 0);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
@@ -138,6 +144,8 @@ test("--publish: a matching entry is registry-ready; --no-test is only partial",
     rmSync(join(f.root, "mc-pack-was-run"));
     const full = checkWithSentinel(f.root, f.pack, "--publish");
     assert.deepEqual(full.ran, ["validate", "test", "build"]);
+    // The games run as the registry runs them: no --games, the SDK's own count.
+    assert.match(readFileSync(join(f.root, "mc-pack-was-run.args"), "utf8"), /^test \.$/m);
     assert.equal(json(full.out).result, "registry-ready", full.out.stdout);
     assert.equal(full.out.status, 0);
   } finally {
