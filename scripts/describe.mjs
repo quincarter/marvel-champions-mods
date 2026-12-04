@@ -169,7 +169,9 @@ for (const lang of dirs("alt-art")) {
 // Permission and credits.
 const modPerm = mod?.permission;
 const granted = modPerm?.status === "granted";
-const permissionBy = flag("permission-by") ?? existing.permission?.by ?? (granted ? mod?.author : undefined);
+// The grantor is never inferred from the author: they can be different people. Only the flag, an existing pack.json or
+// a grantor the mod.json names itself (`permission.by`).
+const permissionBy = flag("permission-by") ?? existing.permission?.by ?? modPerm?.by;
 const permissionDate = flag("permission-date") ?? existing.permission?.date ?? modPerm?.date;
 const permissionScope = flag("permission-scope") ?? existing.permission?.scope ?? modPerm?.scope;
 const permissionEvidence = flag("permission-evidence") ?? existing.permission?.evidence;
