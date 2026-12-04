@@ -8,7 +8,13 @@
 // `mc-pack test . --games <n>` (skipped with --no-test, and when validate fails, since a broken pack is not played),
 // both run inside packs/<id>/ with the SDK the repo root pins. Exit 0 when all pass (unscripted abilities count as a
 // failure), 1 otherwise.
-import { abilityIndex, clip, parseValidate, readCards, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
+//
+// --publish is the registry-ready check, not just validate's flag: it first runs the registry's own preflight
+// (scripts/build-entry.sh), which refuses a pack with a DRAFT file (mc-pack skips the permission check for one and
+// would pass) or with `requires.packs`, and reports it as the "registry" step. Without --publish the result is a local
+// authoring pass only, and the output says so.
+import { abilityIndex, clip, parseValidate, readCards, readJson, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const argv = usePack(process.argv.slice(2));
@@ -33,6 +39,18 @@ const hintFor = (message) => HINTS.find(([re]) => re.test(message))?.[1] ?? DOC;
 
 const report = { steps: [] };
 const step = (name, status, extra = {}) => report.steps.push({ name, status, ...extra });
+
+// 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack.
+if (publish) {
+  const refusals = [];
+  if (existsSync("DRAFT")) refusals.push("the pack has a DRAFT file: it is not ready to publish (delete DRAFT once the pack is finished)");
+  const required = readJson("pack.json").requires?.packs ?? [];
+  if (required.length > 0)
+    refusals.push(`pack.json requires other packs (${required.join(", ")}): not supported in the registry yet`);
+  step("registry", refusals.length === 0 ? "ok" : "fail", {
+    problems: refusals.map((message) => ({ path: "pack.json", message, hint: "README.md, Packs kept in this repo" })),
+  });
+}
 
 // 1. validate
 const validated = run("mc-pack", ["validate", ".", ...(publish ? ["--publish"] : [])]);
@@ -76,6 +94,9 @@ if (json) {
     for (const f of s.failures ?? []) console.log(`  [game] ${f}`);
     if (s.raw) console.log(`  raw: ${s.raw}`);
   }
-  console.log(ok ? "\nAll checks pass." : "\nFix the items above (mechanical ones yourself; DSL gaps and author questions are reported, not guessed).");
+  const pass = publish
+    ? "All checks pass, including the registry's publish preflight."
+    : "All checks pass (a local authoring pass; run with --publish for registry readiness).";
+  console.log(ok ? `\n${pass}` :"\nFix the items above (mechanical ones yourself; DSL gaps and author questions are reported, not guessed).");
 }
 process.exit(ok ? 0 : 1);

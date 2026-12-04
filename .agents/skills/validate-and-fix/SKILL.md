@@ -15,7 +15,13 @@ Do not run `npm run pack:validate -- packs/<id>` and `npm run pack:test -- packs
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id>            # validate (typecheck included), test (1 game per deck)
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --no-test  # skip the games while editing
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --json     # machine-readable
+node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # registry readiness
 ```
+
+Without `--publish` a pass is a local authoring pass only. `--publish` adds the registry's own preflight
+(`scripts/build-entry.sh`) as a `registry` step: a `DRAFT` file or `requires.packs` fails it, even though
+`mc-pack validate --publish` alone passes a draft (it skips the permission check for one). Only a `--publish` pass
+means the pack is ready for its pull request.
 
 Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]` and `[game]`
 lines. A broken pack is not played, so `test` is skipped when the others fail. Exit code 0 only when everything passes
