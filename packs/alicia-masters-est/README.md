@@ -34,10 +34,8 @@ Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204), which a
   option cancels a minion's scheme.
 - **Clay** has an ally you control use a basic power with no consequential damage (game #1178).
 - **Bound** stops only the attached identity's basic powers (thwart, attack, defense, recovery) and its events, so
-  "(thwart)" and "(attack)" abilities stay usable (game #1174). Known SDK gap: the defense half uses the engine's
-  `cannotDefend`, which also stops a "(defense)" ability (such as Herc's Helm) from making her the defender, though
-  RRG 1.8 p. 15 says that is not a basic defense. The SDK has no basic-defense-only restriction yet; a `todo` test
-  records the right behaviour.
+  "(thwart)", "(attack)" and "(defense)" abilities stay usable (game #1174; the defense half is the basic-only
+  `cannotMakeBasicDefenses()`, since RRG 1.8 p. 15 says a defense-labeled ability is not a basic defense).
 
 `tests/abilities.test.mjs` tests every ability with the SDK's `abilityTest` (`node --test
 packs/alicia-masters-est/tests/*.test.mjs`).

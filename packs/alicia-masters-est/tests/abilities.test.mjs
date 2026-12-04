@@ -612,10 +612,8 @@ test("12 constant: the attached identity cannot defend, nor recover in alter-ego
  * Alicia by surgery): "Hero Interrupt (defense): When the villain attacks you, exhaust Herc's Helm → that attack gets
  * -1 ATK." RRG 1.8 "Defend, Defense" (p. 15): a defense-labeled ability makes the identity the defender ("considered to
  * have defended the attack"), and "Resolving a defense-labeled ability is not a basic defense". Bound stops basic powers
- * only, so the Helm's defense should still make Alicia the defender. The script uses `cannotDefend` (Wrapped in Metal,
- * 32150), the only defense restriction the SDK has, and it also keeps a "(defense)" ability from making her the
- * defender: the engine's `RuleSpec cannotDefend` has no basic-only form (as `cannotThwart`/`cannotAttack` have
- * `basicOnly`). Reported as an SDK gap; the test below is the behaviour Bound should have.
+ * only, so the Helm's defense still makes Alicia the defender: Bound's defense half is the basic-only
+ * `cannotMakeBasicDefenses()` (the engine's `cannotDefend` with `basicOnly`, PR #1204).
  */
 function hercsHelmAgainstTheVillain(t) {
   const helm = t.inPlay("59015", { attachTo: t.identity });
@@ -640,12 +638,11 @@ test("12 constant: control: without Bound, Herc's Helm's (defense) interrupt mak
 
 test(
   "12 constant: Bound leaves a (defense) ability usable: Herc's Helm still makes Alicia the defender",
-  { todo: "SDK: cannotDefend has no basic-only form; Bound's basic-defense ban also stops (defense) abilities" },
   () => {
     const t = abilityTest(pack);
     bound(t);
     const { helm, defended } = hercsHelmAgainstTheVillain(t);
-    assert.equal(t.instance(helm).exhausted, true, "the Helm was used (its -1 ATK resolves today)");
+    assert.equal(t.instance(helm).exhausted, true, "the Helm was used");
     assert.deepEqual(
       defended.map((e) => [e.event.defenderInstanceId, e.event.basic]),
       [[t.identity, false]],
