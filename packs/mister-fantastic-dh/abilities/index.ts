@@ -150,7 +150,8 @@ export default definePackAbilities({
   // form, not in hero form, so `titled`, which reads an ally's title or subtitle and an identity's faceup side only
   // (RRG 1.8 "Identity", p. 23; "Subtitle", p. 41). Invisible Woman's reciprocal Great Minds reads "Reed Richards" the
   // same way (`x.invisible-woman-dh.01b`). The engine matches a title exactly, so card 02's subtitle is stored in title
-  // case ("Sue Storm"; the picture prints it in capitals) (abilityTest "01b Great Minds: ... Sue Storm ...").
+  // case ("Sue Storm"; the picture prints it in capitals) (abilityTest "01b Great Minds: ... Sue Storm ...", and
+  // "01b Great Minds: p2's Invisible Woman identity ... (fixture pack)", which seats that identity in each form).
   "x.mister-fantastic-dh.01b.great-minds": resource(
     generatesAmount("mental", ifElse(exists(titled("Sue Storm")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },

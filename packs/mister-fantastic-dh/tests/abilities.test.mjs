@@ -303,6 +303,79 @@ test("01b Great Minds: Sue Storm under another player's control counts; another 
   assert.ok(u.rejection(payCommand(u, u.hand("06"), [greatMinds(u)])), "1 resource: p2's identity is not Sue Storm");
 });
 
+// TEST FIXTURE, not a shipped pack and not the real Invisible Woman pack. The registry builds and tests each pack on its
+// own branch, and packs that need another pack (`requires.packs`) are refused (AGENTS.md), so this test cannot load
+// `packs/invisible-woman-dh`. It seats instead a stand-in pack under that pack's id holding only Invisible Woman's
+// identity card as printed (x.invisible-woman-dh.01a: hero sides Invisible Woman, alter-ego side Sue Storm), with no
+// abilities, through `abilityTest`'s `extraPacks`. Its obligation and nemesis are a Core hero's (Captain Marvel's), only
+// so the table can be set up; nothing here reads them.
+const heroSide = (traits, atk, thw) => ({
+  faceName: "Invisible Woman",
+  traits,
+  atk,
+  thw,
+  def: 2,
+  handSize: 4,
+  keywords: [],
+  text: { printed: "", current: "" },
+  abilities: [],
+});
+const INVISIBLE_WOMAN_FIXTURE = {
+  manifest: { ...pack.manifest, id: "invisible-woman-dh", name: "Invisible Woman (test fixture)" },
+  files: new Map(),
+  cards: [
+    {
+      id: "x.invisible-woman-dh.01a",
+      name: "Invisible Woman",
+      setCode: "invisible-woman-dh",
+      cycleId: "invisible-woman-dh",
+      collectorNumber: "1A/1B",
+      quantityInSet: 1,
+      unique: true,
+      type: "hero_identity",
+      hp: 8,
+      hero: { ...heroSide(["FANTASTIC FOUR", "INVISIBLE"], 1, 2), handSize: 5 },
+      alterEgo: {
+        faceName: "Sue Storm",
+        traits: ["GENIUS"],
+        rec: 3,
+        handSize: 6,
+        keywords: [],
+        text: { printed: "", current: "" },
+        abilities: [],
+      },
+      additionalHeroForms: [heroSide(["FANTASTIC FOUR", "PSIONIC"], 2, 1)],
+      obligationCardId: "01175",
+      nemesisEncounterSetId: "captain_marvel_nemesis",
+    },
+  ],
+  decks: [],
+  abilities: {},
+};
+const SUE_IDENTITY = "x.invisible-woman-dh.01a";
+
+test("01b Great Minds: p2's Invisible Woman identity counts as Sue Storm only in alter-ego form (fixture pack)", () => {
+  // M1 (README "Great Minds"): the identity names Sue Storm only while its alter-ego side is faceup (RRG 1.8 "Identity",
+  // p. 23). Reed Richards (p1, alter-ego) pays for Unstable Uniform (cost 2) with Great Minds alone.
+  const t = setup({ form: "alterEgo", extraPacks: [INVISIBLE_WOMAN_FIXTURE], players: [{ hero: SUE_IDENTITY, form: "alterEgo" }] });
+  assert.equal(String(t.instance(t.identityOf("p2")).cardId), SUE_IDENTITY);
+  assert.equal(t.state.players[1].identity.form, "alterEgo");
+  const uniform = t.hand("06"); // cost 2, Tech
+  t.do(payCommand(t, uniform, [greatMinds(t)]));
+  settle(t);
+  assert.equal(t.zoneKind(uniform), "attachment", "2 resources: p2's Sue Storm is in play");
+
+  const u = setup({ form: "alterEgo", extraPacks: [INVISIBLE_WOMAN_FIXTURE], players: [{ hero: SUE_IDENTITY, form: "hero" }] });
+  assert.equal(u.state.players[1].identity.form, "hero");
+  const uniform2 = u.hand("06");
+  assert.ok(
+    u.rejection(payCommand(u, uniform2, [greatMinds(u)])),
+    "1 resource: p2's identity in hero form (Invisible Woman) is not Sue Storm",
+  );
+  assert.equal(u.zoneKind(uniform2), "hand");
+  assert.equal(u.exhausted(u.identity), false, "the rejected payment did not use Great Minds");
+});
+
 // -- 02 Invisible Woman -------------------------------------------------------------------------------------------
 
 test("02 Invisible Woman: after she enters play, ready your identity", () => {
