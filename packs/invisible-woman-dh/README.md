@@ -39,7 +39,8 @@ Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Forcefu
 - **Great Minds.** "If Reed Richards is in play" reads the title as Mister Fantastic's pack reads its reciprocal "Sue
   Storm": the Mister Fantastic ally (subtitle Reed Richards) under any player's control, or a Mister Fantastic identity
   in alter-ego form, not in hero form (RRG 1.8 "Identity", p. 23; "Subtitle", p. 41). Tested here with the ally under
-  p1 and p2; the identity case needs the other pack at the table, which `abilityTest` can't seat yet.
+  p1 and p2, and with a Mister Fantastic identity under p2 in each form (2 resources in alter-ego form, 1 in hero form),
+  seated from a test-only stand-in of that pack's identity card (`extraPacks`), since a registry branch holds one pack.
 - **Force Shields** gives its tough cards to any friendly characters, any player's (Quin, 2026-12-04), each one that can
   still take a tough card. X is the number of [physical] cards discarded, at least 1.
 - **Psionic Fields** is one attack, as Fists of Fury (64004): its second damage is that attack's damage too (the

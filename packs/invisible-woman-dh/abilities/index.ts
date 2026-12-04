@@ -144,6 +144,7 @@ export default definePackAbilities({
   // Richards; RRG 1.8 "Subtitle", p. 41: an alias the character uses) or a Mister Fantastic identity in alter-ego form.
   // Not that identity in hero form: a card that names an alter-ego by title names only that side (RRG 1.8 "Identity",
   // p. 23), and the facedown side is out of play. The ally's subtitle is stored in title case, as titles match exactly.
+  // (abilityTest "01b Great Minds: p2's Mister Fantastic identity ... (fixture pack)" seats that identity in each form.)
   "x.invisible-woman-dh.01b.great-minds": resource(
     generatesAmount("mental", ifElse(exists(titled("Reed Richards")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },

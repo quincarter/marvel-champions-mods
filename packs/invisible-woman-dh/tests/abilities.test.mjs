@@ -215,6 +215,84 @@ test("01b Great Minds: Reed Richards under another player's control counts; anot
   );
 });
 
+// TEST FIXTURE, not a shipped pack and not the real Mister Fantastic pack. The registry builds and tests each pack on
+// its own branch, and packs that need another pack (`requires.packs`) are refused (AGENTS.md), so this test cannot load
+// `packs/mister-fantastic-dh`. It seats instead a stand-in pack under that pack's id holding only Mister Fantastic's
+// identity card as printed (x.mister-fantastic-dh.01a: hero side Mister Fantastic, alter-ego side Reed Richards), with
+// no abilities, through `abilityTest`'s `extraPacks`. Its obligation and nemesis are a Core hero's (Captain Marvel's),
+// only so the table can be set up; nothing here reads them.
+const MISTER_FANTASTIC_FIXTURE = {
+  manifest: { ...pack.manifest, id: "mister-fantastic-dh", name: "Mister Fantastic (test fixture)" },
+  files: new Map(),
+  cards: [
+    {
+      id: "x.mister-fantastic-dh.01a",
+      name: "Mister Fantastic",
+      setCode: "mister-fantastic-dh",
+      cycleId: "mister-fantastic-dh",
+      collectorNumber: "1A/1B",
+      quantityInSet: 1,
+      unique: true,
+      type: "hero_identity",
+      hp: 12,
+      hero: {
+        faceName: "Mister Fantastic",
+        traits: ["FANTASTIC FOUR", "GENIUS"],
+        atk: 1,
+        thw: 3,
+        def: 2,
+        handSize: 4,
+        keywords: [],
+        text: { printed: "", current: "" },
+        abilities: [],
+      },
+      alterEgo: {
+        faceName: "Reed Richards",
+        traits: ["GENIUS", "SCIENTIST"],
+        rec: 4,
+        handSize: 5,
+        keywords: [],
+        text: { printed: "", current: "" },
+        abilities: [],
+      },
+      obligationCardId: "01175",
+      nemesisEncounterSetId: "captain_marvel_nemesis",
+    },
+  ],
+  decks: [],
+  abilities: {},
+};
+const REED_IDENTITY = "x.mister-fantastic-dh.01a";
+
+test("01b Great Minds: p2's Mister Fantastic identity counts as Reed Richards only in alter-ego form (fixture pack)", () => {
+  // M1 (README "Great Minds"): the identity names Reed Richards only while its alter-ego side is faceup (RRG 1.8
+  // "Identity", p. 23). Sue Storm (p1, alter-ego) pays for Central City Estate (cost 2) with Great Minds alone.
+  const t = setup({ form: "alterEgo", extraPacks: [MISTER_FANTASTIC_FIXTURE], players: [{ hero: REED_IDENTITY, form: "alterEgo" }] });
+  assert.equal(String(t.instance(t.identityOf("p2")).cardId), REED_IDENTITY);
+  assert.equal(t.state.players[1].identity.form, "alterEgo");
+  const estate = t.hand("03"); // cost 2
+  payWithGreatMinds(t, estate);
+  settle(t);
+  assert.equal(t.zoneKind(estate), "playArea", "2 resources: p2's Reed Richards is in play");
+  assert.equal(t.exhausted(t.identity), true, "Central City Estate is not Tech");
+
+  const u = setup({ form: "alterEgo", extraPacks: [MISTER_FANTASTIC_FIXTURE], players: [{ hero: REED_IDENTITY, form: "hero" }] });
+  assert.equal(u.state.players[1].identity.form, "hero");
+  const estate2 = u.hand("03");
+  assert.ok(
+    u.rejection({
+      type: "playCard",
+      playerId: u.player,
+      cardInstanceId: estate2,
+      payment: [{ ability: { instanceId: u.identity, abilityId: u.abilityIdOf("01b.great-minds") } }],
+      attachToInstanceId: null,
+    }),
+    "1 resource: p2's identity in hero form (Mister Fantastic) is not Reed Richards",
+  );
+  assert.equal(u.zoneKind(estate2), "hand");
+  assert.equal(u.exhausted(u.identity), false, "the rejected payment did not use Great Minds");
+});
+
 // -- 01c Invisible Woman (Psionic hero): Invisible Barrier ------------------------------------------------------------
 
 test("01c Invisible Barrier: an enemy with 2+ ATK attacking her takes 1 damage", () => {
