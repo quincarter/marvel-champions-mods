@@ -18,6 +18,7 @@
 // lists every scripted card they never reached as `[untested]`. A smoke game proves a script loads and plays without
 // breaking, not that it does what its card says: an untested card is reported as unverified, never as passing.
 import { abilityIndex, clip, parseValidate, readCards, readJson, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -63,7 +64,8 @@ function readEntry(text) {
     if (/^(true|false)$/i.test(v)) return /^true$/i.test(v);
     if (/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(v)) return Number(v);
     if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean);
-    if (/^[[{&*!|>%@`]/.test(v)) throw new Error(`a value this check does not read: ${raw.trim()}`);
+    if (/^[[{&*!|>%@`\-?:,\]}#]/.test(v) || /:(\s|$)|\s#|\t/.test(v))
+      throw new Error(`a value this check does not read as YAML: ${raw.trim()}`);
     return v;
   };
   try {
@@ -89,8 +91,29 @@ function readEntry(text) {
   return { entry };
 }
 
-/** build-entry.sh's `jq -e` test: present, and neither null nor false. Empty strings are refused too. */
-const present = (v) => v !== undefined && v !== null && v !== false && v !== "";
+/**
+ * The entry as the registry reads it: with mikefarah yq v4 (what build-entry.sh runs) when it is installed, else with
+ * readEntry's strict reading. MC_ENTRY_PARSER=builtin forces the latter (tests).
+ */
+function parseEntry(path) {
+  if (process.env.MC_ENTRY_PARSER !== "builtin") {
+    const version = spawnSync("yq", ["--version"], { encoding: "utf8", shell: false });
+    if (version.status === 0 && /mikefarah|version v?4\./i.test(`${version.stdout}${version.stderr}`)) {
+      const parsed = spawnSync("yq", ["-o=json", ".", path], { encoding: "utf8", shell: false });
+      if (parsed.status !== 0) return { error: `yq could not read it: ${(parsed.stderr || "").trim().split(/\r?\n/)[0]}` };
+      try {
+        const entry = JSON.parse(parsed.stdout || "null");
+        return entry && typeof entry === "object" && !Array.isArray(entry) ? { entry } : { error: "it is not a mapping" };
+      } catch {
+        return { error: "yq gave no JSON" };
+      }
+    }
+  }
+  return readEntry(readFileSync(path, "utf8"));
+}
+
+/** build-entry.sh's `jq -e` test, made stricter: a non-empty string or a number (never null, false, a list or a map). */
+const present = (v) => (typeof v === "string" && v.trim() !== "") || typeof v === "number";
 
 // 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack, for a pack kept here
 // (the `path:` entry packs/<id>.yaml).
@@ -113,13 +136,13 @@ if (publish) {
   else if (!inPacks) refuse("pack.json", `this folder is not packs/${id}/: pack.json's id and the folder must match`);
   else if (!existsSync(entryPath)) noEntry = true;
   else {
-    const { entry = {}, error } = readEntry(readFileSync(entryPath, "utf8"));
+    const { entry = {}, error } = parseEntry(entryPath);
     if (error) refuse(where.entry, `the entry is malformed YAML for this check: ${error}`);
     if (entry.id !== id) refuse(where.entry, `the entry's id is ${entry.id ?? "missing"}, not ${id} (pack.json's id and the file name)`);
     for (const [key, v] of [["creator", entry.creator], ["permission.by", entry.permission?.by], ["permission.evidence", entry.permission?.evidence], ["permission.date", entry.permission?.date]])
       if (!present(v)) refuse(where.entry, `.${key} is missing`);
     if (entry.path !== `packs/${id}`) refuse(where.entry, `path must be packs/${id} (it is ${entry.path ?? "missing"}): a pack kept here is a path entry`);
-    if (present(entry.adopt) && entry.adopt !== "game") refuse(where.entry, "adopt can only be game");
+    if (![undefined, null, false, "game"].includes(entry.adopt)) refuse(where.entry, "adopt can only be game");
     const other = ["repo", "tag", "commit"].filter((k) => present(entry[k]));
     if (other.length > 0) refuse(where.entry, `give either path or repo/tag/commit, not both (it has ${other.join(", ")})`);
   }

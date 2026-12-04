@@ -22,6 +22,7 @@ const check = (pack, ...args) =>
 const registryStep = (out) => JSON.parse(out.stdout).steps.find((s) => s.name === "registry");
 
 /** Runs check.mjs with a stand-in mc-pack that only records that it was called, so a test sees whether pack code ran. */
+let parser;
 function checkWithSentinel(root, pack, ...args) {
   const cli = join(root, "fake-mc-pack.mjs");
   const marker = join(root, "mc-pack-was-run");
@@ -31,7 +32,7 @@ console.log("@x: valid");
 `);
   const out = spawnSync(process.execPath, [SCRIPT, "--pack", pack, "--json", ...args], {
     encoding: "utf8",
-    env: { ...process.env, MC_PACK_CLI: cli },
+    env: { ...process.env, MC_PACK_CLI: cli, ...(parser ? { MC_ENTRY_PARSER: parser } : {}) },
   });
   return { out, ran: existsSync(marker) ? readFileSync(marker, "utf8").trim().split(/\r?\n/) : [] };
 }
@@ -135,11 +136,14 @@ test("--publish refuses, without running it, a pack whose entry the registry wou
     ["zz-check-entryrepo", (e) => `${e}repo: https://github.com/someone/pack\ntag: v1.0.0\n`, /either path or repo\/tag\/commit, not both \(it has repo, tag\)/],
     ["zz-check-entrynull", (e) => e.replace(/^creator: .*$/m, "creator: null"), /\.creator is missing/],
     ["zz-check-entrytilde", (e) => e.replace(/^ {2}by: .*$/m, "  by: ~"), /\.permission\.by is missing/],
-    ["zz-check-entryquote", (e) => e.replace(/^ {2}date: .*$/m, '  date: "2026-11-13'), /malformed YAML.*unclosed quote/],
-    ["zz-check-entrynest", (e) => e.replace(/^ {2}by: .*$/m, "  by:\n    name: Bluefire"), /malformed YAML.*not in the shape of an entry/],
+    ["zz-check-entryquote", (e) => e.replace(/^ {2}date: .*$/m, '  date: "2026-11-13'), /malformed YAML/],
+    ["zz-check-entrynest", (e) => e.replace(/^ {2}by: .*$/m, "  by:\n    name: Bluefire"), /malformed YAML|\.permission\.by is missing/],
+    ["zz-check-entryplain", (e) => e.replace(/^creator: .*$/m, "creator: Alice: Bob"), /malformed YAML/],
     ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
   ];
-  for (const [id, change, message] of cases) {
+  // Both readings: yq when it is installed (as the registry), and the built-in strict reader.
+  for (const [id, change, message] of cases.flatMap((c) => [c, [`${c[0]}-b`, c[1], c[2], "builtin"]])) {
+    parser = cases.find((c) => c[0] === id) ? undefined : "builtin";
     const f = keptPack(id, change);
     try {
       const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
@@ -149,6 +153,7 @@ test("--publish refuses, without running it, a pack whose entry the registry wou
       assert.equal(step.status, "fail");
       assert.match(step.problems.map((p) => p.message).join("\n"), message);
     } finally {
+      parser = undefined;
       f.cleanup();
     }
   }
