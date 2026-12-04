@@ -12,7 +12,7 @@
  *   - Franklin Richards (01b), deck-building: card data `deckbuilding.offAspectAllowance.maxCardsPerAspect` (#1164).
  *   - Franklin Richards (01b), "reduce your REC by X →": `reduceStatCost` (#1172).
  *   - Matter / Quantum / Reality Manipulation (03-05, errata P1): `playFromHandReducingCost` with `bind` (#1173).
- *   - Twice the Genius (09): `damageCardsCost` with a value amount (#1172) and `bindDamaged` (#1204).
+ *   - Twice the Genius (09): `chooseXCost` bound to the facedown count, `damageCardsCost` (#1172) and `bindDamaged` (#1204).
  *   - The Maker (12), first Forced Interrupt: `preventsAttackDamageAtMost` (#1170).
  *   - Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource": `cannotSpendCards` (#1174).
  */
@@ -33,6 +33,7 @@ import {
   chooseOneBy,
   choosePlayer,
   chooseTarget,
+  chooseXCost,
   chosen,
   chosenPlayer,
   constant,
@@ -317,14 +318,21 @@ export default definePackAbilities({
   // damage is prevented (RRG 1.8 "Cost", p. 14), so the ability resolves either way; a Genius whose damage is all
   // prevented (a tough status card) or redirected to Powerhouse (Brainstorm's interrupt, a replacement: RRG 1.8
   // "Replacement Effect", p. 37) is not in `hit`, so the player draws 1.
+  // X is bound once, as the cost is determined (RRG 1.8 "Initiating Abilities", p. 24; "Non-Numerical Variable", p. 30:
+  // X "is defined by card ability"), and the Genius draw uses that X (review 4806039511): an interrupt or response
+  // inside the cost's damage that changes the facedown count changes neither. `chooseXCost` with `min` = `max` = the
+  // count is that binding (a range of one number is not asked; `AbilityCost.chooseX`), and `varOf("x")` sizes both the
+  // damage and the draw, as in the PR #1204 example `engine-only.choose-x-damage`. Not `hit.amount` (the damage
+  // actually taken, after prevention).
   // Custom erratum (Quin, 2026-12-04): "If you have at least 1 facedown encounter card, deal X damage …". The ability
   // has no exhaust or limit, so at X = 0 it would be free, repeatable card draw. The condition before the cost is
   // `while` (Head Intact, `sentinel-tw` 02a; AbilityOptions.while: "a condition printed before the cost").
   "x.powerhouse-dh.09.twice-the-genius-action": heroAction(
     {
-      cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you), {
-        bindDamaged: "hit",
-      }),
+      cost: [
+        chooseXCost({ min: dealtEncounterCount(you), max: dealtEncounterCount(you) }),
+        damageCardsCost(query(["identity", "ally"], { controller: "you" }), varOf("x"), { bindDamaged: "hit" }),
+      ],
       while: valueAtLeast(dealtEncounterCount(you), 1),
     },
     chooseOne(
@@ -338,7 +346,7 @@ export default definePackAbilities({
         "Draw cards",
         ifThen(
           refMatches(chosen("hit"), query([], { trait: GENIUS }), { anywhere: true }),
-          draw(dealtEncounterCount(you)),
+          draw(varOf("x")),
           draw(1),
         ),
       ),

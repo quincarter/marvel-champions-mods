@@ -26,6 +26,9 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 - **Twice the Genius, "a Genius was damaged this way" (literal reading).** The script draws X only when a Genius
   took at least 1 of the cost's damage (`damageCardsCost`'s `bindDamaged`, game PR #1204). A Genius whose damage a
   tough status card prevents, or that Brainstorm redirects to Powerhouse, was not damaged and draws 1.
+- **Twice the Genius, X.** X is your number of facedown encounter cards when the cost is determined (RRG 1.8
+  "Initiating Abilities", p. 24), bound once (`chooseXCost` with min = max = that count) and used for both the damage
+  and the Genius draw, so a nested effect during the cost's damage that changes the count does not change the draw.
 - **"If you do" (Manipulation events)** means the card was played: its cost paid and played, even if it is then
   discarded (ally limit) or its effects are canceled (RRG 1.8 "Cancel").
 - **Brainstorm's hand size** names Franklin Richards, so it holds only in alter-ego form (P2).

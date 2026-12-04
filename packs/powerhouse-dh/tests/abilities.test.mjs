@@ -481,7 +481,7 @@ test("04 Quantum Manipulation on a nested reveal: it cancels the card it heard (
   t.hand("04");
   const haymaker = t.hand("01087");
   const pay = t.hand("06");
-  const [underFire, advance] = villainPhaseRevealing(t, "01193", "01186"); // Under Fire: "Reveal the top card …"
+  const [underFire, advance] = villainPhaseRevealing(t, "01193", "01186"); // Under Fire: "Reveal the top card â€¦"
   t.decline(); // end-of-turn discard
   t.answer("No defense");
   // Under Fire is revealed: Quantum Manipulation is offered for it, and declined.
@@ -727,6 +727,29 @@ test(
     assert.equal(t.hands.hand.length, 1);
   },
 );
+
+// Review 4806039511: X is "your number of facedown encounter cards" when the cost is determined (RRG 1.8 "Initiating
+// Abilities", p. 24: the cost is determined before it is paid; "Non-Numerical Variable", p. 30: X "is defined by card
+// ability"). The Genius draw is that same X, even if an interrupt or response inside the cost's damage changes the
+// count. No player card in the pool deals a facedown card from a damage window of your own character, so the nested
+// change is staged with state surgery in Brainstorm's interrupt window, which opens inside the cost's damage.
+
+test("09 Twice the Genius: draw X is the X the cost was paid with, not a count changed during the damage", () => {
+  const t = abilityTest(pack);
+  const g = t.inPlay("09", { attachTo: t.identity });
+  const bs = t.inPlay("02"); // Brainstorm, Genius, 2 hit points
+  dealFacedown(t, "01186");
+  dealFacedown(t, "01186");
+  deckOf(t, "01088");
+  useWith(t, g, "09.twice-the-genius-action", { damaged: [bs] });
+  assert.equal(kindOf(t), "chooseTriggers"); // Brainstorm's interrupt: the cost's damage has not been dealt yet
+  dealFacedown(t, "01186"); // a nested effect deals a third facedown card
+  t.decline();
+  drive(t, "Draw cards");
+  assert.equal(t.zoneKind(bs), "discard"); // the cost dealt 2 (X = 2), defeating her
+  assert.equal(dealtCount(t), 3);
+  assert.equal(t.hands.hand.length, 2); // draw X = 2, not the 3 facedown cards now in front of you
+});
 
 test("09 Twice the Genius (custom erratum): with no facedown encounter card it cannot be used", () => {
   const t = abilityTest(pack);
