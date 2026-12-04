@@ -278,7 +278,7 @@ test("Inspire on a friendly character: a side scheme from a player's deck", () =
 });
 
 // Review 4801845255: the player side scheme limit (1 in a one-player game), Universal Constant's exemption, the shuffle
-// and an empty search. Another player's deck needs a second seat, which the harness does not have.
+// an empty search, and another player's deck (two seats).
 const RHINO_SIDE_SCHEMES = ["01107", "01108", "01109"]; // Breakin' & Takin', Crowd Control, Bomb Scare
 // The Protection deck's player side schemes: Universal Constant, Broad Theory, Dangerous Theory, Specialized Training,
 // Establish Perimeter, Build Support, Superpower Training.
@@ -312,6 +312,34 @@ test("Inspire at the player side scheme limit: the first player discards one, wh
     assert.equal(t.zoneKind(stays), "villainArea");
     assert.equal(t.instance(stays).controllerId, t.player);
   }
+});
+
+test("Inspire: another player's deck: that deck alone is shuffled, the scheme enters under its owner's control and counts", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as("p2");
+  const broad = t.hand("08");
+  t.play(broad).answerAll();
+  const dangerous = p2.deckTop("09");
+  playWith(t, t.hand("04"), t.giveResources(2));
+  t.answer("Brainstorm").answer("Search a player's deck for a side scheme");
+  assert.equal(t.prompt.prompt.kind, "choosePlayer");
+  assert.deepEqual(t.options(), ["p1", "p2"]);
+  t.answer("p2");
+  assert.deepEqual(t.options(), ["Dangerous Theory"]); // p2's deck, not p1's
+  t.answer(dangerous);
+  assert.deepEqual(
+    t.eventsOf("deckShuffled").map((e) => e.zone),
+    [{ kind: "deck", playerId: "p2" }],
+  );
+  // Two players: the limit is 1, and every player side scheme counts whoever controls it. The first player chooses.
+  assert.equal(t.prompt?.prompt.kind, "discardOverPlayerSideSchemeLimit");
+  assert.equal(t.prompt.playerId, "p1");
+  assert.deepEqual(t.options(), ["Broad Theory", "Dangerous Theory"]);
+  t.answer(broad);
+  assert.equal(t.prompt, null);
+  assert.equal(t.zoneKind(dangerous), "villainArea");
+  assert.equal(t.instance(dangerous).controllerId, "p2");
+  assert.equal(t.zoneKind(broad), "discard");
 });
 
 test("Inspire: Universal Constant is not counted against the limit, either in play or put into play", () => {
