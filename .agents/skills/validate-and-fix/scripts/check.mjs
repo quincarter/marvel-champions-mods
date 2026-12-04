@@ -91,6 +91,8 @@ if (publish) {
       if (!v || typeof v !== "string") refuse(where.entry, `.${key} is missing`);
     if (entry.path !== `packs/${id}`) refuse(where.entry, `path must be packs/${id} (it is ${entry.path ?? "missing"}): a pack kept here is a path entry`);
     if (entry.adopt !== undefined && entry.adopt !== "game") refuse(where.entry, "adopt can only be game");
+    const other = ["repo", "tag", "commit"].filter((k) => entry[k] !== undefined);
+    if (other.length > 0) refuse(where.entry, `give either path or repo/tag/commit, not both (it has ${other.join(", ")})`);
   }
   step(
     "registry",
