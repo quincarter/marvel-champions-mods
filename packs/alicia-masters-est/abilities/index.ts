@@ -8,24 +8,28 @@
  * player." (`attachesTo` + `playRestrictions`) and Bound "Attach to your identity." (`attachesTo`); their ability ids
  * were removed from the cards' `abilities`, as Counterspell (09030) does.
  *
- * Four abilities wait for an engine primitive and are left unscripted (game repo issues, tracked on
+ * Needs SDK 1.4.0 (game PR #1204), which added the four primitives the first pass lacked (game issues, tracked on
  * quincarter/marvel-champions-mods#89):
  *   1. Family Clay (01b), "During deck-building, all non-identity-specific allies in your deck must share a trait":
- *      no deck-building rule for it (#1164).
- *   2. Change of Plans (06), option 1 "choose another character in play to be the target of that attack": A1 allows
- *      the villain and other minions, and `retargetAttack` cannot send an enemy attack to an enemy (#1179). The card
- *      is one "choose one" ability, so option 2 waits with it.
- *   3. Clay (08), "an ally you control uses a basic power. That ally does not take consequential damage for this use":
- *      `basicPowerBy` cannot name an ally, nor drop its consequential damage (#1178).
- *   4. Bound (12), "Attached character cannot use basic powers or play events": `cannotThwart` has no basic-only
- *      option, so it would also stop "(thwart)" abilities (#1174).
+ *      card data, not a script: `deckbuilding.alliesShareTrait` on the identity (#1164), so its ability id was removed
+ *      from the card's `abilities`.
+ *   2. Change of Plans (06): `retargetAttack` onto any character, an enemy included (#1179), and `cancelIt`.
+ *   3. Clay (08): `basicPowerBy` with `terms: { character, noConsequentialDamage }` (#1178).
+ *   4. Bound (12): `cannotMakeBasicThwarts`, the basic-only `cannotThwart` (#1174), with the other basic powers.
  */
 import {
   action,
   alterEgoAction,
+  ANOTHER_CHARACTER_FOR_ENEMY_ATTACK,
   attachCard,
+  basicPowerBy,
   attacksGainKeywords,
   boost,
+  cancelIt,
+  cannotMakeBasicAttacks,
+  cannotMakeBasicThwarts,
+  cannotRecover,
+  canUseBasicPower,
   cards,
   chooseCards,
   chooseOne,
@@ -42,6 +46,7 @@ import {
   discardDeckUntil,
   each,
   eachPlayer,
+  eventKindIs,
   engage,
   exhaustCardsCost,
   exhaustThis,
@@ -50,6 +55,7 @@ import {
   gainTraitUntil,
   heal,
   heroAction,
+  heroResponse,
   host,
   ifThen,
   interrupt,
@@ -62,6 +68,7 @@ import {
   query,
   ready,
   removeThreat,
+  retargetAttack,
   rule,
   self,
   surge,
@@ -178,6 +185,24 @@ export default definePackAbilities({
     heal(2, chosen("healed")),
   ),
 
+  // Change of Plans: "Choose one: • Interrupt: When a minion attacks, choose another character in play to be the target
+  // of that attack. • Interrupt: When a minion would scheme, cancel that activation." The two options answer two
+  // different events, so one interrupt hears either (`when.either`, as Stealth Mastery 63014) and the event it heard
+  // picks the option (`eventKindIs`, Stealth Mastery's own branch): only one option can apply to a given event.
+  // Option 1 is PR #1204's engine-only example for #1179 (`retargetAttack(chosen(...))` over
+  // `ANOTHER_CHARACTER_FOR_ENEMY_ATTACK`): any character in play, the villain and other minions included (A1); the moved
+  // attack stays an enemy attack its player may defend (FFG ruling July 25, 2025, answer 2; PR #1204's reading).
+  // Option 2 is Tempus (45042) / Investigative Journalism (52024): an interrupt to a scheme that `cancelIt()`s it. Any minion, not only one engaged
+  // with you: the text says "a minion".
+  "x.alicia-masters-est.06.change-of-plans-constant": interrupt(
+    when.either(when.enemyAttacks(query("minion")), when.enemySchemes(query("minion"))),
+    ifThen(
+      eventKindIs("enemyAttack"),
+      [chooseTarget("newTarget", ANOTHER_CHARACTER_FOR_ENEMY_ATTACK), retargetAttack(chosen("newTarget"))],
+      cancelIt(),
+    ),
+  ),
+
   // Call in the Cavalry: "Choose one: • Action: Exhaust any number of allies you control → deal X damage to an enemy,
   // where X is the total ATK of those allies. • Action: Exhaust any number of allies you control → remove X threat
   // from a scheme, where X is the total THW of those allies." Both options share the cost. Modeled on Strength in
@@ -198,6 +223,18 @@ export default definePackAbilities({
         removeThreat(totalStatOf(chosen("allies"), "thw"), chosen("scheme")),
       ),
     ),
+  ),
+
+  // Clay: "Hero Response: After you spend this card, an ally you control uses a basic power. That ally does not take
+  // consequential damage for this use." The trigger is Audacity's (21046) `heroResponse(on.youSpendThis(), ...)`; the
+  // effect is PR #1204's engine-only example for #1178: `basicPowerBy` with `terms: { character: <your allies>,
+  // noConsequentialDamage: true }`, gated by `canUseBasicPower` with the same terms so it is not offered with no ally
+  // able to attack or thwart. An ally's basic powers outside an enemy attack are attack and thwart (defense is used
+  // only when an enemy attacks, RRG 1.8 "Defense").
+  "x.alicia-masters-est.08.clay-response": heroResponse(
+    when.youSpendThis(),
+    { while: canUseBasicPower(["attack", "thwart"], you, { character: YOUR_ALLIES, noConsequentialDamage: true }) },
+    basicPowerBy(you, ["attack", "thwart"], { terms: { character: YOUR_ALLIES, noConsequentialDamage: true } }),
   ),
 
   // Alicia's Figurine: "Take control of attached minion and treat it as a Clay ally with a blank text box. Its THW is
@@ -248,6 +285,21 @@ export default definePackAbilities({
   // Puppet Master: "[star] Boost: Put this minion into play." Modeled on Life-Size Decoy (27142)
   // `boost(putIntoPlay(self, you))`: "you" in a Boost is the player the activation is against, whom it engages.
   "x.alicia-masters-est.11.boost": boost(putIntoPlay(self, you)),
+
+  // Bound: "Attached character cannot use basic powers or play events." Attached to your identity, whose basic powers
+  // are thwart, attack and defense (hero) and recovery (alter-ego) (RRG 1.8 "Basic Powers"). Modeled on Wrapped in
+  // Metal (32150), "Attached identity cannot thwart, attack, defend, or recover", made basic-only: the thwart half is
+  // PR #1204's `cannotMakeBasicThwarts()` (#1174), the attack half Seduced's (25032) `cannotMakeBasicAttacks()`, the
+  // defense Wrapped in Metal's `cannotDefend` on the attached identity and the recovery its
+  // `cannotRecover(controllerOf(host))`. "(thwart)"/"(attack)" abilities stay usable. "Cannot play events" is Seduced's
+  // (25032) `cannotPlay` rule for the attached identity's player, who plays its cards.
+  "x.alicia-masters-est.12.bound-constant-2": constant(
+    cannotMakeBasicThwarts(),
+    cannotMakeBasicAttacks(),
+    rule({ kind: "cannotDefend", target: query("identity", { hostOfSelf: true }) }),
+    cannotRecover(controllerOf(host)),
+    rule({ kind: "cannotPlay", player: controllerOf(host), cards: query("event") }),
+  ),
 
   // Bound: "Alter-Ego Action: Discard an ally you control → discard this card." Modeled on Delusion of Collusion
   // (27170): `discardCardsCost` of an ally you control, then `discard(self)`.

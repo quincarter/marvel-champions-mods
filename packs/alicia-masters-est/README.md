@@ -24,16 +24,17 @@ is the handoff's `RULINGS_REVIEW.md`; its readings A1-A3 were approved by the ma
 - **Deck** `decks/alicia-masters-est-leadership.json`: the author's Leadership starter deck (42 cards). Every
   non-Alicia card is from the base game, so nothing had to be replaced.
 
-## Abilities waiting for the engine
+## Engine version
 
-Four abilities stay unscripted until a game release adds what they need:
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204), which added what the last four needed:
 
-| Ability | Needs |
-| --- | --- |
-| Family Clay (Alicia Masters, alter-ego) | a deck-building rule: all non-identity-specific allies must share a trait (game #1164) |
-| Change of Plans (6) | redirecting a minion's attack to another enemy, which the review allows (A1; game #1179). The card is one "choose one", so its cancel option waits too |
-| Clay (8) | an ally using a basic power with no consequential damage (game #1178) |
-| Bound (12), "Attached character cannot use basic powers or play events" | a basic-only `cannotThwart` (game #1174) |
+- **Family Clay** is card data: `deckbuilding.alliesShareTrait` on the identity (game #1164).
+- **Change of Plans** moves a minion's attack onto any other character, the villain and other minions included (A1;
+  game #1179). The moved attack stays an enemy attack the player may defend (FFG ruling July 25, 2025). Its second
+  option cancels a minion's scheme.
+- **Clay** has an ally you control use a basic power with no consequential damage (game #1178).
+- **Bound** stops only the attached identity's basic powers (thwart, attack, defense, recovery) and its events, so
+  "(thwart)" and "(attack)" abilities stay usable (game #1174).
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those four left out, the
-headless games pass (10 games, Rhino).
+`tests/abilities.test.mjs` tests every ability with the SDK's `abilityTest` (`node --test
+packs/alicia-masters-est/tests/*.test.mjs`).

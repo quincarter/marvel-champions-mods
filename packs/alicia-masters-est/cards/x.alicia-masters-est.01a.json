@@ -47,14 +47,13 @@
     },
     "abilities": [
       {
-        "id": "x.alicia-masters-est.01b.family-clay",
-        "label": "Family Clay"
-      },
-      {
         "id": "x.alicia-masters-est.01b.alicia-masters-action"
       }
     ]
   },
   "obligationCardId": "x.alicia-masters-est.14b",
-  "nemesisEncounterSetId": "alicia-masters-est-nemesis"
+  "nemesisEncounterSetId": "alicia-masters-est-nemesis",
+  "deckbuilding": {
+    "alliesShareTrait": {}
+  }
 }
