@@ -10,7 +10,9 @@
   "aspect": "hero:x.powerhouse-dh.01a",
   "deckLimit": 1,
   "cost": 0,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "mental": 1
+  },
   "traits": [
     "CONDITION"
   ],

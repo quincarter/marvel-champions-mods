@@ -11,7 +11,9 @@
   "deckLimit": 1,
   "cost": 0,
   "specialCost": "dash",
-  "resourceIcons": {},
+  "resourceIcons": {
+    "wild": 1
+  },
   "traits": [
     "COSMIC",
     "LOCATION"
