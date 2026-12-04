@@ -20,6 +20,7 @@ import {
   addCounters,
   alterEgoAction,
   anAttackableEnemy,
+  andThen,
   anyOf,
   aScheme,
   attack,
@@ -216,11 +217,15 @@ export default definePackAbilities({
 
   // "Hero Action (thwart): Remove 2 threat from a scheme, then remove 1 threat from a scheme for each flame counter on
   // the villain." Each further threat is its own "a scheme" (RRG 1.8 "For Each", p. 20), the same ability's thwart.
+  // The "then" is `andThen` (RRG 1.8 "Then", p. 44), as core Crisis Interdiction (01012) scripts its "Remove 2 threat
+  // from a scheme. Then, ...". A scheme with less than 2 threat loses what it has and the further threat still comes
+  // off: the thwart does as much as it can (FFG ruling, September 10, 2026 - Ruling 1, The King's Gambit). A scheme
+  // whose threat cannot be removed (a crisis icon) is no target (RRG 1.8 "Target", p. 43).
   "x.human-torch-dh.07.fly-by-action": heroAction(
     { label: "thwart" },
     aScheme("scheme"),
     thwart(2, chosen("scheme")),
-    repeatTimes(countersOn(theVillain, FLAME), aScheme("next"), removeThreat(1, chosen("next"))),
+    andThen(repeatTimes(countersOn(theVillain, FLAME), aScheme("next"), removeThreat(1, chosen("next")))),
   ),
 
   // =========================================================================
@@ -228,15 +233,20 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Hero Action (attack): Deal 4 damage to an enemy. Then, if they have 3 flame counters on them, remove all those
-  // counters and stun that enemy." (Electrical Discharge, 54006, for the stun after the attack.)
+  // counters and stun that enemy." (Electrical Discharge, 54006, for the stun after the attack.) "Then, if" is
+  // `andThen(ifThen(...))` (RRG 1.8 "Then", p. 44; docs/then-sweep.md, Armored Rhino Suit 01098). Damage a tough card
+  // prevents is still dealt (RRG 1.8 "Prevent", p. 35; `the-thing-dh`'s Human Torch ally), so the attack resolved and
+  // the counters and stun follow; an attack not made (a stunned Human Torch) resolves nothing.
   "x.human-torch-dh.08.blaze-and-daze-action": heroAction(
     { label: "attack" },
     anAttackableEnemy("enemy"),
     attack(4, chosen("enemy")),
-    ifThen(valueAtLeast(countersOn(chosen("enemy"), FLAME), 3), [
-      removeEachCounterFrom(chosen("enemy"), FLAME),
-      stun(chosen("enemy")),
-    ]),
+    andThen(
+      ifThen(valueAtLeast(countersOn(chosen("enemy"), FLAME), 3), [
+        removeEachCounterFrom(chosen("enemy"), FLAME),
+        stun(chosen("enemy")),
+      ]),
+    ),
   ),
 
   // =========================================================================
@@ -283,6 +293,10 @@ export default definePackAbilities({
   // docs/phase7-wave3.md §4; Agile Flight): none only on an enemy that cannot take one, Hydro-Man (cap 0) or an enemy
   // at the cap of 3. The 7 damage follows whatever was placed. Metal Punch (54005) for the overkill attack. A minion
   // Flame On! defeats before the damage has left play, and the attack deals nothing to it (or past it).
+  // The "then" is `andThen` (RRG 1.8 "Then", p. 44). "Up to 3" with none that can be placed is fully resolved by placing
+  // none (do as much as you can: FFG ruling, September 10, 2026 - Ruling 1), so the 7 damage follows. That is also
+  // why such an enemy is a valid target at all (RRG 1.8 "Target", p. 42; FFG rulings March 19, 2026 - Ruling 2 and
+  // April 30, 2026 - Ruling 1: valid while any part of the ability can affect it; SDK thread verdict, PR #1204).
   "x.human-torch-dh.10.nova-flame-action": heroAction(
     { label: "attack", cost: exhaustYourHero },
     anAttackableEnemy("enemy"),
@@ -294,7 +308,7 @@ export default definePackAbilities({
         when: anyOf(refMatches(chosen("enemy"), HYDRO_MAN), valueAtLeast(countersOn(chosen("enemy"), FLAME), 3)),
       }),
     ),
-    attack(7, chosen("enemy"), { overkill: true }),
+    andThen(attack(7, chosen("enemy"), { overkill: true })),
   ),
 
   // =========================================================================

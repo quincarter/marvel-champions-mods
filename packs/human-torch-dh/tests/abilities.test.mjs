@@ -22,6 +22,8 @@ const SHOCKER = "01103"; // Core minion: ATK 2, 3 hit points, no keywords (no Gu
 const ALL_TIED_UP = "02048"; // "Attached character cannot ready or change form."
 const NON_FIRE = "03"; // Johnny's Workshop: a pack card without the Fire trait
 const HYDRA_MERCENARY = "01101"; // Core minion: Guard, 3 hit points
+const BREAKIN_AND_TAKIN = "01107"; // Core side scheme (Rhino)
+const CROWD_CONTROL = "01108"; // Core side scheme with a crisis icon
 
 // -- helpers ----------------------------------------------------------------------------------------------------------
 
@@ -470,6 +472,46 @@ test("07 Fly-By: no flame counters on the villain removes just 2 (counters on a 
   assert.equal(t.threat(t.mainScheme), 6);
 });
 
+// RRG 1.8 "Then" (p. 44) needs the pre-"then" text to fully resolve. A thwart of 2 on a scheme with 1 threat removes
+// "as much threat as you are able up to the indicated amount" and the post-"then" text still resolves (FFG ruling,
+// September 10, 2026 - Ruling 1, The King's Gambit; Nebula's Cutthroat Ambition, RRG 1.0-1.4 rulings), as the engine
+// reads core Crisis Interdiction (01012).
+test("07 Fly-By (review 4805108085): a scheme with only 1 threat loses it, and the villain's counters still remove threat", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 6);
+  const side = t.encounterInPlay(BREAKIN_AND_TAKIN);
+  t.setThreat(side, 1);
+  t.setCounter(t.villain, "flame", 2);
+  t.giveResources(2);
+  t.play(t.hand("07"));
+  pick(t, side);
+  drive(t, (c) => (idsOf(c).includes(String(t.mainScheme)) ? [String(t.mainScheme)] : null));
+  assert.notEqual(t.zoneKind(side), "playArea", "the side scheme lost its only threat and was defeated");
+  assert.equal(t.threat(t.mainScheme), 6 - 2, "1 threat from the main scheme for each of the 2 flame counters");
+  assert.equal(t.eventsOf("thenSkipped").length, 0);
+});
+
+// Threat that cannot be removed is no target (RRG 1.8 "Target", p. 43, the crisis example): under a crisis icon the
+// main scheme is offered neither for the 2 threat nor for the further threat, so no chosen removal is prevented.
+test("07 Fly-By (review 4805108085): under a crisis icon the main scheme is never chosen; the side scheme takes it all", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 6);
+  const crowd = t.encounterInPlay(CROWD_CONTROL);
+  t.setThreat(crowd, 5);
+  t.setCounter(t.villain, "flame", 2);
+  t.giveResources(2);
+  t.play(t.hand("07"));
+  const offered = [];
+  drive(t, (c) => {
+    offered.push(idsOf(c));
+    return null;
+  });
+  assert.ok(offered.length >= 1);
+  assert.ok(offered.every((ids) => !ids.includes(String(t.mainScheme))), JSON.stringify(offered));
+  assert.equal(t.threat(crowd), 5 - 2 - 2);
+  assert.equal(t.threat(t.mainScheme), 6);
+});
+
 // -- 08 Blaze and Daze ------------------------------------------------------------------------------------------------
 
 test("08 Blaze and Daze: 4 damage; at 3 flame counters, remove them all and stun the enemy", () => {
@@ -494,6 +536,39 @@ test("08 Blaze and Daze: at 2 counters, 4 damage only (no stun, counters stay)",
   assert.equal(t.damage(t.villain), 4);
   assert.equal(flame(t, t.villain), 2);
   assert.equal(t.statuses(t.villain).stunned ?? 0, 0);
+});
+
+// Damage a tough card prevents is still dealt (RRG 1.8 "Prevent", p. 35; the reading `the-thing-dh`'s Human Torch ally
+// records), so the 4 damage resolved and the post-"then" text follows (RRG 1.8 "Then", p. 44).
+test("08 Blaze and Daze (review 4805108100): a tough enemy at 3 counters loses the tough card, the counters and is stunned", () => {
+  const t = setup();
+  t.setStatus(t.villain, "tough", 1);
+  t.setCounter(t.villain, "flame", 3);
+  t.giveResources(3);
+  t.play(t.hand("08"));
+  pick(t, t.villain);
+  settle(t);
+  assert.equal(t.statuses(t.villain).tough ?? 0, 0, "the tough card prevented the damage");
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(flame(t, t.villain), 0);
+  assert.equal(t.statuses(t.villain).stunned ?? 0, 1);
+});
+
+// The attack that is not made does not resolve (RRG 1.8 "Stun", p. 41; FFG ruling, April 30, 2026 - Ruling 5): nothing
+// after "then" happens.
+test("08 Blaze and Daze (review 4805108100): a stunned Human Torch loses the stun; the enemy keeps its counters, unstunned", () => {
+  const t = setup();
+  t.setStatus(t.identity, "stunned", 1);
+  t.setCounter(t.villain, "flame", 3);
+  t.giveResources(3);
+  const card = t.hand("08");
+  t.play(card);
+  drive(t, () => null);
+  assert.equal(t.statuses(t.identity).stunned ?? 0, 0);
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(flame(t, t.villain), 3);
+  assert.equal(t.statuses(t.villain).stunned ?? 0, 0);
+  assert.equal(t.zoneKind(card), "discard");
 });
 
 // -- 09 Radiate: Hero Action (attack) ---------------------------------------------------------------------------------
@@ -745,6 +820,22 @@ test("10 Nova Flame (review 4801848008): a minion Flame On! defeats takes no 7 d
   assert.equal(t.zoneKind(nova), "discard");
   assert.equal(t.exhausted(t.identity), true);
   assert.equal(t.state.pendingChoice ?? null, null);
+});
+
+// "Up to 3" is fully resolved by placing none when none can be placed (do as much as you can: FFG ruling, September 10,
+// 2026 - Ruling 1), so the 7 damage after "then" follows; it is why a capped enemy is a valid target at all (RRG 1.8
+// "Target", p. 42; FFG rulings March 19, 2026 - Ruling 2 and April 30, 2026 - Ruling 1; SDK thread verdict).
+test("10 Nova Flame (review 4805108075): an enemy at the cap, placing none, still takes the 7 damage after \"then\"", () => {
+  const t = setup();
+  t.setCounter(t.villain, "flame", 3);
+  t.giveResources(4);
+  t.play(t.hand("10"));
+  pick(t, t.villain);
+  t.answer(/Place no flame counters/);
+  settle(t);
+  assert.equal(flame(t, t.villain), 3);
+  assert.equal(t.damage(t.villain), 7);
+  assert.equal(t.eventsOf("thenSkipped").length, 0);
 });
 
 test("10 Nova Flame: not playable with Human Torch exhausted", () => {

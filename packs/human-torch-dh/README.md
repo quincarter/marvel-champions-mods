@@ -18,7 +18,16 @@ ability commented with the base card it copies, and the deck below.
 - **Spark.** Its only effect is a flame counter, so an enemy at 3 flame counters and Hydro-Man are no valid targets
   (RRG 1.8 "Target", p. 42): with no other enemy, Spark's Action cannot be used.
 - **Nova Flame.** "Place up to 3 flame counters" places at least one when it can (owner decision Q16 on "up to N"):
-  placing none is offered only on Hydro-Man or an enemy already at 3. The 7 damage follows whatever was placed.
+  placing none is offered only on Hydro-Man or an enemy already at 3. The 7 damage follows whatever was placed: its
+  "then" (RRG 1.8 "Then", p. 44) needs the "up to 3" to fully resolve, and placing as many as can be placed, none
+  included, does that (FFG ruling, September 10, 2026 - Ruling 1: an effect resolves by doing as much as it can). It
+  is also why such an enemy stays a valid target (RRG 1.8 "Target", p. 42; FFG rulings March 19, 2026 - Ruling 2 and
+  April 30, 2026 - Ruling 1; SDK thread verdict on PR #1204).
+- **Fly-By.** The further threat after "then" comes off even when the first scheme held less than 2 threat (the same
+  September 10, 2026 ruling; core Crisis Interdiction 01012 is scripted the same way). A scheme whose threat cannot be
+  removed (a crisis icon) is never offered.
+- **Blaze and Daze.** Damage a tough card prevents is still dealt (RRG 1.8 "Prevent", p. 35, as in `the-thing-dh`),
+  so the counters and stun after "then" follow; a stunned Human Torch loses the stun and nothing else happens.
 - **Radiate (attack).** "X enemies" are enemies Human Torch may attack (Guard), X of them or as many as there are
   (Shield Toss). Hydro-Man and an enemy at 3 flame counters are not offered: flame counters are all the attack does
   to them (RRG 1.8 "Target", p. 42). Nova Flame still offers them, since its 7 damage can affect them.
