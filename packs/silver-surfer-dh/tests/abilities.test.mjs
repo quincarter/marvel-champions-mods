@@ -332,6 +332,33 @@ test("03 Surfboard interrupt: not offered for an encounter card's discard in alt
   assert.equal(t.damage(t.identity), 0);
 });
 
+// Two seats (SDK 1.4.0-pr1204.5 `players`; p2 plays Spider-Man). No printed player card discards an upgrade another
+// player controls, so "another player's effect" is staged as the nearest real case: Caught Off Guard dealt to p2 has p2
+// discard an upgrade or support p2 controls (Tenacity, 01093), never Silver Surfer's Surfboard, and his interrupt is
+// not offered.
+test("03 Surfboard interrupt (two seats): an encounter card dealt to another player discards their upgrade, not the Surfboard", () => {
+  const t = setup({ players: [{}] });
+  const p2 = t.as(2);
+  const board = t.inPlay(WILD);
+  const tenacity = p2.inPlay("01093");
+  const cog = t.encounterTop("01188"); // dealt to p2
+  t.encounterTop("01186"); // dealt to p1
+  t.encounterTop("01186"); // the boost card of the villain's attack on p2
+  t.setStatus(t.villain, "stunned", 1); // his attack on Silver Surfer is cancelled
+  t.endTurn();
+  p2.endTurn();
+  for (let guard = 0; t.prompt && guard < 40; guard++) {
+    assert.equal(offers(t, "03.the-silver-surfboard-interrupt"), false);
+    if (t.prompt.prompt.kind === "declareDefender") t.answer("No defense");
+    else if (t.prompt.prompt.kind === "chooseTriggers") t.decline();
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  assert.ok(t.events.some((e) => e.type === "encounterCardDealt" && e.instanceId === cog && e.playerId === "p2"));
+  assert.equal(t.zoneKind(tenacity), "discard");
+  assert.equal(t.zoneKind(board), "playArea");
+  assert.equal(t.damage(t.identity), 0);
+});
+
 // -- 04 Energy Manipulation -------------------------------------------------------------------------------------------
 
 test("04 Energy Manipulation: spend X [energy] -> X energy counters", () => {
