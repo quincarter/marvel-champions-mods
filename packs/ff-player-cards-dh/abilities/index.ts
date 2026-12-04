@@ -17,9 +17,9 @@
  *   2. Mister Fantastic (04), "After you spend a card with a printed [mental] resource on an event ... return that
  *      card to your hand": no pattern names the card spent from hand as the event's card (game #1176).
  *   3. Afterburn (14), "After you play an Aerial or Fire event that damages an enemy": no pattern ties an event's
- *      damage (its attack's damage included) to the event played (new game issue needed).
+ *      damage (its attack's damage included) to the event played (game #1202).
  *   4. Force Majeure (20), "After you remove any amount of threat from 2 or more schemes with a single event": no
- *      result counts the schemes one event removed threat from (new game issue needed).
+ *      result counts the schemes one event removed threat from (game #1203).
  */
 import {
   addCounters,

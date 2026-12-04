@@ -41,10 +41,10 @@ Four abilities stay unscripted until a game release adds what they need:
 | --- | --- |
 | Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`, missing from the pinned SDK 1.3.0) |
 | Mister Fantastic (04), Hero Response | a trigger for a card spent from your hand that names that card, so it can return to your hand (game #1176) |
-| Afterburn (14), Hero Response (attack) | a trigger for "an event you play damages an enemy", its attack's damage included (new game issue) |
-| Force Majeure (20), Hero Response | a result counting the schemes one event removed threat from (new game issue) |
+| Afterburn (14), Hero Response (attack) | a trigger for "an event you play damages an enemy", its attack's damage included (game #1202) |
+| Force Majeure (20), Hero Response | a result counting the schemes one event removed threat from (game #1203) |
 
-The pack's kind, `player-cards`, is also not one the pinned SDK knows (it accepts `hero`, `scenario`, `modular`,
+The pack's kind, `player-cards`, is also not one (game #1189) the pinned SDK knows (it accepts `hero`, `scenario`, `modular`,
 `campaign`, `art` and `house-rule`). Until a game release adds both, the pack doesn't pass
 `mc-pack validate --publish` and is not submitted. With those four abilities left out and the kind set to `hero` in a
 temporary copy, the headless games pass (3 games per deck, Rhino) with four test decks for Captain Marvel, one per
