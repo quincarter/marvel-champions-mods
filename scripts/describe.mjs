@@ -311,9 +311,12 @@ const permissionFileConflicts = (text) => {
   ])
     if (norm(field(label)) !== norm(want)) conflicts.push(`${label} is ${field(label) ?? "missing"}, not ${want}`);
   const recorded = (field("Languages") ?? "").split(/[\s,]+/).filter(Boolean);
-  const notRecorded = shippedLanguages.filter((l) => !recorded.includes(l));
+  // The file must record every language the grant claims (pack.json) and every language the pack ships.
+  const claimed = [...new Set([...(permissionLanguages ?? []), ...shippedLanguages])];
+  const notRecorded = claimed.filter((l) => !recorded.includes(l));
   if (recorded.length === 0) conflicts.push("Languages is missing");
-  else if (notRecorded.length > 0) conflicts.push(`Languages does not cover ${notRecorded.join(", ")}, which the pack ships`);
+  else if (notRecorded.length > 0)
+    conflicts.push(`Languages does not cover ${notRecorded.join(", ")}, which the grant claims or the pack ships`);
   return conflicts;
 };
 
@@ -406,7 +409,10 @@ if (flags.get("write")) {
   const grantChanged = facts(existing.permission) !== facts(packJson.permission);
   const entryGrant = (text) => text.split(/\r?\n/).filter((l) => /^ {2}(by|evidence|date):/.test(l)).join("\n");
   const conflicts = [];
-  if (permissionStatus === "granted" && (grantChanged || !keepEntry || uncoveredLanguages.length > 0)) {
+  // A language shipped now that the last pack.json did not list (a new translation) is rechecked too.
+  const shippedBefore = existing.languages?.available ?? [];
+  const languagesChanged = shippedLanguages.some((l) => !shippedBefore.includes(l));
+  if (permissionStatus === "granted" && (grantChanged || languagesChanged || !keepEntry || uncoveredLanguages.length > 0)) {
     if (entryMissing.length > 0) conflicts.push(`the permission record lacks ${entryMissing.join("; ")}`);
     const fileConflicts = permissionFileConflicts(resultingPermission);
     if (fileConflicts.length > 0) conflicts.push(`PERMISSION.md does not record this grant (${fileConflicts.join("; ")}); update it (or pass --force)`);

@@ -185,3 +185,23 @@ test("a grant changed to pending is refused while PERMISSION.md or the entry sti
     f.cleanup();
   }
 });
+
+test("a translation added later is rechecked against the kept PERMISSION.md", () => {
+  const f = fixture("zz-describe-translation");
+  try {
+    const grant = [...GRANT, "--permission-status", "granted", "--permission-languages", "en,es"];
+    // Ship English only first: the grant claims en and es, the entry is written.
+    rmSync(join(f.pack, "cards", "es"), { recursive: true, force: true });
+    assert.equal(describe("zz-describe-translation", ...grant, "--write").status, 0);
+    // The kept PERMISSION.md records English only, although pack.json claims Spanish too.
+    const path = join(f.pack, "PERMISSION.md");
+    writeFileSync(path, readFileSync(path, "utf8").replace(/^- Languages: .*$/m, "- Languages: en"));
+    // Spanish pictures arrive: the same grant, a new shipped language, so the file is checked again and refused.
+    cpSync(join(REPO_ROOT, "packs", "lost-traits-bf", "cards", "es"), join(f.pack, "cards", "es"), { recursive: true });
+    const out = describe("zz-describe-translation", ...grant, "--write");
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /Languages does not cover es, which the grant claims or the pack ships/);
+  } finally {
+    f.cleanup();
+  }
+});
