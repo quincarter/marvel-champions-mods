@@ -7,7 +7,10 @@
  *
  * Flame counters: a counter type on enemies, at most 3 on each (the identity's own text, `counterLimit`). The engine
  * places only what fits and announces that capped number to "would be placed" interrupts, so Flame On! deals damage
- * only for counters actually placed (T5, the author: no damage past the cap).
+ * only for counters actually placed (T5, the author: no damage past the cap). The cap counts in target validity (RRG
+ * 1.8 "Target", p. 42; PR #1204 `resolve/target-validity.ts`, `addCountersCanAffect`): an ability whose only effect on a
+ * target is placing flame counters (Spark, Radiate's attack) does not offer an enemy at 3 or Hydro-Man; Nova Flame
+ * still does, as its 7 damage can affect it.
  *
  * Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Radiate's Action half uses its
  * `chooseTargetCost` count and `removeAllCounters` over the chosen cards (#1172).
@@ -199,7 +202,8 @@ export default definePackAbilities({
 
   // "Hero Resource: Exhaust Spark -> generate a [energy] resource for a Fire card." (Finesse, 04033.)
   "x.human-torch-dh.06.spark-resource": heroResource({ energy: 1 }, { cost: exhaustThis, generatesFor: FIRE_CARD }),
-  // "Hero Action: Exhaust Spark -> place a flame counter on an enemy."
+  // "Hero Action: Exhaust Spark -> place a flame counter on an enemy." Its only effect is the counter, so an enemy at
+  // 3 flame counters and Hydro-Man are no valid targets (RRG 1.8 "Target", p. 42; PR #1204 `addCountersCanAffect`).
   "x.human-torch-dh.06.spark-action": heroAction(
     { cost: exhaustThis },
     chooseTarget("enemy", query("enemy")),
@@ -243,8 +247,8 @@ export default definePackAbilities({
   // "Hero Action (attack): Place 2 flame counters on X enemies." X is the cost paid (`specialCost: "X"`, var `x`).
   // Shield Toss (03006) for "X enemies" of an attack: enemies your identity may attack (Guard), X of them or as many as
   // there are (the engine's `chooseTarget.count`). A stunned Human Torch loses the stun instead (the engine's attack
-  // label). Hydro-Man and an enemy at 3 flame counters are still offered: the engine's target validity does not judge
-  // `addCounters` against a `counterLimit` yet (reported to the SDK; todo test).
+  // label). Hydro-Man and an enemy at 3 flame counters are no valid targets: the counters are the attack's only effect
+  // on them (RRG 1.8 "Target", p. 42; PR #1204 `addCountersCanAffect` judges `addCounters` against a `counterLimit`).
   "x.human-torch-dh.09.radiate-action": heroAction(
     { label: "attack" },
     chooseTarget("enemies", query("enemy", { attackableBy: yourIdentity }), { count: varOf("x") }),

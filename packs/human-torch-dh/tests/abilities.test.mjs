@@ -151,14 +151,14 @@ test("01a Flame On! (review 4799442079): an enemy at 2 given 2 counters gets 1, 
   assert.equal(t.damage(t.villain), 1, "only the counter placed deals damage");
 });
 
-test("01a Flame On! (review 4799442079): an enemy at the cap of 3 gets none, and takes no damage", () => {
+// An enemy at the cap of 3 gets no counter and no Flame On! damage: Nova Flame, which still offers it (its 7 damage can
+// affect it), covers that below ("an enemy at the cap may take none"). Spark cannot target it at all (RRG 1.8 "Target",
+// p. 42; SDK 1.4.0-pr1204.6 judges `addCounters` against the `counterLimit`).
+test("01a Flame On! (review 4799442079): an enemy at the cap of 3 cannot be given a counter by Spark", () => {
   const t = setup();
   t.setCounter(t.villain, "flame", 3);
   const spark = t.inPlay("06");
-  t.useAbility(spark, "06.spark-action");
-  pick(t, t.villain);
-  assert.equal(offers(t, "01a.flame-on"), false);
-  settle(t);
+  assert.equal(t.canUse(spark, "06.spark-action"), false, "no valid target");
   assert.equal(flame(t, t.villain), 3);
   assert.equal(t.damage(t.villain), 0);
 });
@@ -429,6 +429,23 @@ test("06 Spark: exhaust it to place a flame counter on an enemy; exhausted, it c
   assert.equal(t.canUse(spark, "06.spark-action"), false);
 });
 
+test("06 Spark: an enemy at 3 flame counters and Hydro-Man are no valid targets", () => {
+  const t = setup();
+  const hydro = t.encounterInPlay("11");
+  const merc = t.encounterInPlay(SHOCKER);
+  t.setCounter(t.villain, "flame", 3);
+  const spark = t.inPlay("06");
+  t.useAbility(spark, "06.spark-action");
+  // RRG 1.8 "Target" (p. 42): valid only if the ability can affect it; neither can take a flame counter.
+  assert.deepEqual(optionIds(t), [String(merc)]);
+  assert.ok(!optionIds(t).includes(String(hydro)));
+  // With only those two enemies, Spark cannot be used.
+  const u = setup();
+  u.encounterInPlay("11");
+  u.setCounter(u.villain, "flame", 3);
+  assert.equal(u.canUse(u.inPlay("06"), "06.spark-action"), false);
+});
+
 // -- 07 Fly-By --------------------------------------------------------------------------------------------------------
 
 test("07 Fly-By: remove 2 threat, then 1 more for each flame counter on the villain", () => {
@@ -552,14 +569,13 @@ test("09 Radiate (attack, review 4801847998): a stunned Human Torch loses the st
 
 test(
   "09 Radiate (attack, review 4801847998): Hydro-Man and an enemy at 3 flame counters are no valid targets",
-  { todo: "SDK: chooseTarget's target validity does not judge addCounters against a counterLimit" },
   () => {
     const t = setup();
     const hydro = t.encounterInPlay("11");
     const merc = t.encounterInPlay(SHOCKER);
     t.setCounter(t.villain, "flame", 3);
     radiate(t, "radiate-action", 1);
-    // RRG 1.8 "Target" (p. 43): valid only if the ability can affect it; neither can take a flame counter.
+    // RRG 1.8 "Target" (p. 42): valid only if the ability can affect it; neither can take a flame counter.
     assert.deepEqual(optionIds(t), [String(merc)]);
   },
 );
@@ -745,8 +761,10 @@ test("11 Hydro-Man: cannot have flame counters placed on him", () => {
   const hydro = t.encounterInPlay("11");
   const spark = t.inPlay("06");
   t.useAbility(spark, "06.spark-action");
-  pick(t, hydro);
-  assert.equal(offers(t, "01a.flame-on"), false);
+  // Spark cannot affect him, so he is no valid target (RRG 1.8 "Target", p. 42); Nova Flame's "Hydro-Man takes no
+  // counter" test covers an effect that places none on him.
+  assert.deepEqual(optionIds(t), [String(t.villain)]);
+  pick(t, t.villain);
   settle(t);
   assert.equal(flame(t, hydro), 0);
   // Any other enemy still takes them.
