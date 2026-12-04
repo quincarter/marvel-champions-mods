@@ -8,12 +8,9 @@
  * "Silver Surfer" on a card is the hero face of the identity (`01a`), so a constant that names him applies only in hero
  * form (`isHero()`), as Drax's Other Knife (19009) does.
  *
- * One ability waits for an engine primitive and is left unscripted (game repo issue, tracked on
- * quincarter/marvel-champions-mods#87):
- *   1. The Silver Surfboard (03), "Interrupt: When you discard The Silver Surfboard, deal 1 damage to Silver Surfer →
- *      draw a card": "when you discard" must hear a discard made by you, costs included (Cosmic Speed, Cosmic Strength
- *      and Silver Up discard it as a cost), and not one made by an encounter card. `playerCardDiscardedFromPlay` with
- *      `by` hears only a card ability's effect, never a cost; without `by` it also hears encounter discards (#1176).
+ * Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR quincarter/marvel-champions-digital-game#1204): The
+ * Silver Surfboard's discard interrupt uses `on.playerCardDiscardedFromPlay({ by: "you" })` (#1176) and Silver Up reads
+ * whether its flip happened through `changeForm`'s `bind` (#1173).
  */
 import {
   after,
@@ -84,6 +81,7 @@ import {
   action,
   addCounters,
   alterEgoAction,
+  varAtLeast,
 } from "@mc/mod-sdk";
 
 // The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (night-thrasher-dh).
@@ -154,7 +152,17 @@ export default definePackAbilities({
   // this card → ready your hero".
   "x.silver-surfer-dh.03.the-silver-surfboard-action": heroAction({ cost: exhaustThis }, ready(yourIdentity)),
 
-  // 03 "Interrupt: When you discard The Silver Surfboard, ...": unscripted, waits for "discarded by you" (#1176).
+  // "Interrupt: When you discard The Silver Surfboard, deal 1 damage to Silver Surfer → draw a card." Precedent: the
+  // engine-only example `engine-only.discarded-by-you` of game PR #1204 (#1176): `on.playerCardDiscardedFromPlay({ who:
+  // "self", by: "you" })` hears it discarded by you, as a cost you pay (Cosmic Speed, Cosmic Strength, Silver Up) or by
+  // a player card effect you resolve, never by an encounter card's effect; heard while the card is still in play. The
+  // cost is Energy Transfer's `dealDamageCost` (Dawn Greenwood above). "Silver Surfer" is the hero face (header), so the
+  // cost can be paid only in hero form (`while: isHero()`); see the README's open question on Silver Up.
+  "x.silver-surfer-dh.03.the-silver-surfboard-interrupt": interrupt(
+    on.playerCardDiscardedFromPlay({ who: "self", by: "you" }),
+    { cost: dealDamageCost(yourIdentity, 1), while: isHero() },
+    draw(1),
+  ),
 
   // =========================================================================
   // 04 Energy Manipulation (upgrade)
@@ -259,27 +267,35 @@ export default definePackAbilities({
   // "Alter-Ego Action: Flip to Silver Surfer, then choose one: draw 2 cards, deal 4 damage to an enemy, or ready Silver
   // Surfer." Modeled on Armor Up (32010, `changeForm(you, "hero")`) and Double Time (14004, `chooseOptions` for "choose
   // two"; two different options, since an official card says so when the same option may be chosen twice). The
-  // Surfboard is discarded as the card is played, before the flip, and only while you control it.
+  // Surfboard is discarded as the card is played, before the flip, and only while you control it. "Then" (RRG 1.8
+  // "Then", p. 44): the choice resolves only if the flip happened, read with `changeForm`'s `bind` and `<bind>.changed`
+  // (game PR #1204, #1173, the engine-only example `engine-only.change-form-if-changed`, Spectral Shift).
   "x.silver-surfer-dh.09.silver-up-action": alterEgoAction(
     chooseOne(
       option(
         "Discard The Silver Surfboard, then choose two",
         { when: exists(SURFBOARD) },
         discardSurfboard,
-        changeForm(you, "hero"),
-        chooseOptions(2, [
-          option("Draw 2 cards", draw(2)),
-          option("Deal 4 damage to an enemy", damageAnEnemy(4)),
-          option("Ready Silver Surfer", ready(yourIdentity)),
-        ]),
+        changeForm(you, "hero", { bind: "flip" }),
+        ifThen(
+          varAtLeast("flip.changed"),
+          chooseOptions(2, [
+            option("Draw 2 cards", draw(2)),
+            option("Deal 4 damage to an enemy", damageAnEnemy(4)),
+            option("Ready Silver Surfer", ready(yourIdentity)),
+          ]),
+        ),
       ),
       option(
         "Choose one",
-        changeForm(you, "hero"),
-        chooseOne(
-          option("Draw 2 cards", draw(2)),
-          option("Deal 4 damage to an enemy", damageAnEnemy(4)),
-          option("Ready Silver Surfer", ready(yourIdentity)),
+        changeForm(you, "hero", { bind: "flip" }),
+        ifThen(
+          varAtLeast("flip.changed"),
+          chooseOne(
+            option("Draw 2 cards", draw(2)),
+            option("Deal 4 damage to an enemy", damageAnEnemy(4)),
+            option("Ready Silver Surfer", ready(yourIdentity)),
+          ),
         ),
       ),
     ),

@@ -26,13 +26,23 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 - **Deck** `decks/silver-surfer-dh-justice.json`: the author's Justice starter deck. It has no card from another
   custom pack, so nothing was replaced.
 
-## Abilities waiting for the engine
+- **The Silver Surfboard's interrupt** ("deal 1 damage to Silver Surfer → draw a card") hears a discard made by you,
+  as a cost (Cosmic Speed, Cosmic Strength, Silver Up) or by a player card effect, never by an encounter card. Its cost
+  names Silver Surfer, the hero face, so it can be paid only in hero form: when Silver Up discards the Surfboard while
+  you are Norrin Radd, it does not draw. (Open question for the rules expert; see below.)
+- **Silver Up** resolves its choice only if the flip to Silver Surfer happened (RRG 1.8 "Then", p. 44).
 
-One ability stays unscripted until a game release adds what it needs:
+## Engine version
 
-| Ability | Needs |
-| --- | --- |
-| The Silver Surfboard (03), "Interrupt: When you discard The Silver Surfboard ..." | a trigger for a card discarded by you, costs included, and not by an encounter card (game #1176) |
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR quincarter/marvel-champions-digital-game#1204): The
+Silver Surfboard's interrupt uses "discarded by you" (#1176), and Silver Up reads whether its flip happened (#1173).
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With that ability left out, the
-headless games pass (10 games each against Rhino, Klaw and Ultron).
+## Tests
+
+`tests/abilities.test.mjs` has a targeted `abilityTest` of every ability: `node --test "packs/silver-surfer-dh/tests/*.test.mjs"`.
+
+## Open questions
+
+- The Silver Surfboard's cost "deal 1 damage to Silver Surfer" in alter-ego form (Silver Up discards it before the
+  flip). Scripted: not payable as Norrin Radd, following the pack's reading that "Silver Surfer" is the hero face. The
+  other reading lets the damage go to the identity in either form, so Silver Up's discard also draws.
