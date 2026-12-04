@@ -479,6 +479,63 @@ test("Status Quotient: a tough card given to a friendly character, or another st
   assert.equal(u.exhausted(u.identity), true);
 });
 
+// Review 4806039200: the character must be able to take at least one status card, and each status is offered only if
+// it can take that one (RRG 1.8 "Target", p. 43; "Status Cards", p. 41; "Stalwart", p. 40; "Choose (Option)", p. 12).
+const KREE_LIEUTENANT = "16133"; // Galaxy's Most Wanted minion: guard, stalwart
+
+test("Status Quotient: a Stalwart enemy at its tough limit is not offered; without a tough card it is offered Tough only", () => {
+  const t = abilityTest(pack);
+  const kree = t.encounterInPlay(KREE_LIEUTENANT);
+  t.setStatus(kree, "tough");
+  playWith(t, t.hand("06"), t.giveResources(2));
+  assert.equal(t.prompt?.prompt.kind, "chooseTarget");
+  assert.deepEqual([...t.options()].sort(), ["Brainstorm", "Rhino"]); // the Kree Lieutenant can take none of the three
+
+  const u = abilityTest(pack);
+  const kree2 = u.encounterInPlay(KREE_LIEUTENANT);
+  u.setExhausted(u.identity);
+  playWith(u, u.hand("06"), u.giveResources(2));
+  assert.ok(u.options().includes("Kree Lieutenant"));
+  u.answer("Kree Lieutenant");
+  // Stalwart: it cannot be stunned or confused, so Tough is the only option and resolves without a choice; the
+  // Tough-on-an-enemy branch then asks which friendly character to ready.
+  assert.deepEqual(u.statuses(kree2), { stunned: 0, confused: 0, tough: 1 });
+  assert.deepEqual(u.options(), ["Brainstorm"]);
+  u.answer("Brainstorm");
+  assert.deepEqual(u.statuses(kree2), { stunned: 0, confused: 0, tough: 1 });
+  assert.equal(u.exhausted(u.identity), false);
+  assert.equal(u.prompt, null);
+});
+
+test("Status Quotient: an already-stunned character is not offered a second stun", () => {
+  const t = abilityTest(pack);
+  t.setStatus(t.villain, "stunned");
+  t.setExhausted(t.identity);
+  playWith(t, t.hand("06"), t.giveResources(2));
+  t.answer("Rhino");
+  assert.deepEqual(t.options(), ["Confused", "Tough"]);
+  t.answer("Tough").answer("Brainstorm");
+  assert.deepEqual(t.statuses(t.villain), { stunned: 1, confused: 0, tough: 1 });
+  assert.equal(t.exhausted(t.identity), false);
+});
+
+test("Status Quotient: a character holding all three status cards is not a target; with none able, it cannot be played", () => {
+  const t = abilityTest(pack);
+  for (const s of ["stunned", "confused", "tough"]) t.setStatus(t.villain, s);
+  const card = t.hand("06");
+  t.giveResources(2);
+  playWith(t, card, t.hands.hand.filter((id) => id !== card));
+  assert.deepEqual(t.options(), ["Brainstorm"]);
+
+  const u = abilityTest(pack);
+  for (const s of ["stunned", "confused", "tough"]) u.setStatus(u.villain, s).setStatus(u.identity, s);
+  const card2 = u.hand("06");
+  u.giveResources(2);
+  assert.equal(u.canPlay(card2), false);
+  u.setStatus(u.villain, "confused", 0);
+  assert.equal(u.canPlay(card2), true);
+});
+
 // ---------------------------------------------------------------------------------------------------------------------
 // 07 Universal Constant
 // ---------------------------------------------------------------------------------------------------------------------

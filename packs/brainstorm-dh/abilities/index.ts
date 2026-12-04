@@ -115,6 +115,15 @@ const BASIC_OR_ASPECT_CARD = { anyAspect: [...fromAnyAspect, "basic"] };
 /** "A character" a tough status card can be given to (`canTakeStatus`, RRG 1.8 "Status Cards", p. 41). */
 const TOUGH_TARGET = query("character", canTakeStatus("tough"));
 
+/** "A character" that can be given at least one status card (Status Quotient: "Give a status card to a character"). */
+const STATUS_TARGET = query("character", {
+  anyOf: [canTakeStatus("stunned"), canTakeStatus("confused"), canTakeStatus("tough")],
+});
+
+/** Whether Status Quotient's chosen character can take this status card now (`canTakeStatus`). */
+const canTakeStatusNow = (status: "stunned" | "confused" | "tough") =>
+  refMatches(chosen("character"), query("character", canTakeStatus(status)));
+
 /**
  * "Give a character a tough status card. If it was given to a friendly character, …. If it was given to an enemy, …"
  * (Bolster, Inspire). Power Man and Iron Fist (64024) gives the tough card to any character. A target is valid only if
@@ -264,13 +273,19 @@ export default definePackAbilities({
   // "Action: Give a status card to a character. If a tough status card was given to an enemy this way, ready a
   // friendly character." The Pericles (50020): a character, then a status card of your choice; the tough card's `bind`
   // as Magic Muscle (24070). Only exhausted friendly characters are offered to ready (Hugin & Munin, 53017, #1135).
+  // As Bolster and Inspire (`TOUGH_TARGET`), the character must be able to take at least one of the three cards (RRG
+  // 1.8 "Target", p. 43: valid if any part of the ability can affect it; "Status Cards", p. 41: one of each type;
+  // "Stalwart", p. 40: no stunned or confused), so a Stalwart enemy that already has a tough card is not offered. Each
+  // status is offered only if that character can take it (RRG 1.8 "Choose (Option)", p. 12: a player card's option must
+  // be at least partially resolvable), as Battle Tactics gates its options.
   "x.brainstorm-dh.06.status-quotient-action": action(
-    chooseTarget("character", query("character")),
+    chooseTarget("character", STATUS_TARGET),
     chooseOne(
-      option("Stunned", stun(chosen("character"))),
-      option("Confused", confuse(chosen("character"))),
+      option("Stunned", { when: canTakeStatusNow("stunned") }, stun(chosen("character"))),
+      option("Confused", { when: canTakeStatusNow("confused") }, confuse(chosen("character"))),
       option(
         "Tough",
+        { when: canTakeStatusNow("tough") },
         giveTough(chosen("character"), { bind: "tough" }),
         ifThen(allOf(varAtLeast("tough.amount"), refMatches(chosen("character"), query("enemy"))), [
           chooseTarget("friend", { ...FRIENDLY_CHARACTER, exhausted: true }),
