@@ -13,9 +13,13 @@ import { fileURLToPath } from "node:url";
 /** The registry's root folder (this file is scripts/lib/pack-cards.mjs). */
 export const REPO_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-/** `packs/<id>` for a bare pack id, otherwise the path as given (relative to the current folder). */
+/**
+ * `packs/<id>` for a bare pack id, always, even where the current folder has an entry of that name (`scripts`, run from
+ * the repo root, is packs/scripts, never the repo's scripts/). Anything else is a path, relative to the current folder:
+ * write `./name` for a local folder whose name is a valid id.
+ */
 export function packPath(value) {
-  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && !existsSync(value)) return join(REPO_ROOT, "packs", value);
+  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) return join(REPO_ROOT, "packs", value);
   return isAbsolute(value) ? value : resolve(value);
 }
 

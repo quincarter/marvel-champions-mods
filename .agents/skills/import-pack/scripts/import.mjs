@@ -19,6 +19,11 @@ if (!src || !id) {
   console.error("usage: import.mjs <src-folder> --id <pack-id> [--dry]   (writes packs/<pack-id>/)");
   process.exit(2);
 }
+// Always packs/<id>/: the id must be a valid pack id, so it can never name another folder.
+if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || id.length > 64) {
+  console.error(`--id ${id}: a pack id is lowercase letters, digits and single dashes, at most 64 characters`);
+  process.exit(2);
+}
 const out = packPath(id);
 
 const importArgs = ["import-marvelcdb", resolve(src), ...(dry ? [] : ["--out", out]), "--id", id];

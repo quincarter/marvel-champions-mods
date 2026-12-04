@@ -230,7 +230,8 @@ test("alternate-art languages count as shipped: mixed and art-only packs", () =>
     writeFileSync(join(f.pack, "alt-art", "fr", "x.zz-describe-altart.01a.webp"), "x");
     const artOnly = describe("zz-describe-altart", ...grantEn);
     assert.equal(artOnly.status, 2);
-    assert.match(artOnly.stderr, /lacks permission for fr/);
+    // (pack.json still declares the Spanish card languages it had: those count too.)
+    assert.match(artOnly.stderr, /lacks permission for (es, )?fr/);
     assert.equal(existsSync(f.entry), false);
   } finally {
     f.cleanup();
@@ -314,6 +315,35 @@ test("the card text's language counts as shipped: a text-only translation and a 
     const later = describe("zz-describe-textlang", ...grantEs, "--text-language", "en", "--write");
     assert.equal(later.status, 2);
     assert.match(later.stderr, /lacks permission for en/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("coverage is checked against the languages pack.json records: a text language reset, and no pictures", () => {
+  const f = fixture("zz-describe-manifestlang");
+  try {
+    rmSync(join(f.pack, "cards", "en"), { recursive: true, force: true });
+    const grantEsEn = [...GRANT, "--permission-status", "granted", "--permission-languages", "es,en", "--base-language", "es"];
+    assert.equal(describe("zz-describe-manifestlang", ...grantEsEn, "--text-language", "en", "--write").status, 0);
+    const manifest = () => JSON.parse(readFileSync(join(f.pack, "pack.json"), "utf8"));
+    assert.equal(manifest().languages.text, "en");
+
+    // The text set back to the base language: the old English text is not left in pack.json.
+    rmSync(f.entry);
+    const grantEs = [...GRANT, "--permission-status", "granted", "--permission-languages", "es", "--base-language", "es"];
+    assert.equal(describe("zz-describe-manifestlang", ...grantEs, "--text-language", "es", "--write").status, 0);
+    assert.equal(manifest().languages.text, undefined);
+
+    // No pictures at all: pack.json keeps its languages, and the grant must still cover them.
+    const json = manifest();
+    json.languages = { base: "es", available: ["es"], text: "en" };
+    writeFileSync(join(f.pack, "pack.json"), JSON.stringify(json, null, 2));
+    rmSync(join(f.pack, "cards", "es"), { recursive: true, force: true });
+    rmSync(f.entry);
+    const none = describe("zz-describe-manifestlang", ...grantEs, "--write");
+    assert.equal(none.status, 2);
+    assert.match(none.stderr, /lacks permission for en/);
   } finally {
     f.cleanup();
   }

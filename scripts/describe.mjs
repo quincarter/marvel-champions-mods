@@ -147,6 +147,11 @@ if (pictureLangs.length > 0) {
 } else {
   todo("no card pictures: add cards/<lang>/<card code>.webp (see the README, Images) so the pack shows card faces");
 }
+// The languages pack.json will record: the drafted ones over the kept ones, with a text language equal to the base
+// dropped (not left over from before), or the kept ones as they are when there are no pictures. Permission coverage is
+// checked against exactly this object, so the manifest never declares a language the grant was not checked for.
+const manifestLanguages = languages ? { ...existing.languages, ...languages } : existing.languages;
+if (languages && !languages.text) delete manifestLanguages.text;
 
 // Pictures (the hero select picture) and alternate art.
 const pictures = existing.pictures ? structuredClone(existing.pictures) : {};
@@ -212,7 +217,7 @@ const languagesShipped = (langs, alt) =>
       ...Object.keys(alt ?? {}).filter((l) => Object.keys(alt[l] ?? {}).length > 0),
     ]),
   ].sort();
-const shippedLanguages = languagesShipped(languages, altArt);
+const shippedLanguages = languagesShipped(manifestLanguages, altArt);
 const uncoveredLanguages = permissionLanguages ? shippedLanguages.filter((l) => !permissionLanguages.includes(l)) : shippedLanguages;
 {
   const shipped = shippedLanguages;
@@ -230,7 +235,7 @@ const modTranslators = Object.fromEntries(Object.entries(mod?.languages ?? {}).f
 const allTranslators = { ...modTranslators, ...(existing.translators ?? {}), ...translators };
 
 // Everything already in pack.json that this helper does not draft (tags, wave, unlock, cover, settings, achievements,
-// languages.text ...) is kept as it is: a kept pack's pack.json is curated by hand.
+// ...) is kept as it is: a kept pack's pack.json is curated by hand.
 const packJson = {
   ...existing,
   id,
@@ -241,7 +246,7 @@ const packJson = {
   description,
   license: "Fan-made, non-commercial; see CREDITS.md",
   requires: existing.requires ?? { app: flag("app") ?? ">=0.1.0", packs: [] },
-  ...(languages ? { languages: { ...existing.languages, ...languages } } : {}),
+  ...(manifestLanguages ? { languages: manifestLanguages } : {}),
   ...(Object.keys(pictures).length ? { pictures } : {}),
   ...(Object.keys(altArt).length ? { altArt } : {}),
   ...(permissionBy

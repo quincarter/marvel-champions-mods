@@ -13,6 +13,17 @@ test("packPath: a path is resolved as given", () => {
   assert.equal(packPath("packs/carnage-nep"), join(process.cwd(), "packs", "carnage-nep"));
 });
 
+test("packPath: a bare id stays under packs/ even when the current folder has an entry of that name", () => {
+  const here = process.cwd();
+  try {
+    process.chdir(REPO_ROOT);
+    assert.equal(packPath("scripts"), join(REPO_ROOT, "packs", "scripts"));
+    assert.equal(packPath("./scripts"), join(REPO_ROOT, "scripts"));
+  } finally {
+    process.chdir(here);
+  }
+});
+
 test("parseValidate: problems, unscripted abilities and the summary", () => {
   const out = [
     "my-hero@1.0.0: invalid",
