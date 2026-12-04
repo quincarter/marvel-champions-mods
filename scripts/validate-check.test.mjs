@@ -37,17 +37,34 @@ function keptPack(id, entryChange = (e) => e, packChange = () => {}) {
   return { root, pack, cleanup: () => [pack, entry, root].forEach((p) => rmSync(p, { recursive: true, force: true })) };
 }
 
-/** Runs check.mjs with a stand-in mc-pack that only records that it was called, so a test sees whether pack code ran. */
+/**
+ * Runs check.mjs with a stand-in mc-pack that only records that it was called, so a test sees whether pack code ran.
+ * Its build writes a pack.json to --out, unless MC_FAKE_BUILD is "fail" (it exits 1) or "requires" (it needs a pack).
+ */
 function checkWithSentinel(root, pack, ...args) {
+  return checkWithSentinelEnv(root, pack, {}, ...args);
+}
+function checkWithSentinelEnv(root, pack, env, ...args) {
   const cli = join(root, "fake-mc-pack.mjs");
   const marker = join(root, "mc-pack-was-run");
   writeFileSync(
     cli,
-    `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(marker)}, process.argv[2] + "\\n");\nconsole.log("@x: valid");\n`,
+    [
+      'import { appendFileSync, writeFileSync } from "node:fs";',
+      'import { join } from "node:path";',
+      `appendFileSync(${JSON.stringify(marker)}, process.argv[2] + "\\n");`,
+      'if (process.argv[2] === "build") {',
+      '  if (process.env.MC_FAKE_BUILD === "fail") { console.error("build broke"); process.exit(1); }',
+      '  const requires = process.env.MC_FAKE_BUILD === "requires" ? { packs: ["other"] } : {};',
+      '  writeFileSync(join(process.argv[process.argv.indexOf("--out") + 1], "pack.json"), JSON.stringify({ id: "x", requires }));',
+      '  console.log("  1 bytes, sha256 00");',
+      '} else console.log("@x: valid");',
+      "",
+    ].join("\n"),
   );
   const out = spawnSync(process.execPath, [SCRIPT, "--pack", pack, "--json", ...args], {
     encoding: "utf8",
-    env: { ...process.env, MC_PACK_CLI: cli },
+    env: { ...process.env, MC_PACK_CLI: cli, ...env },
   });
   return { out, ran: existsSync(marker) ? readFileSync(marker, "utf8").trim().split(/\r?\n/) : [] };
 }
@@ -73,7 +90,7 @@ test("--publish refuses a folder that is not packs/<pack.json id>/, and runs not
     assert.equal(out.status, 1);
     assert.deepEqual(ran, []);
     assert.match(registryStep(out).problems[0].message, /this folder is not packs\/lost-traits-bf\//);
-    assert.deepEqual(json(out).steps.map((s) => `${s.name}:${s.status}`), ["registry:fail", "validate:skipped", "test:skipped"]);
+    assert.deepEqual(json(out).steps.map((s) => `${s.name}:${s.status}`), ["registry:fail", "validate:skipped", "test:skipped", "build:skipped"]);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
@@ -117,9 +134,26 @@ test("--publish: a matching entry is registry-ready; --no-test is only partial",
     assert.deepEqual(ran, ["validate"]);
     assert.equal(out.status, 1);
     assert.equal(json(out).result, "partial");
+    assert.equal(json(out).steps.find((s) => s.name === "build").status, "skipped");
+    rmSync(join(f.root, "mc-pack-was-run"));
     const full = checkWithSentinel(f.root, f.pack, "--publish");
+    assert.deepEqual(full.ran, ["validate", "test", "build"]);
     assert.equal(json(full.out).result, "registry-ready", full.out.stdout);
     assert.equal(full.out.status, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--publish: a build that fails, or that needs another pack, is not registry-ready", PREFLIGHT, () => {
+  const f = keptPack("zz-check-build");
+  try {
+    for (const mode of ["fail", "requires"]) {
+      const { out } = checkWithSentinelEnv(f.root, f.pack, { MC_FAKE_BUILD: mode }, "--publish");
+      assert.equal(out.status, 1, mode);
+      assert.equal(json(out).result, "fail", mode);
+      assert.equal(json(out).steps.find((s) => s.name === "build").status, "fail", mode);
+    }
   } finally {
     f.cleanup();
   }

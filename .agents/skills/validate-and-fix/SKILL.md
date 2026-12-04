@@ -27,8 +27,9 @@ here is checked, from its folder), a wrong path or id, a `DRAFT` file (which
 WSL; `MC_BASH` names the bash); where they cannot run, the step fails. The folder must be `packs/<id>/` for
 pack.json's id. With no entry yet the step is skipped, nothing is run and the result is Partial (the describe-pack
 skill drafts the entry; check the pack without `--publish` until then). When the step fails, the pack's code is
-never run: `validate` and `test` are reported as skipped, as `build-entry.sh` would. Only a full
-`--publish` pass (games included) means the pack is ready for its pull request: `--publish --no-test` ends as
+never run: `validate`, `test` and `build` are reported as skipped, as `build-entry.sh` would. After validate and
+test, `--publish` builds the zip as the registry does (`mc-pack build` into a temporary folder; the pack folder is not
+touched), and the built pack.json must need no other pack. Only a full `--publish` pass (games and build included) means the pack is ready for its pull request: `--publish --no-test` ends as
 **Partial** and exits 1.
 
 Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]`, `[game]` and `[untested]`

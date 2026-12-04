@@ -12,7 +12,10 @@
 // --publish is the registry-ready check, not just validate's flag: it first runs the registry's own preflight, the
 // script itself (scripts/build-entry.sh with PREFLIGHT_ONLY=1: the entry read with yq and jq, its path, pack.json's
 // id, a DRAFT file, `requires.packs`), and reports it as the "registry" step. Nothing of the pack runs unless that
-// passes; it needs bash, yq v4 and jq. Without --publish the result is a local authoring pass only, and says so.
+// passes; it needs bash, yq v4 and jq. Then, after validate and test, it builds the zip as the registry does
+// (`mc-pack build . --out <a temporary folder>`; the pack folder is left as it is), and the built pack.json must need
+// no other pack. Only all four passing is registry-ready. Without --publish the result is a local authoring pass only,
+// and says so.
 //
 // Coverage: the test step reads which of the pack's cards the games played or revealed (mc-pack test prints them) and
 // lists every scripted card they never reached as `[untested]`. A smoke game proves a script loads and plays without
@@ -110,6 +113,7 @@ if (publish && report.steps[0].status !== "ok") {
   const why = report.steps[0].status === "fail" ? "the registry preflight failed" : "the pack has no registry entry yet";
   step("validate", "skipped", { reason: `${why}; the registry would not run this pack` });
   step("test", "skipped", { reason: why });
+  step("build", "skipped", { reason: why });
   printAndExit();
 }
 
@@ -151,6 +155,28 @@ else {
   });
 }
 
+// 4. build (--publish only): the registry builds the zip after validate and test, so a build failure is not ready.
+if (publish) {
+  const before = report.steps.find((s) => s.name !== "registry" && s.status !== "ok");
+  if (before) step("build", "skipped", { reason: `${before.name} did not pass` });
+  else {
+    const out = mkdtempSync(join(tmpdir(), "build-"));
+    try {
+      const built = run("mc-pack", ["build", ".", "--out", out]);
+      const manifest = join(out, "pack.json");
+      const requires = existsSync(manifest) ? (readJson(manifest).requires?.packs ?? []) : [];
+      const lines = `${built.stdout}\n${built.stderr}`.split(/\r?\n/).filter(Boolean);
+      if (built.status !== 0 || !existsSync(manifest))
+        step("build", "fail", { failures: lines.slice(-8).map((l) => clip(l, 300)) });
+      else if (requires.length > 0)
+        step("build", "fail", { failures: ["the built pack.json requires other packs: not supported in the registry yet"] });
+      else step("build", "ok", { summary: clip(lines.find((l) => /bytes, sha256/.test(l))?.trim() ?? "built", 160) });
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }
+}
+
 printAndExit();
 
 function printAndExit() {
@@ -174,7 +200,7 @@ if (json) {
   const pass = partial
     ? "Partial: the steps run pass, but a step was skipped, so the pack is NOT shown ready for its pull request. Rerun with --publish and without --no-test."
     : publish
-      ? "All checks pass, including the registry's publish preflight."
+      ? "All checks pass, including the registry's publish preflight and its build."
       : "All checks pass (a local authoring pass; run with --publish for registry readiness).";
   console.log(ok ? `\n${pass}` :"\nFix the items above (mechanical ones yourself; DSL gaps and author questions are reported, not guessed).");
 }
