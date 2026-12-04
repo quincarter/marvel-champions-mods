@@ -1,0 +1,42 @@
+# Invisible Woman (`invisible-woman-dh`)
+
+A fan-made hero pack by DesignHacker (sealed; Hitch template, Spanish by Francisco Merchán). It has Invisible Woman /
+Sue Storm with two hero forms (Invisible and Psionic), 11 more hero cards, the Family Time obligation, and a nemesis
+set (Psycho-Man, Emotional Masterplan, Microversal Maneuvers, Titanic Terror, End Of The Line). See `CREDITS.md` and
+`PERMISSION.md`. Tracking issue: quincarter/marvel-champions-mods#82.
+
+## How it was made
+
+The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-12-02). Its
+`_handoff/cards.source.json` (marvelsdb markup, English and Spanish) was converted to `cards/*.json`. The pictures
+(`cards/<lang>/`, 900 px WebP), `pack.json`, `CREDITS.md`, `PERMISSION.md` and `cover.webp` were copied as given. Then
+`abilities/index.ts` and the deck below were written by hand, with each ability commented with the base card it copies.
+
+- **Two hero forms.** Boo! and Spectral Shift move between the Invisible and Psionic hero forms. A form change made
+  by a card ability doesn't use her one voluntary form change.
+- **Emotional Masterplan.** "Heroes cannot change form" locks each player who is in hero form. A player in alter-ego
+  form may still flip to hero form, and is then locked (RRG 1.8 "Identity", p. 24).
+- **Deck** `decks/invisible-woman-dh-justice.json`: the author's Justice starter deck. Four of its cards are FF
+  campaign basics (`ff-campaign-cards-dh`), and a pack can't require another pack yet. So each one is replaced by a
+  base-game card of the same type and cost:
+
+  | FF campaign card | Replaced by |
+  | --- | --- |
+  | Human Torch (ally) | Daredevil (01058) |
+  | Powerhouse (ally) | Blade (21019) |
+  | Flaming Force (event) | Clear the Area (04049) |
+  | Better Together (event) | Multitasking (15013) |
+
+  Restore the originals once `requires.packs` is supported.
+
+## Abilities waiting for the engine
+
+Two abilities stay unscripted until a game release adds what they need:
+
+| Ability | Needs |
+| --- | --- |
+| Forceful (10) | a cost of a chosen size: discard any number of tough status cards from characters you control (game #1172) |
+| Spectral Shift (12) | a result to test after a form change ("then, if you changed to ..."; game #1173) |
+
+Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those two left out, the
+headless games pass (3 games, Rhino).

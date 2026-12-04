@@ -23,7 +23,6 @@ import {
   after,
   atEndOfActivation,
   blankTextBoxUntil,
-  eachPlayer,
   eventSource,
   playersWhere,
   rule,
@@ -314,7 +313,7 @@ export default definePackAbilities({
   // p. 24, a "hero" is an identity with its hero side faceup, as Shocker's "each hero"). The players are read live
   // (`playersWhere`, X-Mansion 32049).
   "x.invisible-woman-dh.14.emotional-masterplan-constant": constant(
-    rule({ kind: "cannotChangeForm", player: playersWhere(inForm("hero", thatPlayer), eachPlayer) }),
+    rule({ kind: "cannotChangeForm", player: playersWhere(inForm("hero", thatPlayer)) }),
   ),
   // "Action: Discard 2 cards from your hand → treat the printed text box of this card as if it were blank until the end
   // of your turn." `blankTextBoxUntil` (Pestilence, 45083): blank for every player, the card names none (rules expert,

@@ -9,7 +9,8 @@
   "provenance": {
     "verified": false,
     "sources": [
-      "Batch 3 handoff, decks/invisible-woman-justice.json (Invisible Woman - Justice - Starter Deck): Starter deck from the author's deck list (40 cards)."
+      "Batch 3 handoff, decks/invisible-woman-justice.json (Invisible Woman - Justice - Starter Deck): Starter deck from the author's deck list (40 cards).",
+      "Substituted until a pack can require another (registry refuses requires.packs): the FF campaign basics Human Torch (ally, ff-campaign-cards-dh 02), Powerhouse (ally, 05), Flaming Force (event, 07) and Better Together (event, 11) are replaced by base-game cards of the same type and cost: Daredevil (01058), Blade (21019), Clear the Area (04049), Multitasking (15013). Restore the originals once ff-campaign-cards-dh can be required."
     ]
   },
   "cards": [
@@ -90,7 +91,7 @@
       "quantity": 1
     },
     {
-      "cardId": "x.ff-campaign-cards-dh.02",
+      "cardId": "01058",
       "quantity": 1
     },
     {
@@ -102,15 +103,15 @@
       "quantity": 1
     },
     {
-      "cardId": "x.ff-campaign-cards-dh.05",
+      "cardId": "21019",
       "quantity": 1
     },
     {
-      "cardId": "x.ff-campaign-cards-dh.11",
+      "cardId": "15013",
       "quantity": 1
     },
     {
-      "cardId": "x.ff-campaign-cards-dh.07",
+      "cardId": "04049",
       "quantity": 1
     },
     {
