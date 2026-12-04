@@ -40,7 +40,7 @@ import {
   allOf,
   addCounters,
   after,
-  afterNextCardPlayed,
+  afterThatCardPlayed,
   alterEgoAction,
   attackAnEnemy,
   boost,
@@ -60,6 +60,7 @@ import {
   engagedPlayerOf,
   enemyActivates,
   eventAmount,
+  eventTarget,
   exhaustThis,
   exists,
   find,
@@ -273,18 +274,15 @@ export default definePackAbilities({
   ),
 
   // Magic and Technology: "Hero Response: After you use this card to pay for an upgrade or event, place 1 all-purpose
-  // counter on each Tech upgrade you control." Modeled on Special Funding (50007): `on.youSpendThis({ toPlay })`, then
-  // `afterNextCardPlayed` so the counters go on once the paid card is played. The author wants exactly that timing
-  // (RULINGS_REVIEW, author answers 2026-11-27: "after the card is played (in play)"), so a Tech upgrade it paid for
-  // gets its counter too. Two printed [wild] icons (producesIcons fixed from the picture). `toPlay` hears only a play
-  // (`purpose: "playCard"`), so paying for an ability does not trigger it. Known limit (SDK 1.4.0): the delayed effect
-  // fires on the next upgrade or event you finish playing, not on the paid card's own instance; `afterNextCardPlayed`'s
-  // filter is read with no bindings, so it cannot name `eventTarget`, and #1204 has no "after that card resolves"
-  // effect. Only a card played inside the paid card's own play (a nested play) or a canceled paid card can tell the two
-  // apart.
+  // counter on each Tech upgrade you control." The trigger is Special Funding's (50007) `on.youSpendThis({ toPlay })`;
+  // `toPlay` hears only a play (`purpose: "playCard"`), so paying for an ability does not trigger it. The counters go
+  // on once the paid card is played (the author's answer, RULINGS_REVIEW 2026-11-27: "after the card is played (in
+  // play)"), so a Tech upgrade it paid for gets its counter too: `afterThatCardPlayed(eventTarget, ...)` (game #1208),
+  // tied to the paid card itself and resolved at its cardPlayed point, before responses (RRG 1.8 p. 16). Two printed
+  // [wild] icons (producesIcons fixed from the picture).
   "x.infamous-iron-man-aqt.10.magic-and-technology-response": heroResponse(
     on.youSpendThis({ toPlay: query(["upgrade", "event"]) }),
-    afterNextCardPlayed(you, query(["upgrade", "event"]), addCounters("allPurpose", 1, each(TECH_YOU))),
+    afterThatCardPlayed(eventTarget, addCounters("allPurpose", 1, each(TECH_YOU))),
   ),
 
   // Recharge: "Hero Action: Place 2 all-purpose counters, divided as you choose among Tech upgrades you control, for

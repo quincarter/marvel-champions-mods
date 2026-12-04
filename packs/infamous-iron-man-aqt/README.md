@@ -20,7 +20,8 @@ ability commented with the base card it copies.
   upgrades of the kit define no type, so a counter on them is a plain all-purpose counter.
 - **MK-51.** "Ready Iron Man" is offered only in hero form (I4).
 - **Magic and Technology.** The counters go on after the card it paid for is played, so a Tech upgrade it paid for
-  gets one too (the author's answer, 2026-11-27).
+  gets one too (the author's answer, 2026-11-27). The delayed effect is tied to the paid card itself
+  (`afterThatCardPlayed`, game #1208).
 - **Enough!** If Mephisto was already in play, he activates against the player he is engaged with (the author's
   answer to I16).
 - **The Devil's Machinations** stays in the player's area with its abilities (I1, like Press Conference). Its one
@@ -46,10 +47,6 @@ so the pack needs mod SDK 1.4.0 and an app release that ships that PR:
 | Arrogance (01b), "During deck-building, you cannot include more than 1 copy of any aspect Tech card" | `deckbuilding.copyLimits` card data on the identity (game #1164) |
 | Energy Surge (01b), "Remove a counter from a Tech upgrade you control → heal 1 damage from your identity" | `chooseTargetCost` + `removeCounter("any", 1, { from })`; with two counter types on the upgrade the payer picks which (game #1172) |
 | The Iron Mage (08), "After Iron Man prevents any amount of damage, ..." | `on.damagePrevented`, any prevention, X = `eventAmount` (game #1180) |
-
-**Magic and Technology, known limit.** Its counters go on after the next upgrade or event you finish playing
-(`afterNextCardPlayed`), which is the card it paid for unless another upgrade or event is played inside that card's
-play, or the paid card is canceled. The SDK has no delayed effect tied to the paid card's own instance.
 
 `tests/abilities.test.mjs` tests every ability with the SDK's `abilityTest` (`node --test
 "packs/infamous-iron-man-aqt/tests/*.test.mjs"`).
