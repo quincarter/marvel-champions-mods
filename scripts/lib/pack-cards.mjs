@@ -85,8 +85,25 @@ export function abilityIndex(cards) {
 export function scriptedIds(root = ".") {
   const path = join(root, "abilities", "index.ts");
   if (!existsSync(path)) return new Set();
-  const text = readFileSync(path, "utf8");
-  return new Set([...text.matchAll(/^\s*"(x\.[a-z0-9-]+\.\d+[a-z]?\.[a-z0-9-]+)"\s*:/gm)].map((m) => m[1]));
+  // Comments never count (a TODO block names ids too); then any quoted key, plain or computed: "x", 'x', `x`, ["x"].
+  const text = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const id = String.raw`x\.[a-z0-9-]+\.\d+[a-z]?\.[a-z0-9-]+`;
+  const key = new RegExp(String.raw`(?:^|[{,\s])\[?\s*(["'\x60])(${id})\1\s*\]?\s*(?::|\()`, "gm");
+  return new Set([...text.matchAll(key)].map((m) => m[2]));
+}
+
+/**
+ * The scripted ability ids as the SDK sees them: every ability the cards list, minus the ones `mc-pack validate` reports
+ * unscripted (validate loads abilities/index.ts itself, so any valid way of writing a key counts). Falls back to
+ * scriptedIds() with `exact: false` when validate did not run to its result line (for example a load failure).
+ */
+export function scriptedIdsFromSdk(index) {
+  const validated = run("mc-pack", ["validate", "."]);
+  const output = `${validated.stdout}\n${validated.stderr}`;
+  const { unscripted, summary } = parseValidate(output);
+  if (!summary) return { ids: scriptedIds(), exact: false };
+  const missing = new Set(unscripted.map(unscriptedId).filter(Boolean));
+  return { ids: new Set([...index.keys()].filter((id) => !missing.has(id))), exact: true };
 }
 
 /**

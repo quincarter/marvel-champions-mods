@@ -2,9 +2,10 @@
 // match its card text or a ruling can be checked and corrected; without a card or ability it refuses.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { REPO_ROOT } from "./lib/pack-cards.mjs";
+import { REPO_ROOT, scriptedIds } from "./lib/pack-cards.mjs";
 
 const SCRIPT = join(REPO_ROOT, ".agents", "skills", "script-card", "scripts", "stub.mjs");
 const run = (...args) => spawnSync(process.execPath, [SCRIPT, "--pack", "carnage-nep", ...args], { encoding: "utf8" });
@@ -27,4 +28,23 @@ test("--review without a card or ability refuses", () => {
   const out = run("--review");
   assert.equal(out.status, 2);
   assert.match(out.stderr, /--review needs --card/);
+});
+
+test("a script under a single-quoted or computed key counts as scripted", () => {
+  const copy = join(REPO_ROOT, "packs", "zz-script-card-keys");
+  cpSync(join(REPO_ROOT, "packs", "carnage-nep"), copy, { recursive: true });
+  try {
+    const path = join(copy, "abilities", "index.ts");
+    const id = "x.carnage-nep.10.sinister-flight-action";
+    const source = readFileSync(path, "utf8");
+    assert.ok(source.includes(`"${id}"`));
+    writeFileSync(path, source.replace(`"${id}"`, `['${id}']`));
+    const run2 = (...args) => spawnSync(process.execPath, [SCRIPT, "--pack", "zz-script-card-keys", ...args], { encoding: "utf8" });
+    assert.match(run2("--review", "--ability", id).stdout, /^1 scripted ability/m);
+    assert.doesNotMatch(run2().stdout, /sinister-flight-action/);
+    // The text fallback reads the same key.
+    assert.ok(scriptedIds(copy).has(id));
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
 });

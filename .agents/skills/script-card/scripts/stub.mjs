@@ -10,7 +10,7 @@
 // --review lists the named card's (or ability's) abilities that already have a script, with the same text and shape,
 // to check and correct one that does not match its card text or a ruling. --write never touches a reviewed ability.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { abilityIndex, clip, readCards, scriptedIds, usePack } from "../../../../scripts/lib/pack-cards.mjs";
+import { abilityIndex, clip, readCards, scriptedIdsFromSdk, usePack } from "../../../../scripts/lib/pack-cards.mjs";
 
 const argv = usePack(process.argv.slice(2));
 const only = argv.includes("--card") ? argv[argv.indexOf("--card") + 1] : undefined;
@@ -71,7 +71,10 @@ function describe(line) {
 
 const cards = readCards();
 const index = abilityIndex(cards);
-const done = scriptedIds();
+// Which abilities have a script, as the SDK loads them (validate), so any valid way of writing a key counts.
+const { ids: done, exact } = scriptedIdsFromSdk(index);
+if (!exact)
+  console.error("Note: validate did not finish, so scripts were found by reading abilities/index.ts; fix validate's errors for an exact list.");
 let todo = [...index.entries()].filter(([id]) => (review ? done.has(id) : !done.has(id)));
 if (only) todo = todo.filter(([, info]) => info.card === only);
 if (ability) todo = todo.filter(([id]) => id === ability);
