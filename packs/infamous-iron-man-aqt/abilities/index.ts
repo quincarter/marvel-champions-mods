@@ -286,12 +286,14 @@ export default definePackAbilities({
   ),
 
   // Recharge: "Hero Action: Place 2 all-purpose counters, divided as you choose among Tech upgrades you control, for
-  // each resource spent to pay for this card." (I12) X is the resources paid for its X cost (Speed Cyclone 14006,
-  // `varOf("x")`; overpaid resources were not paid for the cost, RRG 1.8 "Cost", p. 13). "Divided as you choose" is
-  // one counter at a time on a Tech upgrade of the player's choice, as Super Spies (50024) places its total of 3 one by
-  // one, repeated 2X times (`repeatTimes`, All-Points Bulletin 50003).
+  // each resource spent to pay for this card." (I12) The count is the resources the cost took, `paid.count` (Swinging
+  // Silk Kick 52003 / Wallcrawl 52004 read the same var), not the chosen X: a cost reduction or increase changes the
+  // amount paid without changing X (RRG 1.8 "Non-Numerical Variable", p. 30), and overpaid resources were not paid for
+  // the cost (RRG 1.8 "Cost", p. 13; PR #100 review 4806040737). "Divided as you choose" is one counter at a time on a
+  // Tech upgrade of the player's choice, as Super Spies (50024) places its total of 3 one by one, repeated 2 x paid
+  // times (`repeatTimes`, All-Points Bulletin 50003).
   "x.infamous-iron-man-aqt.11.recharge-action": heroAction(
-    repeatTimes(scaled(varOf("x"), { times: 2 }), ...placeOnATechUpgrade(1, "tech")),
+    repeatTimes(scaled(varOf("paid.count"), { times: 2 }), ...placeOnATechUpgrade(1, "tech")),
   ),
 
   // Arcane Might: "Hero Action (thwart): Remove 2 threat from a scheme. Place 2 all-purpose counters on a Tech upgrade

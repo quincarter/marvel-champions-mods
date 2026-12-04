@@ -690,6 +690,58 @@ test("Recharge: with 1 resource paid (X = 1), 2 counters", () => {
   assert.equal(t.counter(helmet, "allPurpose"), 2);
 });
 
+// Review 4806040737: "for each resource spent to pay for this card" counts the resources the cost took (`paid.count`),
+// not X: RRG 1.8 "Non-Numerical Variable" (p. 30), "the amount paid may be modified by effects without changing the
+// value of X"; RRG 1.8 "Cost" (p. 13), overpaid resources "were not paid for that cost". First Aid (01086) generates 1
+// resource; the harness's Energy (01088, `giveResources`) generates 2.
+const FIRST_AID = "01086";
+const singles = (t, n) => Array.from({ length: n }, () => t.hand(FIRST_AID));
+
+test("Recharge (review 4806040737): X = 2 reduced by 1 (Helicarrier), 1 resource spent: 2 counters, not 4", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  const helicarrier = t.inPlay("01092");
+  t.useAbility(helicarrier, "01092.helicarrier-action");
+  t.answerAll();
+  const recharge = t.hand("11");
+  t.do({ ...t.playCommand(recharge, { pay: singles(t, 1) }), x: 2 });
+  t.answerAll();
+  assert.equal(t.zoneKind(recharge), "discard", "Recharge was played");
+  assert.equal(t.counter(helmet, "allPurpose"), 2);
+});
+
+test("Recharge (review 4806040737): X = 1 increased by 1 (T'Challa's Shadow), 2 resources spent: 4 counters, not 2", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  t.inPlay("51031"); // obligation: "each card its holder plays costs 1 more"
+  const recharge = t.hand("11");
+  const pay = singles(t, 2);
+  assert.match(String(t.rejection({ ...t.playCommand(recharge, { pay: pay.slice(0, 1) }), x: 1 })), /insufficient/, "X = 1 now costs 2");
+  t.do({ ...t.playCommand(recharge, { pay }), x: 1 });
+  t.answerAll();
+  assert.equal(t.zoneKind(recharge), "discard", "Recharge was played");
+  assert.equal(t.counter(helmet, "allPurpose"), 4);
+});
+
+test("Recharge (review 4806040737): X = 1 overpaid (Energy generates 2): 1 resource spent for the cost, 2 counters", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  const recharge = t.hand("11");
+  t.do({ ...t.playCommand(recharge, { pay: t.giveResources(1) }), x: 1 });
+  t.answerAll();
+  assert.equal(t.zoneKind(recharge), "discard", "Recharge was played");
+  assert.equal(t.counter(helmet, "allPurpose"), 2);
+});
+
+test("Recharge (review 4806040737): X = 2 paid with 2 single resources, no modifier: 4 counters", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  const recharge = t.hand("11");
+  t.do({ ...t.playCommand(recharge, { pay: singles(t, 2) }), x: 2 });
+  t.answerAll();
+  assert.equal(t.counter(helmet, "allPurpose"), 4);
+});
+
 test("Arcane Might: remove 2 threat, then 2 counters on a Tech upgrade; a hero action", () => {
   const t = abilityTest(pack);
   const helmet = t.inPlay("04");
