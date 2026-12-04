@@ -10,7 +10,9 @@
   "aspect": "hero:x.namor-ody.01a",
   "deckLimit": 2,
   "cost": 1,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "physical": 1
+  },
   "traits": [
     "SUPERPOWER"
   ],

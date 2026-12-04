@@ -10,7 +10,9 @@
   "aspect": "hero:x.namor-ody.01a",
   "deckLimit": 2,
   "cost": 3,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "energy": 1
+  },
   "traits": [
     "ATTACK"
   ],
