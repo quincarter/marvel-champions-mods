@@ -10,17 +10,22 @@
  * in Invisible/Psionic hero form" reads the identity's current traits (`youHaveTrait`), as Ant-Man's kit does. "Play
  * only if you are in [X] hero form" is card data (`playRestrictions`), as Giant Stomp (12003).
  *
- * Two abilities wait for an engine primitive and are left unscripted (game repo issues, tracked on
- * quincarter/marvel-champions-mods#82):
- *   1. Forceful (10), "Discard any number of tough status cards from characters you control → deal 3 damage to the
- *      villain for each": a cost that discards a chosen number of status cards (#1172).
- *   2. Spectral Shift (12), "Change your form. Then, if you changed to: Invisible hero form, draw 2 cards; Psionic hero
- *      form, draw 1 card": the draw depends on a change that happened, and Emotional Masterplan (14) can stop it; reading
- *      the form afterwards would still draw when no change happened. Needs a bind on `changeForm` (#1173).
+ * Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Forceful (10) uses its chosen-size status
+ * cost (`discardStatusesCost`, #1172) and Spectral Shift (12) its "if you changed form" bind (`changeForm` `bind`, #1173).
+ * Tests: `tests/abilities.test.mjs` (one `abilityTest` or more for each ability).
  */
 import {
   action,
   after,
+  allOf,
+  ANY_NUMBER,
+  anyOf,
+  canTakeStatus,
+  discardStatusesCost,
+  FRIENDLY_CHARACTER,
+  scaled,
+  theVillain,
+  varAtLeast,
   atEndOfActivation,
   blankTextBoxUntil,
   eventSource,
@@ -80,7 +85,6 @@ import {
   query,
   ready,
   removeThreat,
-  repeatTimes,
   resource,
   response,
   revealCard,
@@ -134,9 +138,11 @@ export default definePackAbilities({
   // Great Minds: "Resource: Exhaust Sue Storm → generate a [mental] resource ([mental] [mental] resources instead if
   // Reed Richards is in play). If you paid for a Tech card using resources from this ability, ready Sue Storm. (Limit
   // once per round.)" Scientist (01001b) for the limit; the amount as Hulkling's (`ifElse` in `generatesAmount`); the
-  // Mister Fantastic ally in her deck is Reed Richards (W1, as Pietro/Wanda Maximoff 14001b/14002).
+  // Mister Fantastic ally in her deck is Reed Richards (W1, as Pietro/Wanda Maximoff 14001b/14002, which reads the
+  // ally by its printed name, "Scarlet Witch"). `inPlay` reads the printed name, not the subtitle, so both names are
+  // checked: the ally "Mister Fantastic" (subtitle Reed Richards) and an identity whose face is "Reed Richards".
   "x.invisible-woman-dh.01b.great-minds": resource(
-    generatesAmount("mental", ifElse(inPlay("Reed Richards"), 2, 1)),
+    generatesAmount("mental", ifElse(anyOf(inPlay("Reed Richards"), inPlay("Mister Fantastic")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },
     ifThen(payingFor(query([], { trait: TECH })), ready(yourIdentity)),
   ),
@@ -229,14 +235,18 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Hero Action: If you are in Psionic hero form, exhaust Force Shields and discard X cards with a printed [physical]
-  // resource → give X friendly characters a tough status card." X is the number discarded (at least 1, or the action
-  // does nothing); the characters are different ones (RRG 1.8 "Target", p. 44). Shield Toss (03006): the cost binds X.
+  // resource → give X friendly characters a tough status card." Shield Toss (03006): the hand discard is the cost and
+  // binds X (`discardFromHandCost` with a max, 1 to any number; RRG 1.8 "Cost", p. 14, X at least 1). The characters
+  // are X different friendly characters, any player's identity or ally (`FRIENDLY_CHARACTER`; Quin's ruling,
+  // 2026-12-04), each one that can still take a tough card (RRG 1.8 "Target", p. 42: a target must be one the ability
+  // can affect; `canTakeStatus`, Deadly Contraptions, shadowland). With fewer such characters than X, every one of them
+  // gets one (the rest of X is lost).
   "x.invisible-woman-dh.07.force-shields-action": heroAction(
     {
-      cost: [exhaustThis, discardFromHandCost(1, undefined, "shields", query([], { printedResource: "physical" }))],
+      cost: [exhaustThis, discardFromHandCost(1, ANY_NUMBER, "shields", query([], { printedResource: "physical" }))],
       while: youHaveTrait(PSIONIC),
     },
-    chooseTarget("friends", query("character", { controller: "you" }), { count: varOf("shields") }),
+    chooseTarget("friends", { ...FRIENDLY_CHARACTER, ...canTakeStatus("tough") }, { count: varOf("shields") }),
     giveTough(chosen("friends")),
   ),
 
@@ -269,26 +279,71 @@ export default definePackAbilities({
     ),
   ),
 
-  // 10 Forceful: unscripted, waits for a status-card cost (#1172).
+  // =========================================================================
+  // 10 Forceful (event; play only in Psionic hero form: data)
+  // =========================================================================
+
+  // "Hero Action (attack): Discard any number of tough status cards from characters you control → deal 3 damage to the
+  // villain for each tough status card discarded this way." `discardStatusesCost` (game PR #1204, #1172; its
+  // engine-only example `engine-only.discard-statuses` is this card): at least one (RRG 1.8 "Cost", p. 14), one card
+  // from each chosen identity or ally of yours. One attack of 3 per card, as Repulsor Blast (01031).
+  "x.invisible-woman-dh.10.forceful-action": heroAction(
+    { label: "attack", cost: discardStatusesCost("tough", query(["identity", "ally"], { controller: "you" }), { bind: "n" }) },
+    attack(scaled(varOf("n"), { times: 3 }), theVillain),
+  ),
 
   // =========================================================================
   // 11 Psionic Fields (event; play only in Psionic hero form: data)
   // =========================================================================
 
   // "Hero Action (attack): Choose 2 of the following (you may choose the same option twice): Deal 4 damage to an enemy.
-  // / Stun an enemy." The choice made twice (`repeatTimes`), each its own resolution.
+  // / Stun an enemy." One attack ability, as Fists of Fury (64004, "Deal 1 damage to an enemy" three times): its first
+  // damage is the attack (`attack`: retaliate and "after you attack" answer it once), a second damage is dealt as that
+  // card's later instructions are (`dealDamage`), and every enemy is picked as an attack's target is (guard checked
+  // each time, owner ruling Q49; a stun picks any enemy, as the original). The three ways to choose 2 are the options; damage resolves before a stun, so a guard
+  // minion defeated by it frees the villain for the stun. (Before: `repeatTimes(2, chooseOne(...))` made two attacks,
+  // and a retaliate enemy hit twice dealt its retaliate twice: PR #93 review.)
   "x.invisible-woman-dh.11.psionic-fields-action": heroAction(
     { label: "attack" },
-    repeatTimes(
-      2,
-      chooseOne(
-        option("Deal 4 damage to an enemy", anAttackableEnemy("enemy"), attack(4, chosen("enemy"))),
-        option("Stun an enemy", chooseTarget("stunned", query("enemy")), stun(chosen("stunned"))),
+    chooseOne(
+      option(
+        "Deal 4 damage to an enemy, twice",
+        anAttackableEnemy("enemy"),
+        attack(4, chosen("enemy")),
+        anAttackableEnemy("second"),
+        dealDamage(4, chosen("second")),
+      ),
+      option(
+        "Deal 4 damage to an enemy and stun an enemy",
+        anAttackableEnemy("enemy"),
+        attack(4, chosen("enemy")),
+        chooseTarget("stunned", query("enemy")),
+        stun(chosen("stunned")),
+      ),
+      option(
+        "Stun an enemy, twice",
+        chooseTarget("stunned", query("enemy")),
+        stun(chosen("stunned")),
+        chooseTarget("stunned2", query("enemy")),
+        stun(chosen("stunned2")),
       ),
     ),
   ),
 
-  // 12 Spectral Shift: unscripted, waits for a bind on `changeForm` (#1173).
+  // =========================================================================
+  // 12 Spectral Shift (event)
+  // =========================================================================
+
+  // "Action: Change your form. Then, if you changed to: Invisible hero form - Draw 2 cards. Psionic hero form - Draw 1
+  // card." `changeForm` with `bind` (game PR #1204, #1173; engine-only example `engine-only.change-form-if-changed`):
+  // the player picks any other face (a three-sided identity, as Ant-Man 12001), `shift.changed` is 0 when nothing
+  // changed (Emotional Masterplan, 14), and the face is read after the change. A card ability's change does not use the
+  // voluntary one (W2).
+  "x.invisible-woman-dh.12.spectral-shift-action": action(
+    changeForm(you, undefined, { bind: "shift" }),
+    ifThen(allOf(varAtLeast("shift.changed"), youHaveTrait(INVISIBLE)), draw(2)),
+    ifThen(allOf(varAtLeast("shift.changed"), youHaveTrait(PSIONIC)), draw(1)),
+  ),
 
   // =========================================================================
   // 13 Psycho-Man (minion, nemesis)
@@ -330,9 +385,10 @@ export default definePackAbilities({
   // "Attach to Psycho-Man (data). If you cannot, this card gains surge." Goblin Glider (02033).
   "x.invisible-woman-dh.15.microversal-maneuvers-constant": attachOrSurge(),
   // "Forced Response: After Psycho-Man schemes against you, take 1 indirect damage." Wrecker (twc) for the host's
-  // scheme.
+  // scheme; "against you" as Black Widow (`aos` 50148, `playerIs: "controller"`): a minion's scheme is always against
+  // the player it is engaged with, and "you" is that player (Asp, 62032).
   "x.invisible-woman-dh.15.microversal-maneuvers-forced-response": forcedResponse(
-    after.enemySchemes("host"),
+    { ...after.enemySchemes("host"), playerIs: "controller" },
     dealIndirectDamage(you, 1),
   ),
   // "[star] Boost: Reveal this card." (Ninja Swarm 65035.)

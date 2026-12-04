@@ -29,14 +29,14 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 
   Restore the originals once `requires.packs` is supported.
 
-## Abilities waiting for the engine
+## Abilities and tests
 
-Two abilities stay unscripted until a game release adds what they need:
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Forceful uses its chosen-size status cost
+(`discardStatusesCost`, game #1172) and Spectral Shift its "if you changed form" result (`changeForm` with `bind`, game
+#1173). `tests/abilities.test.mjs` tests each ability with the SDK's `abilityTest`:
+`node --test "packs/invisible-woman-dh/tests/*.test.mjs"`.
 
-| Ability | Needs |
-| --- | --- |
-| Forceful (10) | a cost of a chosen size: discard any number of tough status cards from characters you control (game #1172) |
-| Spectral Shift (12) | a result to test after a form change ("then, if you changed to ..."; game #1173) |
-
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those two left out, the
-headless games pass (3 games, Rhino).
+- **Force Shields** gives its tough cards to any friendly characters, any player's (Quin, 2026-12-04), each one that can
+  still take a tough card. X is the number of [physical] cards discarded, at least 1.
+- **Psionic Fields** is one attack: its first damage is the attack (retaliate answers it once), as Fists of Fury
+  (64004).
