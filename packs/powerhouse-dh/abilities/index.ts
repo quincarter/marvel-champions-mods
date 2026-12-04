@@ -304,8 +304,14 @@ export default definePackAbilities({
   // facedown card is one of `dealtEncounterCards(you)` (Intelligence 50051) put in the encounter discard pile.
   // "A Genius was damaged this way": the character the cost damaged (`chosen("damaged")`) has the Genius trait and X
   // was at least 1.
+  // Custom erratum (Quin, 2026-12-04): "If you have at least 1 facedown encounter card, deal X damage …". The ability
+  // has no exhaust or limit, so at X = 0 it would be free, repeatable card draw. The condition before the cost is
+  // `while` (Head Intact, `sentinel-tw` 02a; AbilityOptions.while: "a condition printed before the cost").
   "x.powerhouse-dh.09.twice-the-genius-action": heroAction(
-    { cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you)) },
+    {
+      cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you)),
+      while: valueAtLeast(dealtEncounterCount(you), 1),
+    },
     chooseOne(
       option(
         "Discard 1 facedown encounter card",

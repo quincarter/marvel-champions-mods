@@ -558,21 +558,14 @@ test("09 Twice the Genius: damage to a non-Genius → draw 1; or discard a faced
   assert.equal(u.damage(u.identity), 1);
 });
 
-test("09 Twice the Genius: with no facedown card, X = 0: only the draw 1 is offered", () => {
+test("09 Twice the Genius (custom erratum): with no facedown encounter card it cannot be used", () => {
   const t = abilityTest(pack);
   const g = t.inPlay("09", { attachTo: t.identity });
-  const bs = t.inPlay("02");
+  t.inPlay("02");
   deckOf(t, "01088");
-  useWith(t, g, "09.twice-the-genius-action", { damaged: [bs] });
-  const seen = [];
-  for (let i = 0; i < 10 && t.prompt; i++) {
-    seen.push(...t.options());
-    if (t.prompt.minSelections === 0) t.decline();
-    else t.answer(t.prompt.options[0].optionId);
-  }
-  assert.ok(!seen.includes("Discard 1 facedown encounter card"));
-  assert.equal(t.damage(bs), 0);
-  assert.equal(t.hands.hand.length, 1); // a Genius took 0 damage: not "damaged", so 1 card
+  assert.equal(t.canUse(g, "09.twice-the-genius-action"), false);
+  dealFacedown(t, "01186");
+  assert.equal(t.canUse(g, "09.twice-the-genius-action"), true);
 });
 
 test("09 Twice the Genius: Hero Action, not in alter-ego form", () => {

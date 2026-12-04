@@ -18,6 +18,9 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   card's effects and discard it."
 - **Empowerment.** "An aspect or basic card you play" means events and the effects of a card as it is played; player
   side schemes such as Lay the Trap don't count (Quin, 2026-12-04, on #86).
+- **Twice the Genius (custom erratum, Quin 2026-12-04).** Read as "Hero Action: If you have at least 1 facedown
+  encounter card, deal X damage to a character you control …"; the rest is unchanged. With no exhaust or limit, X = 0
+  would be free, repeatable card draw. This is our erratum, not the designer's.
 - **Brainstorm's hand size** names Franklin Richards, so it holds only in alter-ego form (P2).
 - **Restrained Wild Side** lists two abilities, its constant and its Alter-Ego Action, so each can be scripted on its
   own.
