@@ -412,6 +412,12 @@ if (flags.get("write")) {
     if (fileConflicts.length > 0) conflicts.push(`PERMISSION.md does not record this grant (${fileConflicts.join("; ")}); update it (or pass --force)`);
     if (keepEntry && entryGrant(readFileSync(entryPath, "utf8")) !== entryGrant(registry))
       conflicts.push(`packs/${id}.yaml records a different grant (by, evidence, date); the entry is the maintainer's: reconcile it by hand`);
+  } else if (permissionStatus !== "granted" && existing.permission?.status === "granted") {
+    // A grant withdrawn or reopened (now pending or unknown): the records that still assert it must be reconciled first.
+    if (/^- Status: granted\s*$/m.test(resultingPermission) || / gives permission for /.test(resultingPermission))
+      conflicts.push(`PERMISSION.md still records the grant as given, but the status is now ${permissionStatus ?? "unknown"}; update it (or pass --force)`);
+    if (keepEntry)
+      conflicts.push(`packs/${id}.yaml still lists the pack with its grant; the entry is the maintainer's: withdraw or reconcile it by hand`);
   }
   if (conflicts.length > 0) {
     // Nothing is written: a manifest claiming a grant that its evidence does not record would mislead the review.

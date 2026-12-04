@@ -45,24 +45,52 @@ const report = { steps: [] };
 const step = (name, status, extra = {}) => report.steps.push({ name, status, ...extra });
 
 /**
- * The registry entry's fields, read the way build-entry.sh reads them (top-level `key: value` and the `permission:`
- * block; entries are flat YAML). Undefined when the text has no parseable `id`.
+ * The registry entry's fields, read strictly: entries are flat YAML (top-level `key: value`, a `permission:` block of
+ * indented `key: value`, `[a, b]` lists). Scalars follow YAML's core schema as yq reads them: `null`, `~` and an empty
+ * value are null, `true`/`false` booleans, numbers numbers, anything else (quoted or not) a string. A line in any other
+ * shape (a tab, deeper nesting, a block list, an unclosed quote) makes the entry malformed, so it is refused rather
+ * than guessed. Returns { entry } or { error }.
  */
 function readEntry(text) {
   const entry = {};
   let block;
-  const value = (v) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
-  for (const line of text.split(/\r?\n/)) {
-    if (/^\s*(#|$)/.test(line)) continue;
-    const top = /^([A-Za-z]\w*):\s*(.*)$/.exec(line);
-    const sub = /^ {2}([A-Za-z]\w*):\s*(.*)$/.exec(line);
-    if (top) {
-      block = top[2] === "" ? (entry[top[1]] = {}) : undefined;
-      if (top[2] !== "") entry[top[1]] = value(top[2]);
-    } else if (sub && block) block[sub[1]] = value(sub[2]);
+  const scalar = (raw) => {
+    const v = raw.replace(/\s+#.*$/, "").trim();
+    if (/^"(?:[^"\\]|\\.)*"$/.test(v)) return JSON.parse(v);
+    if (/^'(?:[^']|'')*'$/.test(v)) return v.slice(1, -1).replaceAll("''", "'");
+    if (/^["']/.test(v)) throw new Error(`an unclosed quote: ${raw.trim()}`);
+    if (v === "" || v === "~" || /^null$/i.test(v)) return null;
+    if (/^(true|false)$/i.test(v)) return /^true$/i.test(v);
+    if (/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(v)) return Number(v);
+    if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean);
+    if (/^[[{&*!|>%@`]/.test(v)) throw new Error(`a value this check does not read: ${raw.trim()}`);
+    return v;
+  };
+  try {
+    for (const [n, line] of text.split(/\r?\n/).entries()) {
+      if (/^\s*(#.*)?$/.test(line)) continue;
+      const top = /^([A-Za-z]\w*):(?:\s+(.*))?$/.exec(line);
+      const sub = /^ {2}([A-Za-z]\w*):(?:\s+(.*))?$/.exec(line);
+      if (top) {
+        if (top[1] in entry) throw new Error(`${top[1]} is given twice`);
+        if ((top[2] ?? "").replace(/\s+#.*$/, "").trim() === "" && top[1] === "permission") block = entry.permission = {};
+        else {
+          block = undefined;
+          entry[top[1]] = scalar(top[2] ?? "");
+        }
+      } else if (sub && block) {
+        if (sub[1] in block) throw new Error(`permission.${sub[1]} is given twice`);
+        block[sub[1]] = scalar(sub[2] ?? "");
+      } else throw new Error(`line ${n + 1} is not in the shape of an entry: ${line.trim()}`);
+    }
+  } catch (e) {
+    return { error: e.message };
   }
-  return entry;
+  return { entry };
 }
+
+/** build-entry.sh's `jq -e` test: present, and neither null nor false. Empty strings are refused too. */
+const present = (v) => v !== undefined && v !== null && v !== false && v !== "";
 
 // 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack, for a pack kept here
 // (the `path:` entry packs/<id>.yaml).
@@ -85,13 +113,14 @@ if (publish) {
   else if (!inPacks) refuse("pack.json", `this folder is not packs/${id}/: pack.json's id and the folder must match`);
   else if (!existsSync(entryPath)) noEntry = true;
   else {
-    const entry = readEntry(readFileSync(entryPath, "utf8"));
+    const { entry = {}, error } = readEntry(readFileSync(entryPath, "utf8"));
+    if (error) refuse(where.entry, `the entry is malformed YAML for this check: ${error}`);
     if (entry.id !== id) refuse(where.entry, `the entry's id is ${entry.id ?? "missing"}, not ${id} (pack.json's id and the file name)`);
     for (const [key, v] of [["creator", entry.creator], ["permission.by", entry.permission?.by], ["permission.evidence", entry.permission?.evidence], ["permission.date", entry.permission?.date]])
-      if (!v || typeof v !== "string") refuse(where.entry, `.${key} is missing`);
+      if (!present(v)) refuse(where.entry, `.${key} is missing`);
     if (entry.path !== `packs/${id}`) refuse(where.entry, `path must be packs/${id} (it is ${entry.path ?? "missing"}): a pack kept here is a path entry`);
-    if (entry.adopt !== undefined && entry.adopt !== "game") refuse(where.entry, "adopt can only be game");
-    const other = ["repo", "tag", "commit"].filter((k) => entry[k] !== undefined);
+    if (present(entry.adopt) && entry.adopt !== "game") refuse(where.entry, "adopt can only be game");
+    const other = ["repo", "tag", "commit"].filter((k) => present(entry[k]));
     if (other.length > 0) refuse(where.entry, `give either path or repo/tag/commit, not both (it has ${other.join(", ")})`);
   }
   step(

@@ -46,4 +46,5 @@ node .agents/skills/describe-pack/scripts/describe.mjs --pack <id> --creator "Na
    evidence, scope, and languages covering every language the pack ships. Pending permission is worded as pending.
    A granted permission that is new or changed must agree everywhere it is recorded (pack.json, PERMISSION.md and an
    existing entry); otherwise `--write` writes nothing, names each conflict and exits 2. The entry is the
-   maintainer's: reconcile it by hand. An unchanged grant keeps a curated PERMISSION.md as it is.
+   maintainer's: reconcile it by hand. An unchanged grant keeps a curated PERMISSION.md as it is. A grant changed
+   from granted to pending is refused while PERMISSION.md or the entry still assert it (withdraw the entry first).

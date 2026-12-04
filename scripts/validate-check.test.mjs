@@ -133,6 +133,10 @@ test("--publish refuses, without running it, a pack whose entry the registry wou
     ["zz-check-entryid", (e) => e.replace(/^id: .*$/m, "id: some-other-pack"), /the entry's id is some-other-pack/],
     ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path must be packs\/zz-check-entrypath/],
     ["zz-check-entryrepo", (e) => `${e}repo: https://github.com/someone/pack\ntag: v1.0.0\n`, /either path or repo\/tag\/commit, not both \(it has repo, tag\)/],
+    ["zz-check-entrynull", (e) => e.replace(/^creator: .*$/m, "creator: null"), /\.creator is missing/],
+    ["zz-check-entrytilde", (e) => e.replace(/^ {2}by: .*$/m, "  by: ~"), /\.permission\.by is missing/],
+    ["zz-check-entryquote", (e) => e.replace(/^ {2}date: .*$/m, '  date: "2026-11-13'), /malformed YAML.*unclosed quote/],
+    ["zz-check-entrynest", (e) => e.replace(/^ {2}by: .*$/m, "  by:\n    name: Bluefire"), /malformed YAML.*not in the shape of an entry/],
     ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
   ];
   for (const [id, change, message] of cases) {

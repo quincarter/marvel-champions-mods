@@ -160,3 +160,28 @@ test("with an existing entry, a changed grant writes nothing; an unchanged legac
     f.cleanup();
   }
 });
+
+test("a grant changed to pending is refused while PERMISSION.md or the entry still assert it", () => {
+  const f = fixture("zz-describe-withdrawn");
+  try {
+    const grant = [...GRANT, "--permission-languages", "en,es"];
+    assert.equal(describe("zz-describe-withdrawn", ...grant, "--permission-status", "granted", "--write").status, 0);
+    const manifest = join(f.pack, "pack.json");
+    const before = readFileSync(manifest, "utf8");
+
+    const out = describe("zz-describe-withdrawn", ...grant, "--permission-status", "pending", "--write");
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /PERMISSION\.md still records the grant as given/);
+    assert.match(out.stderr, /zz-describe-withdrawn\.yaml still lists the pack with its grant/);
+    assert.equal(readFileSync(manifest, "utf8"), before);
+
+    // Once the entry is withdrawn and PERMISSION.md replaced, pending is written and worded as pending.
+    rmSync(f.entry);
+    const done = describe("zz-describe-withdrawn", ...grant, "--permission-status", "pending", "--write", "--force");
+    assert.equal(done.status, 0, done.stderr);
+    assert.match(readFileSync(join(f.pack, "PERMISSION.md"), "utf8"), /is pending/);
+    assert.equal(JSON.parse(readFileSync(manifest, "utf8")).permission.status, "pending");
+  } finally {
+    f.cleanup();
+  }
+});
