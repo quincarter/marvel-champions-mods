@@ -23,7 +23,7 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   own.
 - **Deck** `decks/powerhouse-dh-aggression.json`: the author's Aggression starter deck ("The Karate Kid", 43 cards).
   It has no FF campaign cards (`ff-campaign-cards-dh`), so nothing had to be substituted.
-- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04), not when he is milled or discarded as a boost card.
+- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04; RRG "In Play and Out of Play"), not when he is discarded from the encounter deck, used as a boost card or removed from the game. Read it as "When The Maker would be discarded from play, shuffle him into the encounter deck instead."
 
 ## Abilities waiting for the engine
 
