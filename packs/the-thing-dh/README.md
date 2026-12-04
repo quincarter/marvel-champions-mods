@@ -12,9 +12,10 @@ From batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-1
 `pack.json`, `CREDITS.md`, `PERMISSION.md` and `cover.webp` copied as given. Then by hand: `abilities/index.ts`, each
 ability commented with the base card it copies, and the deck below.
 
-- **Alternate art.** The author's Guardian printing of the identity (`01c` hero, `01d` alter-ego) is shipped as
-  alternate art of `01a`/`01b` (`alt-art/<lang>/`). Its traits read Fantastic Four. Guardian. Stone. instead of
-  Avenger. Fantastic Four. Stone.; the card data keeps the main printing's.
+- **Guardian printing not shipped yet.** The author's Guardian printing of the identity (`01c` hero, `01d` alter-ego)
+  reads Fantastic Four. Guardian. Stone. instead of Avenger. Fantastic Four. Stone. Different traits make it a
+  different printing, not alternate art, so it needs a per-deck printing choice (game #1186). Until then only the
+  main printing ships (Quin, 2026-12-04, mods #84).
 - **Not shipped:** the hand-off's `card-variants/` (other art for extra copies of the same card).
 - **Deck** `decks/the-thing-dh-protection.json`: the author's Protection starter deck. Three of its cards are FF
   campaign basics (`ff-campaign-cards-dh`), and a pack cannot require another yet, so they are replaced by Core Set

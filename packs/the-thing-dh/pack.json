@@ -41,15 +41,5 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  },
-  "altArt": {
-    "en": {
-      "x.the-thing-dh.01a": "alt-art/en/x.the-thing-dh.01a.webp",
-      "x.the-thing-dh.01b": "alt-art/en/x.the-thing-dh.01b.webp"
-    },
-    "es": {
-      "x.the-thing-dh.01a": "alt-art/es/x.the-thing-dh.01a.webp",
-      "x.the-thing-dh.01b": "alt-art/es/x.the-thing-dh.01b.webp"
-    }
   }
 }
