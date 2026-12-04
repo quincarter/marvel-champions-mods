@@ -23,7 +23,7 @@
 // author, template, version, permission {status, scope, date}, languages {base, <lang>: translator|"author"}, open.
 // Existing values in pack.json win over everything except a TODO. See docs/pack-metadata.md.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { REPO_ROOT, usePack } from "./lib/pack-cards.mjs";
 
 const TODO = "TODO";
@@ -281,6 +281,10 @@ const permissionFileAgrees = (text) =>
 
 // ---- Registry entry (a pack kept in this repo: the `path:` form) ----------------------------------------------------
 const entryPath = join(REPO_ROOT, "packs", `${id}.yaml`);
+/** The entry is `path: packs/<id>`: it may only be written from that folder, so it cites this folder's PERMISSION.md. */
+const sameDir = (a, b) =>
+  process.platform === "win32" ? resolve(a).toLowerCase() === resolve(b).toLowerCase() : resolve(a) === resolve(b);
+const entryFolderMatches = /^[a-z0-9][a-z0-9-]*$/.test(id) && sameDir(process.cwd(), join(REPO_ROOT, "packs", id));
 const registry = [
   `id: ${id}`,
   `path: packs/${id}`,
@@ -348,6 +352,12 @@ if (flags.get("write")) {
   }
   if (existsSync(entryPath)) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
   else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);
+  else if (!entryFolderMatches) {
+    console.error(
+      `not writing packs/${id}.yaml: this folder is not packs/${id}/ (pack.json's id and the folder must match)`,
+    );
+    process.exitCode = 2;
+  }
   else if (!permissionFileAgrees(readFileSync("PERMISSION.md", "utf8"))) {
     // The entry cites PERMISSION.md: write it only when the file on disk (new or kept) records the same grant.
     console.error(

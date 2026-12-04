@@ -41,4 +41,5 @@ node .agents/skills/describe-pack/scripts/describe.mjs --pack <id> --creator "Na
    Replace any remaining `TODO:` in `CREDITS.md` (where the art comes from, who wrote the scripts) with the creator's
    answers.
 4. Run the validate-and-fix skill with `--publish`. A new pack also needs its entry, `packs/<id>.yaml` (the `path:` form,
-   README "Packs kept in this repo"): `--write` drafts it when it does not exist yet.
+   README "Packs kept in this repo"): `--write` drafts it when it does not exist yet, and only from
+   the folder `packs/<id>/` whose `pack.json` has that id.
