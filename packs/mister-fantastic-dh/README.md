@@ -1,0 +1,40 @@
+# Mister Fantastic (`mister-fantastic-dh`)
+
+A fan-made hero pack by DesignHacker (sealed; Hitch template, Spanish by Francisco Merchán). It has Mister Fantastic /
+Reed Richards, 15 hero cards, the Ben's Cure obligation, and a nemesis set (Wizard, Hubris, Projection, Execution). See
+`CREDITS.md` and `PERMISSION.md`. Tracking issue: quincarter/marvel-champions-mods#81.
+
+## How it was made
+
+The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-12-02). Its
+`_handoff/cards.source.json` (marvelsdb markup, English and Spanish) was converted to `cards/*.json`. The pictures
+(`cards/<lang>/`, 900 px WebP), `pack.json`, `CREDITS.md`, `PERMISSION.md` and `cover.webp` were copied as given. Then
+`abilities/index.ts` and the deck below were written by hand, with each ability commented with the base card it copies.
+
+- **Great Minds.** "If Sue Storm is in play" counts the Invisible Woman ally (subtitle Sue Storm) and the Invisible
+  Woman identity only while it is in alter-ego form (M1, as Pietro Maximoff and Scarlet Witch, 14001b/14002).
+- **Neutralizer.** "Play under any player's control", Restricted and Uses (2 charge counters) are card data.
+- **Deck** `decks/mister-fantastic-dh-leadership.json`: the author's Leadership starter deck. Four of its cards are FF
+  campaign basics (`ff-campaign-cards-dh`), and a pack can't require another pack yet. So each one is replaced by a
+  Leadership or basic base-game card of the same type and cost:
+
+  | FF campaign card | Replaced by |
+  | --- | --- |
+  | Brainstorm (ally) | Blade (21019) |
+  | The Thing (ally) | Vision (01068) |
+  | Better Together (event) | Morale Boost (05032) |
+  | Smart Move (event) | Ready for Action (04017) |
+
+  Restore the originals once `requires.packs` is supported.
+
+## Abilities waiting for the engine
+
+Two abilities stay unscripted:
+
+| Ability | Needs |
+| --- | --- |
+| Flexibility (01a) | a trigger for a card you spend from hand as a resource, or discard from hand (costs and the hand-size discard included) (game #1176) |
+| H.E.R.B.I.E. (03), second Action | an answer from the author: "draw X cards, then discard X cards" prints no bound for X. Any number (drawing past the deck reshuffles it and deals you an encounter card), or at most the cards left in your deck? We recommend the second. |
+
+Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those two left out, the
+headless games pass (3 games, Rhino).
