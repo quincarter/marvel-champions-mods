@@ -15,7 +15,9 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 
 - **Manipulation events (errata P1).** Matter, Quantum and Reality Manipulation use our curated text, approved by Quin:
   "play an aspect or basic [type] from your hand, reducing its resource cost by 1. If you do, cancel all of that
-  card's effects and discard it."
+  card's effects and discard it." Each is only offered while you have such a card you could play with the
+  1-resource reduction, outside your turn too (Quin, 2026-12-04; RRG 1.8 "Playing Cards": "If you do" governs the
+  cancel, not whether the event may be played).
 - **Empowerment.** "An aspect or basic card you play" means events and the effects of a card as it is played; player
   side schemes such as Lay the Trap don't count (Quin, 2026-12-04, on #86).
 - **Twice the Genius (custom erratum, Quin 2026-12-04).** Read as "Hero Action: If you have at least 1 facedown
@@ -38,7 +40,7 @@ so the pack needs mod SDK 1.4.0 and an app release that ships that PR:
 | Empowerment (01a) | `increaseAmount` heard through `fromPlayOf` (game #1171) |
 | Franklin Richards, deck-building (01b) | `deckbuilding.offAspectAllowance.maxCardsPerAspect` card data (game #1164) |
 | Franklin Richards, "reduce your REC by X →" (01b) | `reduceStatCost` (game #1172) |
-| Matter, Quantum and Reality Manipulation (03-05) | `playFromHandReducingCost` with `bind`, for "If you do" (game #1173) |
+| Matter, Quantum and Reality Manipulation (03-05) | `playFromHandReducingCost` with `bind`, for "If you do" (game #1173); offered only while `canPlayFromHand` with the reduction and `ignoreActionTiming` |
 | Twice the Genius (09) | `damageCardsCost` sized by a value (game #1172) |
 | The Maker (12), first Forced Interrupt | `preventsAttackDamageAtMost` (game #1170) |
 | Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource" | `cannotSpendCards` (game #1174) |

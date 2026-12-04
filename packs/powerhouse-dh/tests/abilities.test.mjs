@@ -86,14 +86,7 @@ const dealtCount = (t) => player(t).dealtEncounter.length;
  * it in the villain area, where the engine's defeat sweep does not look, so it would never be defeated there.
  */
 function engagedMinion(t, code) {
-  const id = t.encounterInPlay(code);
-  t.update((s) => ({
-    ...s,
-    villainArea: s.villainArea.filter((c) => c !== id),
-    instances: { ...s.instances, [id]: { ...s.instances[id], engagedWith: t.player } },
-    players: s.players.map((p) => (p.playerId === t.player ? { ...p, playArea: [...p.playArea, id] } : p)),
-  }));
-  return id;
+  return t.encounterInPlay(code); // SDK 1.4.0-pr1204.1: engaged with the player, as a reveal does
 }
 /** The Pocket Dimension the precon starts with in play (Permanent, Setup). */
 const pocketDimension = (t) => t.instancesOf("11").find((id) => t.zoneKind(id) === "playArea");
@@ -321,15 +314,25 @@ test("03 Matter Manipulation: play an ally at 1 less; if you do, cancel the mini
   assert.equal(t.zoneKind(event), "discard");
 });
 
-test("03 Matter Manipulation: no aspect or basic ally played, so nothing is cancelled", () => {
+test("03 Matter Manipulation (Quin's ruling): not offered without an aspect or basic ally to play", () => {
   const t = abilityTest(pack);
   t.hand("03");
   t.hand("02"); // Brainstorm: identity-specific, not aspect or basic
-  const shocker = revealInVillainPhase(t, "01103", "02");
-  assert.ok(until(t, /Matter Manipulation/));
-  t.answer(/Matter Manipulation/);
-  drive(t);
-  assert.notEqual(t.zoneKind(shocker), "encounterDiscard");
+  revealInVillainPhase(t, "01103", "02");
+  if (t.prompt?.prompt.kind === "discardDownToHandSize") t.decline(); // its options are hand cards, not abilities
+  assert.ok(!drive(t).includes("Matter Manipulation"));
+});
+
+test("03 Matter Manipulation (Quin's ruling): not offered when the ally is unaffordable even at 1 less", () => {
+  const t = abilityTest(pack);
+  const event = t.hand("03");
+  const ally = t.hand("01059"); // Jessica Jones, cost 3: needs 2 resources after the reduction
+  revealInVillainPhase(t, "01103", "02");
+  t.decline(); // the end-of-turn discard step (its options are hand cards); the refill draw follows
+  // Leave only the event and the ally in hand, so nothing else can pay for the ally.
+  withPlayer(t, (p) => ({ ...p, hand: [event, ally] }));
+  const seen = drive(t);
+  assert.ok(!seen.includes("Matter Manipulation"));
 });
 
 test("03 Matter Manipulation: only for a minion (not offered for a treachery)", () => {

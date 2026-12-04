@@ -26,6 +26,7 @@ import {
   attackAnEnemy,
   cancelIt,
   cancelRevealedCard,
+  canPlayFromHand,
   cannotSpendCards,
   cards,
   chooseCards,
@@ -133,13 +134,15 @@ const ASPECT_OR_BASIC_YOU_PLAY = query([], {
  * no "may" so the play is not declined once the event is played (Alluring Call 55012, owner decision 63B: `mustPay`).
  * The cancel is Protective Ward's (09007) and Warp Reality's (15006) `cancelRevealedCard()`, here only "if you do".
  * "Is revealed" names any reveal (`on.encounterCardRevealed`), not only one from the encounter deck. The card is played
- * during the reveal, outside your turn, as Warpath (42013) plays an event (`ignoreActionTiming`). With no such card
- * you can play, nothing is played and nothing is cancelled ("If you do"); the SDK cannot gate the event on
- * `canPlayFromHand` with a cost reduction (`expr:canPlayFromHand.reduction` is not a supported feature).
+ * during the reveal, outside your turn, as Warpath (42013) plays an event (`ignoreActionTiming`). The event is only
+ * offered while you have such a card you could play with the 1-resource reduction (Quin, 2026-12-04; RRG 1.8 "Playing
+ * Cards": "If you do" governs the cancel, not whether the event may be played): `while: canPlayFromHand(..., 1)`, the
+ * PR #1204 example `engine-only.play-if-playable-reduced`.
  */
 const manipulation = (revealed: Parameters<typeof query>[0], played: ReturnType<typeof query>) =>
   heroInterrupt(
     on.encounterCardRevealed(query(revealed)),
+    { while: canPlayFromHand(played, you, { kind: "const", value: 1 }, { ignoreActionTiming: true }) },
     playFromHandReducingCost(1, you, { filter: played, mustPay: true, ignoreActionTiming: true, bind: "played" }),
     ifThen(varAtLeast("played.count"), cancelRevealedCard()),
   );
