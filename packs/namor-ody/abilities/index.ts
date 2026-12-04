@@ -118,8 +118,16 @@ const NAMOR_PLAYER = playersWhere(
 const ALLY_YOU_CONTROL = query("ally", { controller: "you" });
 /** Incited Conflict's chosen ally, while it is still in play. */
 const THE_ALLY_IN_PLAY = exists(query("ally", { inSlot: "ally" }));
-/** "… or discard it. If no ally was discarded this way, this card gains surge.": surge unless the ally was in play and left. */
-const DISCARD_THE_ALLY = ifThen(THE_ALLY_IN_PLAY, [discard(chosen("ally")), ifThen(THE_ALLY_IN_PLAY, surge())], surge());
+/**
+ * "… or discard it. If no ally was discarded this way, this card gains surge.": `discard`'s `bind` holds only the cards
+ * that discard really put in a discard pile, read with `refMatches(..., { anywhere: true })` as the SDK documents it.
+ * The discard is guarded on the ally still being in play: the engine's `discard` of a chosen card that has since gone
+ * to a hand discards it from there.
+ */
+const DISCARD_THE_ALLY = [
+  ifThen(THE_ALLY_IN_PLAY, discard(chosen("ally"), { bind: "gone" })),
+  ifThen(not(refMatches(chosen("gone"), query("ally"), { anywhere: true })), surge()),
+];
 
 export default definePackAbilities({
   // =========================================================================
@@ -354,9 +362,12 @@ export default definePackAbilities({
   // "If no ally was discarded this way" reads what this card's discard did, not where the ally is afterward (review
   // 4806040158): a paid cost discards nothing, so the card surges even if the ally left play some other way meanwhile
   // (a nested ability during the payment); and the discard happens only to an ally still in play (RRG 1.8 "In Play and
-  // Out of Play", p. 23), so an ally already gone is not discarded this way either: surge. The SDK's `discard` binds no
-  // result, so "discarded this way" is the discard of an ally in play that then left play, as Caught Off Guard (01188)
-  // reads its own discard ("If no cards were discarded this way"); one a discard is refused for stays in play: surge.
+  // Out of Play", p. 23), so an ally already gone is not discarded this way either: surge. "Discarded this way" is
+  // `discard(..., { bind: "gone" })`, which binds only the cards that discard put in a discard pile (SDK
+  // `discardFromPlay.bind`; RRG 1.8 "Discard", p. 16, and "Replacement Effect", p. 37: an ally an "instead" sends
+  // elsewhere, or one that could not leave play, is not one), read as the SDK documents it:
+  // `not(refMatches(chosen("gone"), query("ally"), { anywhere: true }))` (abilityTest "13 Incited Conflict: Front
+  // Organization replaces the ally's discard ...": Front Organization, 50028, replaces it, so the card surges).
   "x.namor-ody.13.when-revealed": whenRevealed(
     ifThen(
       exists(ALLY_YOU_CONTROL),

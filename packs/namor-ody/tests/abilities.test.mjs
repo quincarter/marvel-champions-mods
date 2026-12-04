@@ -1042,6 +1042,34 @@ test("13 Incited Conflict: declined after the ally left play another way: it is 
   assert.ok(surged(t));
 });
 
+// A replaced discard is not a discard (RRG 1.8 "Replacement Effect", p. 37): Front Organization (50028, "When an
+// encounter card effect would discard a card you control, discard Front Organization instead of discarding that card.")
+// keeps the ally in play, so no ally was discarded this way (`discard`'s `bind` holds only cards that reached a discard
+// pile): surge.
+const FRONT_ORGANIZATION = "50028";
+
+test("13 Incited Conflict: Front Organization replaces the ally's discard: the ally stays, no ally was discarded this way, surge", () => {
+  const t = abilityTest(pack);
+  const luke = t.inPlay(LUKE_CAGE); // cost 4: unaffordable with an empty hand, so it is discarded
+  const front = t.inPlay(FRONT_ORGANIZATION);
+  const { seen } = revealIncited(t, 0, (x) => x.options().find((o) => /Front Organization/.test(o)));
+  assert.ok(seen.some((l) => /Front Organization/.test(l)), `Front Organization is offered: ${seen.join(" / ")}`);
+  assert.equal(t.zoneKind(luke), "playArea", "the discard was replaced");
+  assert.equal(t.zoneKind(front), "discard");
+  assert.ok(surged(t), "no ally was discarded this way");
+});
+
+test("13 Incited Conflict: Front Organization declined: the ally is discarded this way, no surge", () => {
+  const t = abilityTest(pack);
+  const luke = t.inPlay(LUKE_CAGE);
+  const front = t.inPlay(FRONT_ORGANIZATION);
+  const { seen } = revealIncited(t, 0, (x) => (x.options().some((o) => /Front Organization/.test(o)) ? null : undefined));
+  assert.ok(seen.some((l) => /Front Organization/.test(l)), `Front Organization is offered: ${seen.join(" / ")}`);
+  assert.equal(t.zoneKind(luke), "discard");
+  assert.equal(t.zoneKind(front), "playArea");
+  assert.ok(!surged(t));
+});
+
 test("13 Incited Conflict: no ally: the card gains surge", () => {
   const t = abilityTest(pack);
   revealIncited(t, 0, () => undefined);

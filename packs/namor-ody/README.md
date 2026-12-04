@@ -40,3 +40,7 @@ option of `zone`, game #1176) and Neptune's Trident's Hero Response (`after.youP
 
 Lead from the Front's "each character that player controls gets …" targets only the chosen player, not Namor (RRG
 1.8 p. 26; FFG rulings 2026-06-02 and 2023-06-15 #26), so Arrogance is not heard for it.
+
+Incited Conflict's "If no ally was discarded this way" reads what its own discard did (`discard`'s `bind`, game PR
+#1210): an ally it really put in a discard pile. A paid cost, an ally already gone from play, or a discard another
+card replaces (Front Organization, 50028) is not one, so the card gains surge.
