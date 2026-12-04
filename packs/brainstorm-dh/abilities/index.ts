@@ -5,7 +5,7 @@
  *
  * Ability ids are `<card code>.<slug>`. Keywords (Toughness, Victory 0) and "Attach to your identity" are card data.
  *
- * Seven abilities wait for engine primitives and are left unscripted (game repo issues, tracked on
+ * Six abilities wait for engine primitives and are left unscripted (game repo issues, tracked on
  * quincarter/marvel-champions-mods#85):
  *   1. Obviate (01b, alter-ego), "After you exhaust Valeria Richards": no trigger for a card being exhausted (#1166).
  *   2. Broad Theory (08) and 3. Dangerous Theory (09), "Threat can only be removed from this scheme by Brainstorm's
@@ -15,10 +15,7 @@
  *   5. The Maker (12), our erratum B1 "When The Maker would take 3 or less damage from an attack, if he has a tough
  *      status card, prevent all of that damage": the engine uses the tough card before any "would take damage"
  *      interrupt (#1170).
- *   6. The Maker (12), "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck
- *      instead": only the defeat route can be redirected (`setDefeatDestination`, the `defeatedIntoEncounterDeck`
- *      rule); a discard from play, from the encounter deck or as a boost card cannot. No issue yet: a new one is needed.
- *   7. Strained Relationships (15b), "Alter-Ego Action: Spend 3 Focus resources → discard this obligation": no Focus
+ *   6. Strained Relationships (15b), "Alter-Ego Action: Spend 3 Focus resources → discard this obligation": no Focus
  *      cost (#1169). The obligation is one ability, so its "The Doctor Doom ally cannot enter play" waits with it.
  */
 import {
