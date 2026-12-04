@@ -17,6 +17,7 @@ import {
   addCounters,
   alterEgoAction,
   anAttackableEnemy,
+  anyOf,
   aScheme,
   attack,
   boost,
@@ -240,9 +241,13 @@ export default definePackAbilities({
 
   // "Choose one:" between its two abilities: the player plays the card for one of them (T2; RRG 1.8 "Event", p. 18).
   // "Hero Action (attack): Place 2 flame counters on X enemies." X is the cost paid (`specialCost: "X"`, var `x`).
+  // Shield Toss (03006) for "X enemies" of an attack: enemies your identity may attack (Guard), X of them or as many as
+  // there are (the engine's `chooseTarget.count`). A stunned Human Torch loses the stun instead (the engine's attack
+  // label). Hydro-Man and an enemy at 3 flame counters are still offered: the engine's target validity does not judge
+  // `addCounters` against a `counterLimit` yet (reported to the SDK; todo test).
   "x.human-torch-dh.09.radiate-action": heroAction(
     { label: "attack" },
-    chooseTarget("enemies", query("enemy"), { count: varOf("x") }),
+    chooseTarget("enemies", query("enemy", { attackableBy: yourIdentity }), { count: varOf("x") }),
     addCounters(FLAME, 2, chosen("enemies")),
   ),
   // "Action: Remove all flame counters from X enemies -> change your form, then heal 1 damage for each flame counter
@@ -270,7 +275,10 @@ export default definePackAbilities({
 
   // "Hero Action (attack): Exhaust Human Torch -> place up to 3 flame counters on an enemy, then deal 7 damage to that
   // enemy. This attack gains overkill." Up to 3 is the player's number; the cap holds it lower on an enemy that
-  // already has some (T5). Metal Punch (54005) for the overkill attack.
+  // already has some (T5). An effect's "up to N" places at least one when it can (owner decision Q16,
+  // docs/phase7-wave3.md §4; Agile Flight): none only on an enemy that cannot take one, Hydro-Man (cap 0) or an enemy
+  // at the cap of 3. The 7 damage follows whatever was placed. Metal Punch (54005) for the overkill attack. A minion
+  // Flame On! defeats before the damage has left play, and the attack deals nothing to it (or past it).
   "x.human-torch-dh.10.nova-flame-action": heroAction(
     { label: "attack", cost: exhaustYourHero },
     anAttackableEnemy("enemy"),
@@ -278,7 +286,9 @@ export default definePackAbilities({
       option("Place 3 flame counters", addCounters(FLAME, 3, chosen("enemy"))),
       option("Place 2 flame counters", addCounters(FLAME, 2, chosen("enemy"))),
       option("Place 1 flame counter", addCounters(FLAME, 1, chosen("enemy"))),
-      option("Place no flame counters"),
+      option("Place no flame counters", {
+        when: anyOf(refMatches(chosen("enemy"), HYDRO_MAN), valueAtLeast(countersOn(chosen("enemy"), FLAME), 3)),
+      }),
     ),
     attack(7, chosen("enemy"), { overkill: true }),
   ),

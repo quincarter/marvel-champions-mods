@@ -15,6 +15,11 @@ ability commented with the base card it copies, and the deck below.
   choose an option they can fulfill (FFG ruling on Sonic Boom, 01123).
 - **Flame counters.** The identity's "An enemy cannot have more than 3 flame counters on them" is its own ability
   (`01a.flame-limit`), so counters past the cap are never placed and Flame On! deals no damage for them.
+- **Nova Flame.** "Place up to 3 flame counters" places at least one when it can (owner decision Q16 on "up to N"):
+  placing none is offered only on Hydro-Man or an enemy already at 3. The 7 damage follows whatever was placed.
+- **Radiate (attack).** "X enemies" are enemies Human Torch may attack (Guard), X of them or as many as there are
+  (Shield Toss). Hydro-Man and an enemy at 3 flame counters are still offered until the engine's target check reads
+  counter limits (reported; a todo test).
 - **Deck** `decks/human-torch-dh-aggression.json`: the author's Aggression starter deck. Three of its cards are FF
   campaign basics (`ff-campaign-cards-dh`), and a pack cannot require another yet, so they are replaced by Aggression
   cards of the same type and cost: Mister Fantastic (ally) by Spider-Girl (04040), Fiery Projections by Press the

@@ -21,6 +21,7 @@ const PREFIX = "x.human-torch-dh.";
 const SHOCKER = "01103"; // Core minion: ATK 2, 3 hit points, no keywords (no Guard)
 const ALL_TIED_UP = "02048"; // "Attached character cannot ready or change form."
 const NON_FIRE = "03"; // Johnny's Workshop: a pack card without the Fire trait
+const HYDRA_MERCENARY = "01101"; // Core minion: Guard, 3 hit points
 
 // -- helpers ----------------------------------------------------------------------------------------------------------
 
@@ -506,6 +507,63 @@ test("09 Radiate (attack): a Hero Action, not playable in alter-ego form", () =>
   assert.ok(why);
 });
 
+test("09 Radiate (attack, review 4801847998): Guard keeps the villain out of the X enemies", () => {
+  const t = setup();
+  const guard = t.encounterInPlay(HYDRA_MERCENARY);
+  const merc = t.encounterInPlay(SHOCKER);
+  radiate(t, "radiate-action", 2);
+  assert.deepEqual(optionIds(t).sort(), [String(guard), String(merc)].sort(), "the villain is not offered");
+  t.answer(String(guard), String(merc));
+  settle(t);
+  assert.equal(flame(t, t.villain), 0);
+  assert.equal(flame(t, guard), 2);
+  assert.equal(flame(t, merc), 2);
+});
+
+test("09 Radiate (attack, review 4801847998): X larger than the enemies it may attack chooses each of them once", () => {
+  const t = setup();
+  const guard = t.encounterInPlay(HYDRA_MERCENARY);
+  const merc = t.encounterInPlay(SHOCKER);
+  const card = radiate(t, "radiate-action", 3);
+  // Two enemies may be attacked (the villain is guarded): the choice asks for those two, no more.
+  assert.equal(t.prompt?.minSelections, 2);
+  assert.equal(t.prompt?.maxSelections, 2);
+  t.answer(String(guard), String(merc));
+  settle(t);
+  assert.equal(flame(t, guard), 2);
+  assert.equal(flame(t, merc), 2);
+  assert.equal(flame(t, t.villain), 0);
+  assert.equal(t.zoneKind(card), "discard");
+  assert.equal(handSize(t), 0, "all 3 resources spent for X = 3");
+});
+
+test("09 Radiate (attack, review 4801847998): a stunned Human Torch loses the stun instead, and places no counters", () => {
+  const t = setup();
+  const merc = t.encounterInPlay(SHOCKER);
+  t.setStatus(t.identity, "stunned", 1);
+  const card = radiate(t, "radiate-action", 2);
+  assert.equal(t.prompt ?? null, null, "no enemies are chosen");
+  settle(t);
+  assert.equal(t.statuses(t.identity).stunned ?? 0, 0);
+  assert.equal(flame(t, t.villain), 0);
+  assert.equal(flame(t, merc), 0);
+  assert.equal(t.zoneKind(card), "discard");
+});
+
+test(
+  "09 Radiate (attack, review 4801847998): Hydro-Man and an enemy at 3 flame counters are no valid targets",
+  { todo: "SDK: chooseTarget's target validity does not judge addCounters against a counterLimit" },
+  () => {
+    const t = setup();
+    const hydro = t.encounterInPlay("11");
+    const merc = t.encounterInPlay(SHOCKER);
+    t.setCounter(t.villain, "flame", 3);
+    radiate(t, "radiate-action", 1);
+    // RRG 1.8 "Target" (p. 43): valid only if the ability can affect it; neither can take a flame counter.
+    assert.deepEqual(optionIds(t), [String(merc)]);
+  },
+);
+
 // -- 09 Radiate: Action (review 4799442098) ---------------------------------------------------------------------------
 
 test("09 Radiate (action): X = 2 removes all flame counters from 2 enemies, changes form, heals 1 per counter", () => {
@@ -603,11 +661,74 @@ test("10 Nova Flame: exhaust Human Torch, place up to 3 counters, deal 7 damage 
   t.giveResources(4);
   t.play(t.hand("10"));
   pick(t, merc);
-  t.answer(/Place no flame counters/);
+  t.answer(/Place 1 flame counter/);
+  t.decline(); // Flame On!
   settle(t);
   assert.equal(t.exhausted(t.identity), true);
   assert.notEqual(t.zoneKind(merc), "playArea");
   assert.equal(t.damage(t.villain), 7 - 3, "overkill: the excess goes to the villain");
+});
+
+test("10 Nova Flame (review 4801848008, Q16): with room for a counter, placing none is not offered", () => {
+  const t = setup();
+  const merc = t.encounterInPlay(SHOCKER);
+  t.giveResources(4);
+  t.play(t.hand("10"));
+  pick(t, merc);
+  const labels = t.prompt.options.map((o) => o.label);
+  assert.deepEqual(labels, ["Place 3 flame counters", "Place 2 flame counters", "Place 1 flame counter"]);
+});
+
+test("10 Nova Flame (review 4801848008): an enemy at the cap may take none; no Flame On!, and the 7 damage", () => {
+  const t = setup();
+  t.setCounter(t.villain, "flame", 3);
+  t.giveResources(4);
+  t.play(t.hand("10"));
+  pick(t, t.villain);
+  assert.ok(t.prompt.options.some((o) => o.label === "Place no flame counters"));
+  t.answer(/Place 3 flame counters/);
+  assert.equal(offers(t, "01a.flame-on"), false);
+  settle(t);
+  assert.equal(flame(t, t.villain), 3);
+  assert.equal(t.damage(t.villain), 7);
+});
+
+test("10 Nova Flame (review 4801848008): Hydro-Man takes no counter, only the 7 damage", () => {
+  const t = setup();
+  const hydro = t.encounterInPlay("11");
+  t.giveResources(4);
+  t.play(t.hand("10"));
+  pick(t, hydro);
+  t.answer(/Place no flame counters/);
+  settle(t);
+  assert.equal(flame(t, hydro), 0);
+  assert.equal(t.damage(hydro), 7);
+  assert.equal(t.damage(t.villain), 0);
+});
+
+test("10 Nova Flame (review 4801848008): a minion Flame On! defeats takes no 7 damage, and nothing overkills", () => {
+  const t = setup();
+  const merc = t.encounterInPlay(SHOCKER);
+  t.setDamage(merc, 2); // 1 hit point left
+  t.giveResources(4);
+  const nova = t.hand("10");
+  const before = t.events.length;
+  t.play(nova);
+  pick(t, merc);
+  t.answer(/Place 1 flame counter/);
+  respond(t, "01a.flame-on");
+  settle(t);
+  assert.equal(t.zoneKind(merc), "encounterDiscard");
+  const damage = t.events.slice(before).filter((e) => e.type === "damageDealt");
+  assert.deepEqual(
+    damage.map((e) => [e.targetInstanceId, e.amount]),
+    [[String(merc), 1]],
+    "only Flame On!'s 1 damage: no 7 to a minion that left play",
+  );
+  assert.equal(t.damage(t.villain), 0, "no overkill from the stale target");
+  assert.equal(t.zoneKind(nova), "discard");
+  assert.equal(t.exhausted(t.identity), true);
+  assert.equal(t.state.pendingChoice ?? null, null);
 });
 
 test("10 Nova Flame: not playable with Human Torch exhausted", () => {
