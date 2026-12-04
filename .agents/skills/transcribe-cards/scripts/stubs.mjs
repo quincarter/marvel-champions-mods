@@ -7,8 +7,9 @@
 // <images-dir> is resolved before the script moves into packs/<id>/.
 //
 // File names: `<number>[a|b]-<card name>.<ext>`, for example `02-rook.webp`, `01a-sample-sentinel.png`,
-// `01b-sam-pell.png` (a hero's two faces are one record, `01a`; the `b` picture is only copied). A name with no number
-// is numbered after the highest number in use. Without --write nothing is changed. With --write, stubs go to
+// `01b-sam-pell.png` (a hero's two faces are one record, `01a`; the `b` picture is only copied). Every picture must carry
+// its number: a name with no number, or two pictures for the same code, is reported and --write refuses, so running the
+// script again never gives the same picture a second code. Without --write nothing is changed. With --write, stubs go to
 // `.drafts/cards/<code>.json` (never to cards/, so `npm run pack:validate -- packs/<id>` is not broken by unfinished records) and
 // .webp pictures are copied to `cards/<lang>/<code>.webp`; other formats are listed for conversion.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
@@ -36,19 +37,29 @@ const titleCase = (s) => s.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().re
 const images = readdirSync(dir).filter((f) => /\.(png|jpe?g|webp)$/i.test(f)).sort();
 const NAMED = /^(\d{1,3})([a-c])?[-_. ]+(.+)$/;
 const fileNumbers = images.map((f) => NAMED.exec(f.replace(/\.[^.]+$/, ""))).filter(Boolean).map((m) => Number(m[1]));
-let next = Math.max(0, ...used, ...fileNumbers) + 1;
+const next = Math.max(0, ...used, ...fileNumbers) + 1;
 const rows = [];
+const unnumbered = [];
 for (const file of images) {
   const base = file.replace(/\.[^.]+$/, "");
-  const m = /^(\d{1,3})([a-c])?[-_. ]+(.+)$/.exec(base);
-  const number = m ? Number(m[1]) : next++;
-  const face = m?.[2] ?? "";
-  const name = titleCase(m ? m[3] : base);
+  const m = NAMED.exec(base);
+  if (!m) {
+    unnumbered.push(file);
+    continue;
+  }
+  const number = Number(m[1]);
+  const face = m[2] ?? "";
+  const name = titleCase(m[3]);
   const nn = String(number).padStart(2, "0");
   const code = `x.${packId}.${nn}${face}`;
   const recordCode = `x.${packId}.${nn}${face === "b" ? "a" : face}`;
   rows.push({ file, code, recordCode, name, face, number });
 }
+
+// Two pictures for one code (`02-rook.webp` and `02-rook-alt.png`) would silently keep only the first.
+const byCode = new Map();
+for (const r of rows) byCode.set(r.code, [...(byCode.get(r.code) ?? []), r.file]);
+const clashes = [...byCode].filter(([, files]) => files.length > 1);
 
 console.log(`${images.length} picture(s) in ${dir}:`);
 for (const r of rows) {
@@ -57,6 +68,15 @@ for (const r of rows) {
   console.log(`- ${r.file} -> ${r.code} "${r.name}": ${status}`);
 }
 
+if (unnumbered.length > 0 || clashes.length > 0) {
+  for (const f of unnumbered)
+    console.error(`- ${f}: no number. Rename it \`<number>[a|b]-<card name>${extname(f)}\` (the next free number is ${String(next).padStart(2, "0")}).`);
+  for (const [code, files] of clashes) console.error(`- ${files.join(", ")}: the same code ${code}. Keep one, or renumber the others.`);
+  if (write) {
+    console.error("\nNothing written: fix the names above first.");
+    process.exit(2);
+  }
+}
 if (!write) {
   console.log("\nDry run. Pass --write to create drafts in .drafts/cards/ and copy .webp pictures.");
   process.exit(0);

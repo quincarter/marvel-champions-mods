@@ -12,6 +12,8 @@ The script does the bookkeeping (codes, numbers, names, copying WebP pictures). 
 ## 1. Run the script
 
 Name the pictures `<number>[a|b]-<card name>.<ext>` (`02-rook.webp`, `01a-sample-sentinel.png`, `01b-sam-pell.png`).
+The number is required: the script reports a picture with no number, or two pictures for the same code, and `--write`
+refuses until they are renamed, so a second run never gives a picture a new code.
 
 ```bash
 node .agents/skills/transcribe-cards/scripts/stubs.mjs --pack <id> <images-dir>                 # dry run: what needs a record
