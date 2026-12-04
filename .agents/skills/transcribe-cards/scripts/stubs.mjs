@@ -2,7 +2,7 @@
 // Lists the card pictures that have no card record yet and writes draft stubs for them, with the code, number and name
 // taken from the file names, so the assistant only reads each picture for the rest.
 //
-//   node .agents/skills/transcribe-cards/scripts/stubs.mjs --pack <id> <images-dir> [--lang en] [--write]
+//   node .agents/skills/transcribe-cards/scripts/stubs.mjs --pack <id> <images-dir> [--lang en] [--write] [--replace-pictures]
 //
 // <images-dir> is resolved before the script moves into packs/<id>/.
 //
@@ -11,8 +11,10 @@
 // its number: a name with no number, or two pictures for the same code, is reported and --write refuses, so running the
 // script again never gives the same picture a second code. Without --write nothing is changed. With --write, stubs go to
 // `.drafts/cards/<code>.json` (never to cards/, so `npm run pack:validate -- packs/<id>` is not broken by unfinished records) and
-// .webp pictures are copied to `cards/<lang>/<code>.webp`; other formats are listed for conversion.
-import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+// .webp pictures are copied to `cards/<lang>/<code>.webp`; other formats are listed for conversion. A picture already in
+// cards/<lang>/ that differs from its source is a conflict: it is reported (the card's record may need the new text too)
+// and --write refuses unless --replace-pictures says to take the new pictures.
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { readJson, usePack } from "../../../../scripts/lib/pack-cards.mjs";
 
@@ -22,6 +24,7 @@ const dir = rawDir === undefined ? undefined : resolve(rawDir);
 const argv = usePack(given);
 const lang = argv.includes("--lang") ? argv[argv.indexOf("--lang") + 1] : "en";
 const write = argv.includes("--write");
+const replacePictures = argv.includes("--replace-pictures");
 if (!dir || !existsSync(dir)) {
   console.error("usage: stubs.mjs --pack <id> <images-dir> [--lang en] [--write]");
   process.exit(2);
@@ -61,6 +64,12 @@ const byCode = new Map();
 for (const r of rows) byCode.set(r.code, [...(byCode.get(r.code) ?? []), r.file]);
 const clashes = [...byCode].filter(([, files]) => files.length > 1);
 
+// A shipped picture that differs from its source: the creator revised the card, so the record may be stale too.
+const changed = rows.filter((r) => {
+  const target = join("cards", lang, `${r.code}.webp`);
+  return extname(r.file).toLowerCase() === ".webp" && existsSync(target) && !readFileSync(target).equals(readFileSync(join(dir, r.file)));
+});
+
 console.log(`${images.length} picture(s) in ${dir}:`);
 for (const r of rows) {
   const has = existing.has(r.recordCode) || (r.face === "b" && existing.has(`x.${packId}.${String(r.number).padStart(2, "0")}a`));
@@ -74,6 +83,14 @@ if (unnumbered.length > 0 || clashes.length > 0) {
   for (const [code, files] of clashes) console.error(`- ${files.join(", ")}: the same code ${code}. Keep one, or renumber the others.`);
   if (write) {
     console.error("\nNothing written: fix the names above first.");
+    process.exit(2);
+  }
+}
+if (changed.length > 0) {
+  for (const r of changed)
+    console.error(`- ${r.file}: differs from cards/${lang}/${r.code}.webp. Re-read the new picture and update ${r.recordCode}'s record to match.`);
+  if (write && !replacePictures) {
+    console.error("\nNothing written: the pictures above changed. Rerun with --replace-pictures to take them, then update their records.");
     process.exit(2);
   }
 }
@@ -107,10 +124,12 @@ for (const r of rows) {
   }
   if (extname(r.file).toLowerCase() === ".webp") {
     const target = join("cards", lang, `${r.code}.webp`);
-    if (!existsSync(target)) copyFileSync(join(dir, r.file), target);
+    if (!existsSync(target) || changed.includes(r)) copyFileSync(join(dir, r.file), target);
   }
   else toConvert.push(r.file);
 }
 console.log(`\nwrote drafts to .drafts/cards/ and copied .webp pictures to cards/${lang}/.`);
+if (changed.length > 0)
+  console.log(`Replaced ${changed.length} changed picture(s): ${changed.map((r) => r.code).join(", ")}. Update each record to match its new picture.`);
 if (toConvert.length > 0) console.log(`Convert to WebP (about 900 px long side, quality ~85) and save as cards/${lang}/<code>.webp: ${toConvert.join(", ")}`);
 console.log("Next: read each picture and fill its draft (the card-transcriber agent does this), then move it to cards/.");

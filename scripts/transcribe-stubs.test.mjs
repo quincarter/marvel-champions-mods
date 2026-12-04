@@ -2,7 +2,7 @@
 // or a new picture never gives a picture a different code.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -75,3 +75,22 @@ test("two pictures for the same code are reported and --write refuses", () => {
   }
 });
 
+
+test("a revised picture is reported and replaced only with --replace-pictures", () => {
+  const f = fixture(["02-rook.webp"]);
+  try {
+    assert.equal(run(f, "--write").status, 0);
+    const shipped = join(f.pack, "cards", "en", "x.my-hero.02.webp");
+    writeFileSync(join(f.images, "02-rook.webp"), "revised");
+    const out = run(f, "--write");
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /02-rook\.webp: differs from cards\/en\/x\.my-hero\.02\.webp/);
+    assert.equal(readFileSync(shipped, "utf8"), "x");
+    const replaced = run(f, "--write", "--replace-pictures");
+    assert.equal(replaced.status, 0);
+    assert.match(replaced.stdout, /Replaced 1 changed picture/);
+    assert.equal(readFileSync(shipped, "utf8"), "revised");
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

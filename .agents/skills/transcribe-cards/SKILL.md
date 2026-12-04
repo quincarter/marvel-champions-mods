@@ -24,6 +24,10 @@ With `--write` it creates `.drafts/cards/<code>.json` (never in `cards/`, so val
 number, set, `quantityInSet` and name filled and everything else marked `TODO`, and copies `.webp` pictures to
 `cards/<lang>/<code>.webp`. It lists pictures that need converting to WebP.
 
+A picture already in `cards/<lang>/` that differs from its source means the creator revised the card: the script
+reports it and `--write` refuses. Rerun with `--replace-pictures` to take the new pictures, then re-read each one and
+update its record (text, stats, traits), so the picture and the record never disagree.
+
 ## 2. What you do after
 
 1. For each draft, open the picture and fill the record from what is printed. The fields for each card type, the
