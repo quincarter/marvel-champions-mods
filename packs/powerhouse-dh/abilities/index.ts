@@ -21,8 +21,6 @@
  *      fixed number (#1172).
  *   8. The Maker (12), "When The Maker would take 3 or less damage from an attack, if he has a tough status card,
  *      prevent all of that damage": the engine uses the tough card before any "would take damage" interrupt (#1170).
- *   9. The Maker (12), "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck
- *      instead": an open rules question (only from play, or from anywhere); see the comment at the card.
  *   10. Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource": no rule forbids spending
  *      resource cards (#1174).
  */
@@ -235,16 +233,14 @@ export default definePackAbilities({
   // prevention read before tough (#1170).
   //
   // Second Forced Interrupt, "When The Maker would enter the encounter discard pile, shuffle him into the encounter
-  // deck instead": UNSCRIPTED, an open rules question. Reading A: only while he is in play (defeated or discarded
-  // from play; a card's abilities are active in play, RRG 1.8 "In Play and Out of Play"). Reading B: from anywhere
-  // (also milled from the encounter deck, discarded as a boost card, or discarded after a cancelled reveal), which
-  // needs a new trigger. Recommended default A. The script for A, ready, modeled on Across the Mojoverse 1B (39015b,
-  // "When a SHOW environment would be discarded, place it on the bottom of the show deck instead") and Machete
-  // (50098, "Shuffle Machete into the encounter deck"):
-  //   "x.powerhouse-dh.12.the-maker-forced-interrupt-2": forcedInterrupt(
-  //     on.encounterCardDiscardedFromPlay("self"),
-  //     instead(moveCards(cards(self), "encounterDeckShuffle")),
-  //   ),
+  // deck instead": it applies while he is in play, when he is defeated or discarded from play (Quin, 2026-12-04: a card's
+  // abilities are active in play, RRG 1.8 "In Play and Out of Play"), not when he is milled, boosted or discarded after
+  // a cancelled reveal. Modeled on Across the Mojoverse 1B (39015b, "When a SHOW environment would be discarded, place
+  // it on the bottom of the show deck instead") and Machete (50098, "Shuffle Machete into the encounter deck").
+  "x.powerhouse-dh.12.the-maker-forced-interrupt-2": forcedInterrupt(
+    on.encounterCardDiscardedFromPlay("self"),
+    instead(moveCards(cards(self), "encounterDeckShuffle")),
+  ),
 
   // =========================================================================
   // 13 Mind Games (side scheme, nemesis)

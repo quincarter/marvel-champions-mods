@@ -23,10 +23,11 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   own.
 - **Deck** `decks/powerhouse-dh-aggression.json`: the author's Aggression starter deck ("The Karate Kid", 43 cards).
   It has no FF campaign cards (`ff-campaign-cards-dh`), so nothing had to be substituted.
+- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04), not when he is milled or discarded as a boost card.
 
 ## Abilities waiting for the engine
 
-Ten abilities stay unscripted until a game release adds what they need, or a rules question is answered:
+Nine abilities stay unscripted until a game release adds what they need:
 
 | Ability | Needs |
 | --- | --- |
@@ -38,7 +39,6 @@ Ten abilities stay unscripted until a game release adds what they need, or a rul
 | Reality Manipulation (05) | the same (game #1173) |
 | Twice the Genius (09) | a damage cost of a variable amount, "deal X damage to a character you control →" (game #1172) |
 | The Maker (12), first Forced Interrupt | preventing 3 or less attack damage before a tough card is used (game #1170) |
-| The Maker (12), second Forced Interrupt | a rules answer: does "would enter the encounter discard pile" apply only while he is in play, or also from the encounter deck? (the in-play script is ready in a comment) |
 | Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource" | a rule against spending some resource cards (game #1174) |
 
 Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those ten left out, the
