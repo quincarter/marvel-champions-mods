@@ -103,6 +103,11 @@ test("a kept PERMISSION.md whose languages or scope differ from the grant writes
     assert.match(describe("zz-describe-kept", ...grant, "--write").stderr, /Scope is inclusion only in English/);
     assert.equal(existsSync(f.entry), false);
 
+    // An otherwise matching grant for a different pack.
+    writeFileSync(path, generated.replace(/gives permission for .+? to be distributed/, "gives permission for Another Pack to be distributed"));
+    assert.match(describe("zz-describe-kept", ...grant, "--write").stderr, /the grant is for Another Pack/);
+    assert.equal(existsSync(f.entry), false);
+
     writeFileSync(path, generated);
     assert.equal(describe("zz-describe-kept", ...grant, "--write").status, 0);
     assert.equal(existsSync(f.entry), true);

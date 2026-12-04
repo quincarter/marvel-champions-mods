@@ -300,8 +300,10 @@ const permissionFileConflicts = (text) => {
   const conflicts = [];
   if (text.includes(TODO)) conflicts.push("it still has TODOs");
   if (field("Status") !== "granted") conflicts.push(`status is ${field("Status") ?? "missing"}, not granted`);
-  const grantor = /^(.+?) gives permission for /m.exec(text)?.[1];
-  if (norm(grantor) !== norm(permissionBy)) conflicts.push(`the grantor is ${grantor ?? "missing"}, not ${permissionBy}`);
+  // The whole grant sentence: this grantor, for this pack, through the mod store.
+  const grant = /^(.+?) gives permission for (.+?) to be distributed through the mod store\.\s*$/m.exec(text);
+  if (norm(grant?.[1]) !== norm(permissionBy)) conflicts.push(`the grantor is ${grant?.[1] ?? "missing"}, not ${permissionBy}`);
+  if (norm(grant?.[2]) !== norm(name)) conflicts.push(`the grant is for ${grant?.[2] ?? "no pack"}, not ${name}`);
   for (const [label, want] of [
     ["Scope", permissionScope],
     ["Date", permissionDate],
