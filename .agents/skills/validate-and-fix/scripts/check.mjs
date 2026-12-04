@@ -18,8 +18,8 @@
 // lists every scripted card they never reached as `[untested]`. A smoke game proves a script loads and plays without
 // breaking, not that it does what its card says: an untested card is reported as unverified, never as passing.
 import { abilityIndex, clip, parseValidate, readCards, readJson, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
 const argv = usePack(process.argv.slice(2));
 const publish = argv.includes("--publish");
@@ -44,16 +44,64 @@ const hintFor = (message) => HINTS.find(([re]) => re.test(message))?.[1] ?? DOC;
 const report = { steps: [] };
 const step = (name, status, extra = {}) => report.steps.push({ name, status, ...extra });
 
-// 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack.
+/**
+ * The registry entry's fields, read the way build-entry.sh reads them (top-level `key: value` and the `permission:`
+ * block; entries are flat YAML). Undefined when the text has no parseable `id`.
+ */
+function readEntry(text) {
+  const entry = {};
+  let block;
+  const value = (v) => v.trim().replace(/^(["'])(.*)\1$/, "$2");
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*(#|$)/.test(line)) continue;
+    const top = /^([A-Za-z]\w*):\s*(.*)$/.exec(line);
+    const sub = /^ {2}([A-Za-z]\w*):\s*(.*)$/.exec(line);
+    if (top) {
+      block = top[2] === "" ? (entry[top[1]] = {}) : undefined;
+      if (top[2] !== "") entry[top[1]] = value(top[2]);
+    } else if (sub && block) block[sub[1]] = value(sub[2]);
+  }
+  return entry;
+}
+
+// 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack, for a pack kept here
+// (the `path:` entry packs/<id>.yaml).
 if (publish) {
   const refusals = [];
-  if (existsSync("DRAFT")) refusals.push("the pack has a DRAFT file: it is not ready to publish (delete DRAFT once the pack is finished)");
-  const required = readJson("pack.json").requires?.packs ?? [];
-  if (required.length > 0)
-    refusals.push(`pack.json requires other packs (${required.join(", ")}): not supported in the registry yet`);
-  step("registry", refusals.length === 0 ? "ok" : "fail", {
-    problems: refusals.map((message) => ({ path: "pack.json", message, hint: "README.md, Packs kept in this repo" })),
-  });
+  const where = { entry: "", pack: "pack.json" };
+  const refuse = (path, message) => refusals.push({ path, message });
+  if (existsSync("DRAFT")) refuse("pack.json", "the pack has a DRAFT file: it is not ready to publish (delete DRAFT once the pack is finished)");
+  const packJson = readJson("pack.json");
+  const required = packJson.requires?.packs ?? [];
+  if (required.length > 0) refuse("pack.json", `pack.json requires other packs (${required.join(", ")}): not supported in the registry yet`);
+
+  const id = packJson.id;
+  const entryPath = join(REPO_ROOT, "packs", `${id}.yaml`);
+  where.entry = `packs/${id}.yaml`;
+  const fold = (p) => (process.platform === "win32" ? resolve(p).toLowerCase() : resolve(p));
+  const inPacks = fold(process.cwd()) === fold(join(REPO_ROOT, "packs", String(id)));
+  let noEntry = false;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(id))) refuse("pack.json", `pack.json's id ${id} must be lowercase letters, digits and single dashes`);
+  else if (!inPacks) refuse("pack.json", `this folder is not packs/${id}/: pack.json's id and the folder must match`);
+  else if (!existsSync(entryPath)) noEntry = true;
+  else {
+    const entry = readEntry(readFileSync(entryPath, "utf8"));
+    if (entry.id !== id) refuse(where.entry, `the entry's id is ${entry.id ?? "missing"}, not ${id} (pack.json's id and the file name)`);
+    for (const [key, v] of [["creator", entry.creator], ["permission.by", entry.permission?.by], ["permission.evidence", entry.permission?.evidence], ["permission.date", entry.permission?.date]])
+      if (!v || typeof v !== "string") refuse(where.entry, `.${key} is missing`);
+    if (entry.path !== `packs/${id}`) refuse(where.entry, `path must be packs/${id} (it is ${entry.path ?? "missing"}): a pack kept here is a path entry`);
+    if (entry.adopt !== undefined && entry.adopt !== "game") refuse(where.entry, "adopt can only be game");
+  }
+  step(
+    "registry",
+    refusals.length > 0 ? "fail" : noEntry ? "skipped" : "ok",
+    {
+      ...(noEntry && refusals.length === 0
+        ? { reason: `no entry ${where.entry} yet (the describe-pack skill drafts it); not registry-ready` }
+        : {}),
+      problems: refusals.map(({ path, message }) => ({ path, message, hint: "README.md, Packs kept in this repo; scripts/build-entry.sh" })),
+    },
+  );
 }
 
 // A pack the registry refuses is never run: build-entry.sh refuses it before any of its code loads, and so does this.

@@ -95,17 +95,77 @@ test("--publish never runs a refused pack: validate and test are skipped", () =>
   }
 });
 
+/** A kept pack as packs/<id>/ with its entry packs/<id>.yaml (from lost-traits-bf), for the entry checks. */
+function keptPack(id, entryChange = (e) => e, packChange = () => {}) {
+  const pack = join(REPO_ROOT, "packs", id);
+  const entry = join(REPO_ROOT, "packs", `${id}.yaml`);
+  cpSync(join(REPO_ROOT, "packs", "lost-traits-bf"), pack, { recursive: true });
+  const path = join(pack, "pack.json");
+  writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), id }, null, 2));
+  packChange(pack);
+  const text = readFileSync(join(REPO_ROOT, "packs", "lost-traits-bf.yaml"), "utf8").replaceAll("lost-traits-bf", id);
+  writeFileSync(entry, entryChange(text));
+  const root = mkdtempSync(join(tmpdir(), "check-"));
+  return {
+    root,
+    pack,
+    cleanup: () => [pack, entry, root].forEach((p) => rmSync(p, { recursive: true, force: true })),
+  };
+}
+
 test("--publish --no-test is partial, never registry-ready", () => {
-  const f = copyOfPack(() => {});
+  const f = keptPack("zz-check-partial");
   try {
     const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish", "--no-test");
     assert.deepEqual(ran, ["validate"]);
     assert.equal(out.status, 1);
     assert.equal(JSON.parse(out.stdout).result, "partial");
     const full = checkWithSentinel(f.root, f.pack, "--publish");
-    assert.equal(JSON.parse(full.out.stdout).result, "registry-ready");
+    assert.equal(JSON.parse(full.out.stdout).result, "registry-ready", full.out.stdout);
     assert.equal(full.out.status, 0);
   } finally {
+    f.cleanup();
+  }
+});
+
+test("--publish refuses, without running it, a pack whose entry the registry would refuse", () => {
+  const cases = [
+    ["zz-check-entryid", (e) => e.replace(/^id: .*$/m, "id: some-other-pack"), /the entry's id is some-other-pack/],
+    ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path must be packs\/zz-check-entrypath/],
+    ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
+  ];
+  for (const [id, change, message] of cases) {
+    const f = keptPack(id, change);
+    try {
+      const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
+      assert.equal(out.status, 1);
+      assert.deepEqual(ran, [], id);
+      const step = registryStep(out);
+      assert.equal(step.status, "fail");
+      assert.match(step.problems.map((p) => p.message).join("\n"), message);
+    } finally {
+      f.cleanup();
+    }
+  }
+});
+
+test("--publish refuses a folder whose pack.json id is not its own, and a pack with no entry is partial", () => {
+  const f = copyOfPack(() => {});
+  try {
+    const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
+    assert.deepEqual(ran, []);
+    assert.match(registryStep(out).problems[0].message, /this folder is not packs\/lost-traits-bf\//);
+  } finally {
     rmSync(f.root, { recursive: true, force: true });
+  }
+  const g = keptPack("zz-check-noentry");
+  try {
+    rmSync(join(REPO_ROOT, "packs", "zz-check-noentry.yaml"));
+    const { out } = checkWithSentinel(g.root, g.pack, "--publish");
+    assert.equal(registryStep(out).status, "skipped");
+    assert.equal(JSON.parse(out.stdout).result, "partial");
+    assert.equal(out.status, 1);
+  } finally {
+    g.cleanup();
   }
 });
