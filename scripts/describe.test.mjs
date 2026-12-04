@@ -2,7 +2,7 @@
 // complete grant, and a curated CREDITS.md / PERMISSION.md is never mistaken for the template's sample.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { REPO_ROOT } from "./lib/pack-cards.mjs";
@@ -201,6 +201,33 @@ test("a translation added later is rechecked against the kept PERMISSION.md", ()
     const out = describe("zz-describe-translation", ...grant, "--write");
     assert.equal(out.status, 2);
     assert.match(out.stderr, /Languages does not cover es, which the grant claims or the pack ships/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("alternate-art languages count as shipped: mixed and art-only packs", () => {
+  const f = fixture("zz-describe-altart");
+  try {
+    // English card faces, Spanish alternate art: an English-only grant does not cover it.
+    rmSync(join(f.pack, "cards", "es"), { recursive: true, force: true });
+    mkdirSync(join(f.pack, "alt-art", "es"), { recursive: true });
+    writeFileSync(join(f.pack, "alt-art", "es", "x.zz-describe-altart.01a.webp"), "x");
+    const grantEn = [...GRANT, "--permission-status", "granted", "--permission-languages", "en", "--write"];
+    const mixed = describe("zz-describe-altart", ...grantEn);
+    assert.equal(mixed.status, 2);
+    assert.match(mixed.stderr, /lacks permission for es/);
+    assert.equal(existsSync(f.entry), false);
+
+    // Art only: no card faces at all, French alternate art.
+    rmSync(join(f.pack, "cards"), { recursive: true, force: true });
+    rmSync(join(f.pack, "alt-art"), { recursive: true, force: true });
+    mkdirSync(join(f.pack, "alt-art", "fr"), { recursive: true });
+    writeFileSync(join(f.pack, "alt-art", "fr", "x.zz-describe-altart.01a.webp"), "x");
+    const artOnly = describe("zz-describe-altart", ...grantEn);
+    assert.equal(artOnly.status, 2);
+    assert.match(artOnly.stderr, /lacks permission for fr/);
+    assert.equal(existsSync(f.entry), false);
   } finally {
     f.cleanup();
   }

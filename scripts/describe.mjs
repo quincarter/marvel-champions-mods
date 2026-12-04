@@ -199,7 +199,10 @@ if (!permissionStatus) todo("permission.status: --permission-status granted once
 else if (permissionStatus !== "granted" && permissionStatus !== "pending") todo(`permission.status is "${permissionStatus}": use --permission-status granted or --permission-status pending`);
 else if (permissionStatus === "pending") todo(`permission.status is pending: do not submit this pack until it is granted${permissionNote ? ` (${permissionNote})` : ""}`);
 if (!permissionScope) todo('permission.scope: how far the permission goes, for example "inclusion" or "inclusion and translation" (--permission-scope)');
-const shippedLanguages = languages?.available ?? [];
+/** Every language the pack ships pictures in: card faces (cards/<lang>/) and alternate art (altArt.<lang>). */
+const languagesShipped = (langs, alt) =>
+  [...new Set([...(langs?.available ?? []), ...Object.keys(alt ?? {}).filter((l) => Object.keys(alt[l] ?? {}).length > 0)])].sort();
+const shippedLanguages = languagesShipped(languages, altArt);
 const uncoveredLanguages = permissionLanguages ? shippedLanguages.filter((l) => !permissionLanguages.includes(l)) : shippedLanguages;
 {
   const shipped = shippedLanguages;
@@ -410,7 +413,7 @@ if (flags.get("write")) {
   const entryGrant = (text) => text.split(/\r?\n/).filter((l) => /^ {2}(by|evidence|date):/.test(l)).join("\n");
   const conflicts = [];
   // A language shipped now that the last pack.json did not list (a new translation) is rechecked too.
-  const shippedBefore = existing.languages?.available ?? [];
+  const shippedBefore = languagesShipped(existing.languages, existing.altArt);
   const languagesChanged = shippedLanguages.some((l) => !shippedBefore.includes(l));
   if (permissionStatus === "granted" && (grantChanged || languagesChanged || !keepEntry || uncoveredLanguages.length > 0)) {
     if (entryMissing.length > 0) conflicts.push(`the permission record lacks ${entryMissing.join("; ")}`);
