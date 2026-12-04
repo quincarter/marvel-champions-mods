@@ -151,10 +151,14 @@ test("with an existing entry, a changed grant writes nothing; an unchanged legac
     assert.match(narrowed.stderr, /lacks permission for es/);
     assert.equal(readFileSync(manifest, "utf8"), before);
 
-    // A curated legacy PERMISSION.md in its own words, grant unchanged: kept, and the run succeeds.
+    // A curated PERMISSION.md in its own words, grant unchanged, not the copy reviewed on main: refused until the
+    // maintainer accepts it after reading it; then kept as it is, never rewritten into the generated form.
     const legacy = "# Permission\n\nBluefire allowed this pack on the Digital Discord server.\n";
     writeFileSync(join(f.pack, "PERMISSION.md"), legacy);
-    assert.equal(describe("zz-describe-entry", ...grant, "--write").status, 0);
+    const unreviewed = describe("zz-describe-entry", ...grant, "--write");
+    assert.equal(unreviewed.status, 2);
+    assert.match(unreviewed.stderr, /not the copy reviewed on main.*--accept-permission/);
+    assert.equal(describe("zz-describe-entry", ...grant, "--write", "--accept-permission").status, 0);
     assert.equal(readFileSync(join(f.pack, "PERMISSION.md"), "utf8"), legacy);
   } finally {
     f.cleanup();
@@ -255,7 +259,7 @@ test("an unchanged grant still checks PERMISSION.md and the entry", () => {
     writeFileSync(path, kept.replace(/^- Status:.*$/m, "- Status: pending"));
     const pending = describe("zz-describe-same", ...grant, "--write");
     assert.equal(pending.status, 2);
-    assert.match(pending.stderr, /records the status as "pending"/);
+    assert.match(pending.stderr, /records the grant as pending, but pack.json/);
     writeFileSync(path, kept);
 
     // The entry names another grantor: refused, the entry is the maintainer's.
@@ -265,9 +269,27 @@ test("an unchanged grant still checks PERMISSION.md and the entry", () => {
     assert.match(by.stderr, /has permission\.by Someone Else/);
     writeFileSync(f.entry, entry);
 
-    // A curated file in its own words that reads as withdrawn: refused.
-    writeFileSync(path, "# Permission\n\nBluefire's permission was withdrawn in 2026.\n");
+    // A generated file with its scope or grantor edited, still "granted": refused, the fields are checked.
+    for (const edit of [[/^- Scope:.*$/m, "- Scope: something else"], [/ gives permission for /, " (not Bluefire) gives permission for "]]) {
+      writeFileSync(path, kept.replace(...edit));
+      const edited = describe("zz-describe-same", ...grant, "--write");
+      assert.equal(edited.status, 2);
+      assert.match(edited.stderr, /not the copy reviewed on main/);
+    }
+    writeFileSync(path, kept);
+
+    // The entry's evidence edited: refused.
+    writeFileSync(f.entry, entry.replace(/^ {2}evidence:.*$/m, '  evidence: "somewhere else"'));
     assert.equal(describe("zz-describe-same", ...grant, "--write").status, 2);
+    writeFileSync(f.entry, entry);
+
+    // A curated file in its own words that reads as withdrawn: refused, even with --accept-permission.
+    writeFileSync(path, "# Permission\n\nBluefire's permission was withdrawn in 2026.\n");
+    assert.equal(describe("zz-describe-same", ...grant, "--write", "--accept-permission").status, 2);
+
+    // Unchanged and in the generated form: still succeeds.
+    writeFileSync(path, kept);
+    assert.equal(describe("zz-describe-same", ...grant, "--write").status, 0);
   } finally {
     f.cleanup();
   }

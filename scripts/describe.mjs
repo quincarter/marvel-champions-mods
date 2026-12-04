@@ -22,6 +22,7 @@
 // If a BluefireF5ran-style `mod.json` is in the pack folder (or given with --mod), its fields fill what is blank:
 // author, template, version, permission {status, scope, date}, languages {base, <lang>: translator|"author"}, open.
 // Existing values in pack.json win over everything except a TODO. See docs/pack-metadata.md.
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -388,6 +389,19 @@ const SAMPLE_FILES = new Set([
   "8f027bd807c12f53df5ecebcdf312ee6f34ebb916cb78ed609666ab5c9f91587",
 ]);
 
+/** Text with its line endings and trailing space normalized, to compare a file with its committed copy. */
+const norm = (text) => text?.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").trim();
+/** The given files as committed on main (origin/main, else main), or undefined where any is missing or git fails. */
+const reviewedCopy = (paths) => {
+  for (const ref of ["origin/main", "main"]) {
+    const files = paths.map((path) => {
+      const out = spawnSync("git", ["-C", REPO_ROOT, "show", `${ref}:${path}`], { encoding: "utf8" });
+      return out.status === 0 ? out.stdout : undefined;
+    });
+    if (files.every((f) => f !== undefined)) return files;
+  }
+  return undefined;
+};
 if (flags.get("write")) {
   const force = flags.get("force") === true;
   // Replace a file only when nothing written by hand would be lost: it is missing, --force, the sample's text, or a
@@ -405,7 +419,7 @@ if (flags.get("write")) {
   };
   // A granted permission must agree everywhere it is recorded before anything is written: pack.json (the draft),
   // PERMISSION.md (new or kept) and the registry entry (new or the maintainer's). Checked when the grant is new or
-  // changed, or the pack ships a language it does not cover; an unchanged legacy record is left as it is.
+  // changed, or the pack ships a language it does not cover; an unchanged grant is checked below.
   const keepEntry = existsSync(entryPath);
   const resultingPermission = placeholder("PERMISSION.md") ? result.files["PERMISSION.md"] : readFileSync("PERMISSION.md", "utf8");
   const facts = (p) => (p ? JSON.stringify([p.status, p.by, p.date, p.evidence, p.scope, [...(p.languages ?? [])].sort()]) : "");
@@ -422,26 +436,42 @@ if (flags.get("write")) {
     if (keepEntry && entryGrant(readFileSync(entryPath, "utf8")) !== entryGrant(registry))
       conflicts.push(`packs/${id}.yaml records a different grant (by, evidence, date); the entry is the maintainer's: reconcile it by hand`);
   } else if (permissionStatus === "granted") {
-    // An unchanged grant: the evidence on disk is still checked against it, so a deleted, withdrawn or edited
-    // PERMISSION.md, or an entry naming another grantor or date, is never carried forward silently.
-    // Only the status is compared: a curated file in its own words (a legacy record) is kept whatever its
-    // wording, as long as its "- Status:" line, or without one its prose, does not record the grant as pending or withdrawn.
-    if (!existsSync("PERMISSION.md") && !force)
-      conflicts.push("PERMISSION.md is missing; restore it (or pass --force to regenerate it from pack.json's grant)");
-    else if (existsSync("PERMISSION.md")) {
-      const onDisk = readFileSync("PERMISSION.md", "utf8");
-      const status = /^- Status:\s*(.*)$/m.exec(onDisk)?.[1];
-      if (status !== undefined) {
-        if (!/^granted\b/i.test(status.trim()))
-          conflicts.push(`PERMISSION.md records the status as "${status.trim()}", but pack.json records the grant as given; reconcile them`);
-      } else if (/\b(pending|withdrawn|revoked|no longer)\b/i.test(onDisk))
-        conflicts.push("PERMISSION.md reads as pending or withdrawn, but pack.json records the grant as given; reconcile them");
-    }
-    const line = (text, key) => new RegExp(`^ {2}${key}:\\s*(.*?)\\s*$`, "m").exec(text)?.[1]?.replace(/^(["'])(.*)\1$/, "$2");
+    // An unchanged grant: the records on disk are still checked on every write, so a deleted, withdrawn or edited
+    // PERMISSION.md, or an entry naming another grantor, date or evidence, is never carried forward silently. A record
+    // in the generated form is checked field by field, like a new grant. A curated record in its own words (a legacy
+    // pack's) cannot be checked that way, so it is kept only while it is the copy the maintainer reviewed: PERMISSION.md,
+    // pack.json's permission and the entry's permission exactly as on main. Anything else needs --accept-permission,
+    // given after reading the record against the grant (or --force, to regenerate PERMISSION.md).
+    const accept = flags.get("accept-permission") === true;
     const entryText = readFileSync(entryPath, "utf8");
+    const line = (text, key) => new RegExp(`^ {2}${key}:\\s*(.*?)\\s*$`, "m").exec(text)?.[1]?.replace(/^(["'])(.*)\1$/, "$2");
     for (const key of ["by", "date"])
       if (line(entryText, key) !== line(registry, key))
         conflicts.push(`packs/${id}.yaml has permission.${key} ${line(entryText, key) ?? "missing"}, not ${line(registry, key)}; the entry is the maintainer's: reconcile it by hand`);
+    if (!existsSync("PERMISSION.md") && !force)
+      conflicts.push("PERMISSION.md is missing; restore it (or pass --force to regenerate it from pack.json's grant)");
+    else {
+      const status = /^- Status:\s*(.*)$/m.exec(resultingPermission)?.[1]?.trim();
+      if (status !== undefined ? !/^granted\b/i.test(status) : /\b(pending|withdrawn|revoked|no longer)\b/i.test(resultingPermission))
+        conflicts.push(`PERMISSION.md records the grant as ${status ?? "pending or withdrawn"}, but pack.json records it as given; reconcile them`);
+      else {
+        const generated = permissionFileConflicts(resultingPermission).length === 0 && entryGrant(entryText) === entryGrant(registry);
+        if (!generated && !accept) {
+          const reviewed = reviewedCopy([`packs/${id}/PERMISSION.md`, `packs/${id}/pack.json`, `packs/${id}.yaml`]);
+          const same =
+            reviewed !== undefined &&
+            norm(reviewed[0]) === norm(resultingPermission) &&
+            facts(JSON.parse(reviewed[1]).permission) === facts(packJson.permission) &&
+            entryGrant(reviewed[2]) === entryGrant(entryText);
+          if (!same)
+            conflicts.push(
+              `PERMISSION.md or packs/${id}.yaml records the grant in its own words, and it is not the copy reviewed on main; ` +
+                "check that it names this grantor, pack, scope, date, evidence and languages, then pass --accept-permission " +
+                "(or pass --force to regenerate PERMISSION.md from pack.json's grant)",
+            );
+        }
+      }
+    }
   }
   if (permissionStatus !== "granted" && existing.permission?.status === "granted") {
     // A grant withdrawn or reopened (now pending or unknown): the records that still assert it must be reconciled first.
