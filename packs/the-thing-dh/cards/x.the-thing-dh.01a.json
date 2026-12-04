@@ -56,5 +56,21 @@
     ]
   },
   "obligationCardId": "x.the-thing-dh.15b",
-  "nemesisEncounterSetId": "the-thing-dh-nemesis"
+  "nemesisEncounterSetId": "the-thing-dh-nemesis",
+  "alternatePrintings": [
+    {
+      "id": "x.the-thing-dh.01c",
+      "name": "Guardian",
+      "hero": {
+        "traits": [
+          "FANTASTIC FOUR",
+          "GUARDIAN",
+          "STONE"
+        ]
+      },
+      "alterEgo": {
+        "id": "x.the-thing-dh.01d"
+      }
+    }
+  ]
 }

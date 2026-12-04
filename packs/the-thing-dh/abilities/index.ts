@@ -5,17 +5,11 @@
  *
  * Ability ids are `<card code>.<slug>`.
  *
- * Four abilities wait for engine primitives and are left unscripted (game repo issues, tracked on
- * quincarter/marvel-champions-mods#84):
- *   1. Ever-Lovin' Blue-Eyed Thing (01a, alter-ego), "After Ben Grimm heals 4 or more damage": no healing trigger
- *      that also hears a recovery (#1165).
- *   2. Yancy Street Gang (04), "This damage gains piercing. If a tough status card was discarded this way": no
- *      piercing on non-attack damage, nor a result for the tough card it discarded (#1167).
- *   3. Pulling The Strings (12), "The minion in play with the lowest SCH gets ...": no constant that applies to the
- *      card with the lowest stat (#1181). Ties: the first player picks one (RRG 1.8 "First Player", p. 19; rules
- *      expert, 2026-12-04).
- *   4. Take That! (01a), "your attacks deal 1 additional damage until the end of the phase": the extra-damage rule is
- *      not yet supported inside `applyRuleUntil` nor with its `attacker` field (#1182).
+ * Every ability is scripted. Four of them use primitives added by game PR #1204 (mod SDK 1.4.0), so the pack needs that
+ * SDK: Take That! (`attacksDealAdditionalDamageUntil`, #1182), Ever-Lovin' Blue-Eyed Thing (`on.healed`, #1165), Yancy
+ * Street Gang (`dealDamage` `piercing` and its `toughDiscarded` result, #1167) and Pulling The Strings (`lowestBy`,
+ * #1181; a tie is the first player's pick, RRG 1.8 "First Player", p. 19, settled for this pack and built by #1183).
+ * The Guardian printing of the identity (`01c`/`01d`, #1186) keeps the main printing's abilities.
  */
 import {
   aScheme,
@@ -26,10 +20,13 @@ import {
   anAttackableEnemy,
   attack,
   attackAnEnemy,
+  andThen,
+  attacksDealAdditionalDamageUntil,
   attacksGainKeywords,
   cards,
   changeForm,
   chooseOne,
+  chooseTarget,
   chosen,
   confuse,
   constant,
@@ -50,9 +47,11 @@ import {
   heroResponse,
   highestStatAmong,
   ifThen,
+  lowestBy,
   isHero,
   moveCards,
   not,
+  on,
   oncePerRound,
   option,
   query,
@@ -68,9 +67,7 @@ import {
   surge,
   takeDamage,
   theVillain,
-  threatOn,
   thwart,
-  valueEquals,
   varAtLeast,
   whenRevealed,
   you,
@@ -107,16 +104,22 @@ export default definePackAbilities({
 
   // Take That!: "Response: After you discard a tough status card from The Thing, your attacks deal 1 additional damage
   // until the end of the phase." Also after a tough card is discarded to prevent damage, and it stacks (G3, RRG 1.8
-  // "Tough"): `on.statusDiscarded` hears every route (Iron Will, Colossus 32004). The lasting bonus is the
-  // `attacksDealExtraDamage` rule of Cruisin' for a Bruisin' (62009) for attacks by your identity, kept until the end of
-  // the phase by `applyRuleUntil` (Draw Their Fire, 53011); each response adds its own rule, and they add up.
-  // UNSCRIPTED until the SDK supports this rule inside `applyRuleUntil` (game issue #1182); the script, ready:
-  //   "x.the-thing-dh.01a.take-that": response(
-  //     on.statusDiscarded("tough", YOUR_IDENTITY),
-  //     applyRuleUntil(attacksDealAdditionalDamage(1, { target: query("enemy"), attacker: YOUR_IDENTITY }).rules![0]!, "endOfPhase"),
-  //   ),
+  // "Tough"): `on.statusDiscarded` hears every route (Iron Will, Colossus 32004). The lasting bonus is the engine-only
+  // example of game PR #1204 for this card (`engine-only.attacks-deal-additional-damage-until`, #1182): attacks by your
+  // identity ("your attacks", not your allies') against an enemy, until the end of the phase; each response adds its
+  // own rule, and they add up.
+  "x.the-thing-dh.01a.take-that": response(
+    on.statusDiscarded("tough", YOUR_IDENTITY),
+    attacksDealAdditionalDamageUntil(1, { target: query("enemy"), attacker: YOUR_IDENTITY }, "endOfPhase"),
+  ),
 
-  // Ever-Lovin' Blue-Eyed Thing (01b side): unscripted, waits for a healing trigger (#1165).
+  // Ever-Lovin' Blue-Eyed Thing (01b side): "Response: After Ben Grimm heals 4 or more damage, give him a tough status
+  // card." `on.healed` with `atLeast` (#1165, engine-only example `engine-only.healed`): the damage actually healed,
+  // by a card's heal effect or a basic recovery. Not `byYou`: the printed text hears any healing on Ben Grimm.
+  "x.the-thing-dh.01b.ever-lovin-blue-eyed-thing": response(
+    after.healed(YOUR_IDENTITY, { atLeast: 4 }),
+    giveTough(yourIdentity),
+  ),
 
   // =========================================================================
   // 02 Human Torch (ally)
@@ -124,7 +127,10 @@ export default definePackAbilities({
 
   // "Response: After Human Torch enters play, choose one: Deal 1 damage to The Thing, then give The Thing a tough
   // status card. / Deal 3 damage to the villain." The first option needs The Thing in play: in alter-ego form there is
-  // no The Thing (RRG 1.8 "Form", p. 21). Enters-play choice: Nick Fury (01085).
+  // no The Thing (RRG 1.8 "Form", p. 21). Enters-play choice: Nick Fury (01085). The printed "then" is `andThen` (RRG
+  // 1.8 "Then", p. 44): the tough card follows only once the damage has resolved. Damage a tough card prevents is still
+  // dealt (RRG 1.8 "Prevent", p. 35), so with a tough card already there he swaps it for a new one; at 1 hit point the
+  // damage defeats him and nothing follows.
   "x.the-thing-dh.02.human-torch-response": response(
     after.entersPlay("self"),
     chooseOne(
@@ -132,7 +138,7 @@ export default definePackAbilities({
         "Deal 1 damage to The Thing, then give him a tough status card",
         { when: isHero() },
         dealDamage(1, yourIdentity),
-        giveTough(yourIdentity),
+        andThen(giveTough(yourIdentity)),
       ),
       option("Deal 3 damage to the villain", dealDamage(3, theVillain)),
     ),
@@ -145,7 +151,20 @@ export default definePackAbilities({
   // "Alter-Ego Action: Exhaust Alicia Masters -> draw 2 cards." (Aunt May's shape, 01036, as an exhaust cost.)
   "x.the-thing-dh.03.alicia-masters-action": alterEgoAction({ cost: exhaustThis }, draw(2)),
 
-  // 04 Yancy Street Gang: unscripted, waits for piercing non-attack damage (#1167).
+  // =========================================================================
+  // 04 Yancy Street Gang (support)
+  // =========================================================================
+
+  // "Action: Exhaust Yancy Street Gang -> deal 1 damage to a character. This damage gains piercing. If a tough status
+  // card was discarded this way, ready Yancy Street Gang." The engine-only example of game PR #1204 for this card
+  // (`engine-only.piercing-damage`, #1167): `dealDamage` `piercing` and its `<bind>.toughDiscarded` result. "A
+  // character" is any character in play, friendly or enemy (RRG 1.8 "Character", p. 10).
+  "x.the-thing-dh.04.yancy-street-gang-action": action(
+    { cost: exhaustThis },
+    chooseTarget("character", query("character")),
+    dealDamage(1, chosen("character"), { piercing: true, bind: "hit" }),
+    ifThen(varAtLeast("hit.toughDiscarded"), ready(self)),
+  ),
 
   // =========================================================================
   // 05 Unstable Uniform (upgrade)
@@ -161,14 +180,16 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Hero Action (thwart): Remove 4 threat from a scheme. If this removes the last threat on that scheme, give The
-  // Thing a tough status card or confuse the villain." Track by Scent (35011): the scheme's threat read after the
-  // thwart.
+  // Thing a tough status card or confuse the villain." Clear the Area (04049): judged by the removal itself
+  // (`removedLastThreat`), so a scheme already at 0, a partial removal or a confused hero gives nothing, while a side
+  // scheme the thwart defeats, or one that gets threat back before this reads it, still counts (ruling October 10,
+  // 2025, The Search for Spiral).
   "x.the-thing-dh.06.rock-em-action": heroAction(
     { label: "thwart" },
     aScheme("scheme"),
-    thwart(4, chosen("scheme")),
+    thwart(4, chosen("scheme"), { bind: "cleared" }),
     ifThen(
-      valueEquals(threatOn(chosen("scheme")), 0),
+      varAtLeast("cleared.removedLastThreat"),
       chooseOne(
         option("Give The Thing a tough status card", giveTough(yourIdentity)),
         option("Confuse the villain", confuse(theVillain)),
@@ -244,15 +265,28 @@ export default definePackAbilities({
   ),
   // "Forced Response: After Puppet Master is revealed, search the encounter deck for Hulk and reveal him." (G2: put
   // into play rather than revealed, he does not search.) The search and reveal is A.I.M. Soldier's (50084), then the
-  // deck is shuffled (RRG 1.8 "Search", p. 39).
+  // deck is shuffled (RRG 1.8 "Search", p. 39). Heard after every step of his reveal (`on.youRevealEncounterCard`,
+  // Venom 27190; RRG 1.8 "Reveal", p. 38): `after.encounterCardRevealed` is the reveal's interrupt event, which has
+  // no response window, so it never fired.
   "x.the-thing-dh.11.puppet-master-forced-response": forcedResponse(
-    after.encounterCardRevealed({ self: true }),
+    on.youRevealEncounterCard({ self: true }),
     selectCards("hulk", encounterCards(["deck"], HULK)),
     revealCard(chosen("hulk")),
     shuffleEncounterDeck(),
   ),
 
-  // 12 Pulling The Strings: unscripted, waits for a constant with a superlative target (#1181).
+  // =========================================================================
+  // 12 Pulling The Strings (side scheme, nemesis)
+  // =========================================================================
+
+  // "The minion in play with the lowest SCH gets +1 ATK and +1 SCH." The engine-only example of game PR #1204 for this
+  // card (`engine-only.ranked-by`, #1181): `lowestBy`, ranked without this card's own bonus, both modifiers on the same
+  // minion. Ties: the first player picks one, and it may stay picked while still tied (RRG 1.8 "First Player", p. 19;
+  // rules expert, 2026-12-04; FFG ruling March 16, 2025; engine #1183).
+  "x.the-thing-dh.12.pulling-the-strings-constant": constant(
+    gets("atk", 1, lowestBy(query("minion"), "sch")),
+    gets("sch", 1, lowestBy(query("minion"), "sch")),
+  ),
 
   // =========================================================================
   // 13 Hulk (minion, nemesis)
