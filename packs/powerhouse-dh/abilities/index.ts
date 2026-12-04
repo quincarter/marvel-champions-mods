@@ -5,32 +5,28 @@
  *
  * Ability ids are `<card code>.<slug>`.
  *
- * Ten abilities wait for an engine primitive or a rules answer and are left unscripted (game repo issues, tracked on
- * quincarter/marvel-champions-mods#86):
- *   1. Empowerment (01a), "When an ability on an aspect or basic card you play would remove any amount of threat ...,
- *      deal any amount of damage ..., or heal any amount of damage ..., increase that amount by 1": nothing increases
- *      threat removed or damage healed, and no pattern filters by the card whose ability does it (#1171). "You play"
- *      means events and play-time effects only; player side schemes don't count (Quin, 2026-12-04, mods #86).
- *   2. Franklin Richards (01b), "During deck-building you may include up to 2 cards from each aspect other than your
- *      chosen aspect": `offAspectAllowance` has one total, not a cap per aspect (#1164).
- *   3. Franklin Richards (01b), "When you recover, reduce your REC by X → shuffle X Powerhouse cards ...": no cost
- *      lowers a stat by a chosen X for that recovery only (#1172).
- *   4-6. Matter / Quantum / Reality Manipulation (03-05, errata P1), "play ... from your hand, reducing its resource
- *      cost by 1. If you do, cancel ...": `playFromHandReducingCost` has no result to test "if you do" (#1173).
- *   7. Twice the Genius (09), "Deal X damage to a character you control, where X is ... →": damage costs take only a
- *      fixed number (#1172).
- *   8. The Maker (12), "When The Maker would take 3 or less damage from an attack, if he has a tough status card,
- *      prevent all of that damage": the engine uses the tough card before any "would take damage" interrupt (#1170).
- *   10. Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource": no rule forbids spending
- *      resource cards (#1174).
+ * Every ability is scripted. Nine of them use primitives added by game PR #1204 (mod SDK 1.4.0), so the pack needs that
+ * SDK and the app release that ships it (tracked on quincarter/marvel-champions-mods#86):
+ *   - Empowerment (01a): `increaseAmount` heard through `fromPlayOf` (#1171). "You play" means events and play-time
+ *     effects only; player side schemes don't count (Quin, 2026-12-04, mods #86).
+ *   - Franklin Richards (01b), deck-building: card data `deckbuilding.offAspectAllowance.maxCardsPerAspect` (#1164).
+ *   - Franklin Richards (01b), "reduce your REC by X →": `reduceStatCost` (#1172).
+ *   - Matter / Quantum / Reality Manipulation (03-05, errata P1): `playFromHandReducingCost` with `bind` (#1173).
+ *   - Twice the Genius (09): `damageCardsCost` with a value amount (#1172).
+ *   - The Maker (12), first Forced Interrupt: `preventsAttackDamageAtMost` (#1170).
+ *   - Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource": `cannotSpendCards` (#1174).
  */
 import {
   action,
   alterEgoAction,
+  alterEgoInterrupt,
+  allOf,
   andThen,
   attachCard,
   attackAnEnemy,
   cancelIt,
+  cancelRevealedCard,
+  cannotSpendCards,
   cards,
   chooseCards,
   chooseOne,
@@ -44,18 +40,19 @@ import {
   countOf,
   coveredByEngineRule,
   dealAsEncounterCard,
+  damageCardsCost,
   dealDamage,
+  dealEncounterCard,
   dealEncounterCardsCost,
+  dealtEncounterCards,
   dealtEncounterCount,
   definePackAbilities,
   discard,
   discardFromHand,
   discardFromHandCost,
-  discardThis,
   draw,
   each,
   eachPlayer,
-  eitherCost,
   encounterCards,
   eventAmount,
   exhaustThis,
@@ -65,27 +62,41 @@ import {
   gets,
   giveTough,
   handCountOf,
+  hasStatus,
+  hasTrait,
   heroAction,
   heroInterrupt,
   ifElse,
+  ifThen,
+  increaseAmount,
   instead,
+  interrupt,
   isAlterEgo,
+  min,
   moveCards,
   on,
   option,
   placeThreat,
   playableAttachments,
+  playFromHandReducingCost,
+  preventsAttackDamageAtMost,
   query,
   ready,
+  reduceStatCost,
+  repeatTimes,
   self,
+  statOf,
   thatPlayer,
   valueAtLeast,
+  varAtLeast,
+  varOf,
   when,
   whenRevealed,
   you,
   YOUR_IDENTITY,
   yourIdentity,
   zone,
+  zoneCountOf,
 } from "@mc/mod-sdk";
 
 // The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (night-thrasher-dh).
@@ -93,6 +104,7 @@ type Trait = NonNullable<Parameters<typeof gainTraitUntil>[0]>;
 const trait = (name: string): Trait => name.toUpperCase() as Trait;
 const PSIONIC = trait("Psionic");
 const TACTIC = trait("Tactic");
+const GENIUS = trait("Genius");
 
 /** "The Pocket Dimension support": the one you control (Pocket Dimension is Permanent and starts in play, Setup). */
 const POCKET_DIMENSION = query("support", { name: "Pocket Dimension", controller: "you" });
@@ -100,15 +112,83 @@ const POCKET_DIMENSION = query("support", { name: "Pocket Dimension", controller
 /** "A basic or aspect card" (RRG 1.8 "Classification"): `classification` names one, so the two are an `anyOf`. */
 const BASIC_OR_ASPECT_CARD = query([], { anyOf: [{ classification: "basic" }, { classification: "aspect" }] });
 
+/** "A Powerhouse card": a card of your identity's set (`identitySetOf`, as in Restrained Wild Side below). */
+const POWERHOUSE_CARD = query([], { identitySetOf: you });
+
+/**
+ * Empowerment's "an aspect or basic card you play": one you are playing, as `fromPlayOf` reads it (its effects while it
+ * is being played), not a player side scheme (Quin, 2026-12-04, mods #86; the PR #1204 example
+ * `engine-only.increase-amount-from-play`).
+ */
+const ASPECT_OR_BASIC_YOU_PLAY = query([], {
+  anyOf: [{ classification: "aspect" }, { classification: "basic" }],
+  not: { playerSideScheme: true },
+  controller: "you",
+});
+
+/**
+ * Matter, Quantum and Reality Manipulation (errata P1): "When a [card type] is revealed, play an aspect or basic
+ * [type] from your hand, reducing its resource cost by 1. If you do, cancel all of that card's effects and discard it."
+ * The play is the PR #1204 example `engine-only.play-if-you-do` (`playFromHandReducingCost` with `bind`, #1173), with
+ * no "may" so the play is not declined once the event is played (Alluring Call 55012, owner decision 63B: `mustPay`).
+ * The cancel is Protective Ward's (09007) and Warp Reality's (15006) `cancelRevealedCard()`, here only "if you do".
+ * "Is revealed" names any reveal (`on.encounterCardRevealed`), not only one from the encounter deck. The card is played
+ * during the reveal, outside your turn, as Warpath (42013) plays an event (`ignoreActionTiming`). With no such card
+ * you can play, nothing is played and nothing is cancelled ("If you do"); the SDK cannot gate the event on
+ * `canPlayFromHand` with a cost reduction (`expr:canPlayFromHand.reduction` is not a supported feature).
+ */
+const manipulation = (revealed: Parameters<typeof query>[0], played: ReturnType<typeof query>) =>
+  heroInterrupt(
+    on.encounterCardRevealed(query(revealed)),
+    playFromHandReducingCost(1, you, { filter: played, mustPay: true, ignoreActionTiming: true, bind: "played" }),
+    ifThen(varAtLeast("played.count"), cancelRevealedCard()),
+  );
+const basicOrAspect = (types: Parameters<typeof query>[0]) =>
+  query(types, { anyOf: [{ classification: "basic" }, { classification: "aspect" }] });
+
 export default definePackAbilities({
   // =========================================================================
   // 01a Powerhouse (hero) / Franklin Richards (alter-ego)
   // =========================================================================
 
-  // Empowerment (01a): unscripted, waits for increased threat removal / healing filtered by source (#1171).
-  // Franklin Richards' deck-building line (01b): unscripted, waits for a per-aspect off-aspect cap (#1164).
-  // Franklin Richards' "[star] Interrupt: When you recover, reduce your REC by X →" (01b): unscripted, waits for a
-  // variable stat-lowering cost (#1172). The [star] is the "REC 5[star]" marker, not a boost (P4).
+  // "Empowerment — Interrupt: When an ability on an aspect or basic card you play would remove any amount of threat
+  // from a scheme, deal any amount of damage to a character, or heal any amount of damage from a character, increase
+  // that amount by 1."
+  // The PR #1204 example `engine-only.increase-amount-from-play` (#1171): one interrupt hearing the three pending events
+  // through `fromPlayOf`, raised by `increaseAmount` (the damage half is Beast Mode's, hood 24014, `increaseDamage`,
+  // with `wouldBeDealt` so it resolves before a tough status card). Printed "Interrupt", not "Forced": optional.
+  "x.powerhouse-dh.01a.empowerment": interrupt(
+    on.either(
+      on.threatRemoved(undefined, { fromPlayOf: ASPECT_OR_BASIC_YOU_PLAY }),
+      on.damage(query("character"), { fromPlayOf: ASPECT_OR_BASIC_YOU_PLAY }),
+      on.wouldHeal(query("character"), { fromPlayOf: ASPECT_OR_BASIC_YOU_PLAY }),
+    ),
+    { wouldBeDealt: true },
+    increaseAmount(1),
+  ),
+  // "During deck-building you may include up to 2 cards from each aspect other than your chosen aspect."
+  // Card data, `deckbuilding.offAspectAllowance.maxCardsPerAspect: 2` on the identity (#1164; Gamora 18001b's
+  // `offAspectAllowance` with the per-aspect cap), which the deck check applies.
+  "x.powerhouse-dh.01b.franklin-richards-constant": coveredByEngineRule(),
+  // "[star] Interrupt: When you recover, reduce your REC by X → shuffle X Powerhouse cards from your discard pile back
+  // into your deck." The [star] is the "REC 5[star]" marker, not a boost (P4).
+  // The PR #1204 example `engine-only.reduce-stat` (#1172): `reduceStatCost` on `on.basicRecovery` (Death Factor,
+  // 35030), the REC lowered for this recovery only. X is capped at the Powerhouse cards in your discard pile, so it is
+  // not offered with none there (`min`, Flora Colossus 16001a). The X cards are chosen one at a time, as All-Points
+  // Bulletin (50003) repeats a choice (`repeatTimes`), and shuffled in (Sanctum Sanctorum 09008, "deckShuffle").
+  "x.powerhouse-dh.01b.franklin-richards-interrupt": alterEgoInterrupt(
+    on.basicRecovery(YOUR_IDENTITY),
+    {
+      cost: reduceStatCost("rec", "x", {
+        max: min(statOf(yourIdentity, "rec"), zoneCountOf("discard", you, POWERHOUSE_CARD)),
+      }),
+    },
+    repeatTimes(
+      varOf("x"),
+      chooseCards("shuffled", zone("discard", you, { filter: POWERHOUSE_CARD }), { min: 1, max: 1 }),
+      moveCards(cards(chosen("shuffled")), "deckShuffle"),
+    ),
+  ),
 
   // =========================================================================
   // 02 Brainstorm (ally)
@@ -131,8 +211,23 @@ export default definePackAbilities({
     gets("handSize", ifElse(valueAtLeast(dealtEncounterCount(you), 1), 2, 1), YOUR_IDENTITY, { while: isAlterEgo() }),
   ),
 
-  // 03 Matter Manipulation, 04 Quantum Manipulation, 05 Reality Manipulation: unscripted, wait for a result on
-  // `playFromHand` to test "If you do" (#1173). The text is our errata P1, approved by Quin (2026-11-26).
+  // =========================================================================
+  // 03 Matter Manipulation, 04 Quantum Manipulation, 05 Reality Manipulation (events; errata P1, approved by Quin
+  // 2026-11-26). The shared shape and its precedents are on `manipulation` above.
+  // =========================================================================
+
+  // "Hero Interrupt: When a minion is revealed, play an aspect or basic ally from your hand, reducing its resource
+  // cost by 1. If you do, cancel all of that minion's effects and discard it."
+  "x.powerhouse-dh.03.matter-manipulation-interrupt": manipulation("minion", basicOrAspect("ally")),
+  // "Hero Interrupt: When a treachery is revealed, play an aspect or basic event from your hand, reducing its resource
+  // cost by 1. If you do, cancel all of that treachery's effects and discard it."
+  "x.powerhouse-dh.04.quantum-manipulation-interrupt": manipulation("treachery", basicOrAspect("event")),
+  // "Hero Interrupt: When an attachment or side scheme is revealed, play an aspect or basic support or upgrade from
+  // your hand, reducing its resource cost by 1. If you do, cancel all of that card's effects and discard it."
+  "x.powerhouse-dh.05.reality-manipulation-interrupt": manipulation(
+    ["attachment", "sideScheme"],
+    basicOrAspect(["support", "upgrade"]),
+  ),
 
   // =========================================================================
   // 06 "What's in my Pocket?" (event)
@@ -164,12 +259,19 @@ export default definePackAbilities({
   // or discard Status Quo → give him a tough status card instead."
   // Modeled on Contaminant Immunity (56175): "When Spider-Woman would be stunned or confused, discard this card
   // instead. Give her a tough status card." (`on.wouldGainStatus` with `{ would: true }` and `instead(...)`). "Instead"
-  // makes it a replacement of the status card being given (RRG 1.8 "Replacement Effects"). The either-or cost is The
-  // Grand Collection 1B's / Appeal to Athena's (59035) `eitherCost`; the encounter card is Daring Escape's (17003)
-  // `dealEncounterCardsCost(1)`.
+  // makes it a replacement of the status card being given (RRG 1.8 "Replacement Effects"). The either-or choice is
+  // Corrupted Timestream's (11022) `chooseOne`, made as the ability resolves: an `eitherCost` (Appeal to Athena 59035)
+  // on a triggered ability always pays its first payable branch, since a trigger window never asks for the branch
+  // (engine `resolve/window.ts` `costSelectionFor` carries no `branch`), so "discard Status Quo" could never be
+  // chosen. Both branches can always be paid, so nothing else changes. The encounter card is Hydra Soldier's (01182)
+  // `dealEncounterCard(you)`.
   "x.powerhouse-dh.07.status-quo-interrupt": heroInterrupt(
     on.wouldGainStatus(YOUR_IDENTITY, ["stunned", "confused"]),
-    { would: true, cost: eitherCost(dealEncounterCardsCost(1), discardThis) },
+    { would: true },
+    chooseOne(
+      option("Deal yourself a facedown encounter card", dealEncounterCard(you)),
+      option("Discard Status Quo", discard(self)),
+    ),
     instead(giveTough(yourIdentity)),
   ),
 
@@ -189,7 +291,38 @@ export default definePackAbilities({
     ),
   ),
 
-  // 09 Twice the Genius: unscripted, waits for a damage cost of a variable amount (#1172).
+  // =========================================================================
+  // 09 Twice the Genius (upgrade)
+  // =========================================================================
+
+  // "Hero Action: Deal X damage to a character you control, where X is equal to your number of facedown encounter
+  // cards → choose to either discard 1 facedown encounter card or draw 1 card (draw X cards instead if a Genius was
+  // damaged this way)."
+  // The cost is Thwip Thwip!'s (31017) `damageCardsCost` on a character you control, sized by a value (#1172, the PR
+  // #1204 example `engine-only.choose-x-damage`); X is Gutsy Move's (17004) `dealtEncounterCount`. "Choose to either"
+  // is `chooseOne` (Corrupted Timestream 11022); an option that cannot happen is not offered (RRG 1.8 "Choose"). The
+  // facedown card is one of `dealtEncounterCards(you)` (Intelligence 50051) put in the encounter discard pile.
+  // "A Genius was damaged this way": the character the cost damaged (`chosen("damaged")`) has the Genius trait and X
+  // was at least 1.
+  "x.powerhouse-dh.09.twice-the-genius-action": heroAction(
+    { cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you)) },
+    chooseOne(
+      option(
+        "Discard 1 facedown encounter card",
+        { when: valueAtLeast(dealtEncounterCount(you), 1) },
+        chooseCards("facedown", dealtEncounterCards(you), { min: 1, max: 1 }),
+        moveCards(cards(chosen("facedown")), "discard"),
+      ),
+      option(
+        "Draw cards",
+        ifThen(
+          allOf(hasTrait(chosen("damaged"), GENIUS), valueAtLeast(dealtEncounterCount(you), 1)),
+          draw(dealtEncounterCount(you)),
+          draw(1),
+        ),
+      ),
+    ),
+  ),
 
   // =========================================================================
   // 10 Twice the Power (upgrade)
@@ -229,8 +362,13 @@ export default definePackAbilities({
   // =========================================================================
 
   // Toughness is data.
-  // First Forced Interrupt (prevent 3 or less attack damage while he has a tough card): unscripted, waits for a
-  // prevention read before tough (#1170).
+  // "Forced Interrupt: When The Maker would take 3 or less damage from an attack, if he has a tough status card, prevent
+  // all of that damage. (He does not discard the tough status card.)"
+  // The PR #1204 example `engine-only.prevents-attack-damage-at-most` (#1170): a constant the engine reads before a tough
+  // status card is used, so the tough card stays.
+  "x.powerhouse-dh.12.the-maker-forced-interrupt": constant(
+    preventsAttackDamageAtMost(3, { while: hasStatus(self, "tough") }),
+  ),
   //
   // Second Forced Interrupt, "When The Maker would enter the encounter discard pile, shuffle him into the encounter
   // deck instead": it applies while he is in play, when he is defeated or discarded from play (Quin, 2026-12-04: a card's
@@ -304,7 +442,10 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Give to the Franklin Richards player." is how an obligation is dealt (engine).
-  // "You cannot spend cards with a printed [wild] resource.": unscripted, waits for a spending restriction (#1174).
+  // "You cannot spend cards with a printed [wild] resource."
+  // The PR #1204 example `engine-only.cannot-spend-cards` (#1174): `cannotSpendCards`, printed icons only (a wild icon is
+  // wild, RRG 1.8 "Printed").
+  "x.powerhouse-dh.15b.restrained-wild-side-constant": constant(cannotSpendCards(you, { printedResource: "wild" })),
   // "Alter-Ego Action: Discard 2 Powerhouse cards from your hand → remove Restrained Wild Side from the game."
   // Modeled on Appeal to Athena (59035): "Alter-Ego Action: [cost] → remove this card from the game", with a discard
   // cost of 2 cards of your identity's set (`discardFromHandCost` with a filter, Gwenpool's That's Not Fair shape).

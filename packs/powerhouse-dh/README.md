@@ -25,21 +25,23 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   It has no FF campaign cards (`ff-campaign-cards-dh`), so nothing had to be substituted.
 - **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04; RRG "In Play and Out of Play"), not when he is discarded from the encounter deck, used as a boost card or removed from the game. Read it as "When The Maker would be discarded from play, shuffle him into the encounter deck instead."
 
-## Abilities waiting for the engine
+## Engine requirements
 
-Nine abilities stay unscripted until a game release adds what they need:
+Every ability is scripted. Nine of them use primitives added by game PR quincarter/marvel-champions-digital-game#1204,
+so the pack needs mod SDK 1.4.0 and an app release that ships that PR:
 
-| Ability | Needs |
+| Ability | Uses |
 | --- | --- |
-| Empowerment (01a) | increase threat removed and damage healed, filtered by the card whose ability does it (game #1171) |
-| Franklin Richards, deck-building (01b) | up to 2 cards from each other aspect: a per-aspect off-aspect cap (game #1164) |
-| Franklin Richards, "reduce your REC by X →" (01b) | a cost that lowers a stat by a chosen X for this recovery only (game #1172) |
-| Matter Manipulation (03) | a result on playing a card from hand, to test "If you do" (game #1173) |
-| Quantum Manipulation (04) | the same (game #1173) |
-| Reality Manipulation (05) | the same (game #1173) |
-| Twice the Genius (09) | a damage cost of a variable amount, "deal X damage to a character you control →" (game #1172) |
-| The Maker (12), first Forced Interrupt | preventing 3 or less attack damage before a tough card is used (game #1170) |
-| Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource" | a rule against spending some resource cards (game #1174) |
+| Empowerment (01a) | `increaseAmount` heard through `fromPlayOf` (game #1171) |
+| Franklin Richards, deck-building (01b) | `deckbuilding.offAspectAllowance.maxCardsPerAspect` card data (game #1164) |
+| Franklin Richards, "reduce your REC by X →" (01b) | `reduceStatCost` (game #1172) |
+| Matter, Quantum and Reality Manipulation (03-05) | `playFromHandReducingCost` with `bind`, for "If you do" (game #1173) |
+| Twice the Genius (09) | `damageCardsCost` sized by a value (game #1172) |
+| The Maker (12), first Forced Interrupt | `preventsAttackDamageAtMost` (game #1170) |
+| Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource" | `cannotSpendCards` (game #1174) |
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those ten left out, the
-headless games pass (3 games, Rhino).
+Status Quo's either-or choice is made as the ability resolves rather than as an either-or cost: a triggered ability's
+`eitherCost` always pays its first branch in the engine, so "discard Status Quo" could not be chosen.
+
+`tests/abilities.test.mjs` tests every ability with the SDK's `abilityTest` (`node --test
+packs/powerhouse-dh/tests/abilities.test.mjs`).

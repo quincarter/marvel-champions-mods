@@ -52,5 +52,10 @@
     ]
   },
   "obligationCardId": "x.powerhouse-dh.15b",
-  "nemesisEncounterSetId": "powerhouse-dh-nemesis"
+  "nemesisEncounterSetId": "powerhouse-dh-nemesis",
+  "deckbuilding": {
+    "offAspectAllowance": {
+      "maxCardsPerAspect": 2
+    }
+  }
 }
