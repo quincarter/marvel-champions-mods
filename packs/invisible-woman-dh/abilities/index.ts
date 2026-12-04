@@ -42,6 +42,7 @@ import {
   changeForm,
   changeToOtherHeroForm,
   chooseOne,
+  chooseOptions,
   chooseTarget,
   chosen,
   confuse,
@@ -300,39 +301,33 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Hero Action (attack): Choose 2 of the following (you may choose the same option twice): Deal 4 damage to an enemy.
-  // / Stun an enemy." One attack ability, as Fists of Fury (64004, "Deal 1 damage to an enemy" three times): its first
-  // damage is the attack (`attack`), a second damage is dealt as that card's later instructions are (`dealDamage`),
-  // and every enemy is picked as an attack's target is (guard checked each time, owner ruling Q49; a stun picks any
-  // enemy, as the original). The engine's "(attack)" lifecycle (#1204 `resolve/attack-ability.ts`; RRG 1.8 "Attack
-  // (Player Ability Type)", p. 10; owner ruling Q47) makes the later `dealDamage` to an enemy that attack's damage
-  // (`fromAttack`, its keywords and "from each attack" rules), attacks each enemy hit once, and finishes the attack
-  // (retaliate, "after you attack") only after the ability's last instruction: no grouped-attack primitive is needed. The three ways to choose 2 are the options; damage resolves before a stun, so a guard
-  // minion defeated by it frees the villain for the stun. (Before: `repeatTimes(2, chooseOne(...))` made two attacks,
-  // and a retaliate enemy hit twice dealt its retaliate twice: PR #93 review.)
+  // / Stun an enemy." Choosing two options is `chooseOptions(2, ..., { allowRepeat: true })`, as See No Evil, Hear No
+  // Evil (60055, the same "Choose 2 of the following (you may choose the same option twice)" on an "(attack)" event)
+  // and Double Time (14004): the player picks both options together, in order, and they resolve in the order picked
+  // (engine `executeChooseSeveral`), so a stun may come before the damage or after it (PR #93 review, 4805049868). The
+  // whole card is one attack, as Fists of Fury (64004): an "(attack)" ability with no `attack` instruction is a
+  // label-only attack, and every `dealDamage` it makes to an enemy is that attack's damage (#1204
+  // `resolve/attack-ability.ts`; RRG 1.8 "Attack (Player Ability Type)", p. 10; owner ruling Q47): each enemy hit is
+  // attacked once, retaliates once after the ability's last instruction, and the attack's keywords (Flying Disk's
+  // ranged) reach every instance. Each damage enemy is picked as an attack's target is (`anAttackableEnemy`, guard
+  // checked each time, owner ruling Q49). Each stun enemy is one that can take a stunned card (RRG 1.8 "Target",
+  // p. 42, and "Status Cards", p. 40: one of each type at a time; `canTakeStatus("stunned")` as Siryn, 42012, and
+  // Force Shields above): an enemy already stunned is no target, nor is the first stun's enemy for the second (PR #93
+  // review, 4802299535). (Before: `repeatTimes(2, chooseOne(...))` made two attacks, then three fixed combinations
+  // resolved damage first.)
   "x.invisible-woman-dh.11.psionic-fields-action": heroAction(
     { label: "attack" },
-    chooseOne(
-      option(
-        "Deal 4 damage to an enemy, twice",
-        anAttackableEnemy("enemy"),
-        attack(4, chosen("enemy")),
-        anAttackableEnemy("second"),
-        dealDamage(4, chosen("second")),
-      ),
-      option(
-        "Deal 4 damage to an enemy and stun an enemy",
-        anAttackableEnemy("enemy"),
-        attack(4, chosen("enemy")),
-        chooseTarget("stunned", query("enemy")),
-        stun(chosen("stunned")),
-      ),
-      option(
-        "Stun an enemy, twice",
-        chooseTarget("stunned", query("enemy")),
-        stun(chosen("stunned")),
-        chooseTarget("stunned2", query("enemy")),
-        stun(chosen("stunned2")),
-      ),
+    chooseOptions(
+      2,
+      [
+        option("Deal 4 damage to an enemy", anAttackableEnemy("enemy"), dealDamage(4, chosen("enemy"))),
+        option(
+          "Stun an enemy",
+          chooseTarget("stunned", query("enemy", canTakeStatus("stunned"))),
+          stun(chosen("stunned")),
+        ),
+      ],
+      { allowRepeat: true },
     ),
   ),
 

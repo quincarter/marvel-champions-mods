@@ -600,10 +600,19 @@ test("10 Forceful: not without a tough card you control, nor in Invisible form",
 
 const BLACK_WIDOW = "50148"; // aos minion, HP 14, Retaliate 1
 
+/**
+ * The two options are picked together, in order (`chooseOptions` with `allowRepeat`: each option is offered twice, as
+ * `<index>#1` and `<index>#2`), and resolve in the order picked.
+ */
+const DAMAGE_TWICE = ["0#1", "0#2"];
+const STUN_TWICE = ["1#1", "1#2"];
+const DAMAGE_THEN_STUN = ["0#1", "1#1"];
+const STUN_THEN_DAMAGE = ["1#1", "0#1"];
+
 function psionicFields(t, choice, target1, target2) {
   t.giveResources(2);
   t.play(t.hand("11"));
-  t.answer(choice);
+  t.answer(...choice);
   pick(t, target1);
   pick(t, target2);
   return settle(t);
@@ -611,14 +620,14 @@ function psionicFields(t, choice, target1, target2) {
 
 test("11 Psionic Fields: 4 damage twice to the villain (8)", () => {
   const t = setup({ form: PSIONIC });
-  psionicFields(t, /twice/, t.villain, t.villain);
+  psionicFields(t, DAMAGE_TWICE, t.villain, t.villain);
   assert.equal(t.damage(t.villain), 8);
 });
 
 test("11 Psionic Fields: damage twice on a retaliate enemy is one attack: retaliate deals 1, not 2", () => {
   const t = setup({ form: PSIONIC });
   const widow = minion(t, BLACK_WIDOW);
-  psionicFields(t, /Deal 4 damage to an enemy, twice/, widow, widow);
+  psionicFields(t, DAMAGE_TWICE, widow, widow);
   assert.equal(t.damage(widow), 8);
   assert.equal(t.damage(t.identity), 1);
 });
@@ -626,14 +635,14 @@ test("11 Psionic Fields: damage twice on a retaliate enemy is one attack: retali
 test("11 Psionic Fields: stun twice (two enemies); damage + stun", () => {
   const t = setup({ form: PSIONIC });
   const whip = minion(t, WHIPLASH);
-  psionicFields(t, /Stun an enemy, twice/, t.villain, whip);
+  psionicFields(t, STUN_TWICE, t.villain, whip);
   assert.equal(t.statuses(t.villain).stunned, 1);
   assert.equal(t.statuses(whip).stunned, 1);
   assert.equal(t.damage(t.villain), 0);
 
   const u = setup({ form: PSIONIC });
   const widow = minion(u, BLACK_WIDOW);
-  psionicFields(u, /and stun/, widow, u.villain);
+  psionicFields(u, DAMAGE_THEN_STUN, widow, u.villain);
   assert.equal(u.damage(widow), 4);
   assert.equal(u.statuses(u.villain).stunned, 1);
 });
@@ -643,7 +652,7 @@ test("11 Psionic Fields: guard: with a guard minion engaged, the villain is no d
   const merc = minion(t, HYDRA_MERCENARY);
   t.giveResources(2);
   t.play(t.hand("11"));
-  t.answer(/Deal 4 damage to an enemy, twice/);
+  t.answer(...DAMAGE_TWICE);
   assert.ok(!optionIds(t).includes(String(t.villain)));
   pick(t, merc); // defeated (HP 3): the villain is free for the second damage
   assert.ok(optionIds(t).includes(String(t.villain)));
@@ -667,7 +676,7 @@ test("11 Psionic Fields: a different second enemy is attacked by the same attack
   const t = setup({ form: PSIONIC });
   const first = minion(t, BLACK_WIDOW);
   const second = minion(t, BLACK_WIDOW);
-  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  psionicFields(t, DAMAGE_TWICE, first, second);
   assert.equal(t.damage(first), 4);
   assert.equal(t.damage(second), 4);
   assert.equal(t.damage(t.identity), 2, "retaliate 1 from each enemy attacked");
@@ -689,7 +698,7 @@ test("11 Psionic Fields: Flying Disk's ranged reaches the second hit too (no ret
   t.inPlay("05", { attachTo: t.identity });
   const first = minion(t, BLACK_WIDOW);
   const second = minion(t, BLACK_WIDOW);
-  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  psionicFields(t, DAMAGE_TWICE, first, second);
   assert.equal(t.damage(first), 4);
   assert.equal(t.damage(second), 4);
   assert.equal(t.damage(t.identity), 0, "the attack is ranged: neither enemy retaliates");
@@ -699,7 +708,7 @@ test("11 Psionic Fields: an enemy defeated by the first hit does not retaliate; 
   const t = setup({ form: PSIONIC });
   const whip = minion(t, WHIPLASH); // HP 4, Retaliate 1
   const widow = minion(t, BLACK_WIDOW);
-  psionicFields(t, /Deal 4 damage to an enemy, twice/, whip, widow);
+  psionicFields(t, DAMAGE_TWICE, whip, widow);
   assert.equal(t.zoneKind(whip), "encounterDiscard");
   assert.equal(t.damage(widow), 4);
   assert.equal(t.damage(t.identity), 1, "only Black Widow, still in play after the attack, retaliates");
@@ -711,12 +720,76 @@ test("11 Psionic Fields: the first hit prevented (tough) still attacks that enem
   const first = minion(t, BLACK_WIDOW);
   const second = minion(t, BLACK_WIDOW);
   t.setStatus(first, "tough", 1);
-  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  psionicFields(t, DAMAGE_TWICE, first, second);
   assert.equal(t.damage(first), 0);
   assert.equal(t.statuses(first).tough, 0);
   assert.equal(t.damage(second), 4);
   assert.equal(t.damage(t.identity), 2, "both enemies were attacked");
   assert.equal(attackAfter(t).event.results.damage, 4);
+});
+
+test("11 Psionic Fields: an already-stunned enemy is no stun target; the second stun cannot pick the first one's enemy", () => {
+  const t = setup({ form: PSIONIC });
+  const whip = minion(t, WHIPLASH);
+  const widow = minion(t, BLACK_WIDOW);
+  t.setStatus(t.villain, "stunned", 1);
+  t.giveResources(2);
+  t.play(t.hand("11"));
+  t.answer(...STUN_TWICE);
+  assert.ok(!optionIds(t).includes(String(t.villain)), "the stunned villain is not offered");
+  assert.deepEqual(new Set(optionIds(t)), new Set([String(whip), String(widow)]));
+  pick(t, whip);
+  assert.deepEqual(optionIds(t), [String(widow)], "Whiplash, stunned by the first, is not offered to the second");
+  pick(t, widow);
+  settle(t);
+  assert.equal(t.statuses(t.villain).stunned, 1);
+  assert.equal(t.statuses(whip).stunned, 1);
+  assert.equal(t.statuses(widow).stunned, 1);
+});
+
+test("11 Psionic Fields: with every enemy stunned, the stun option is not offered", () => {
+  const t = setup({ form: PSIONIC });
+  t.setStatus(t.villain, "stunned", 1);
+  t.giveResources(2);
+  t.play(t.hand("11"));
+  assert.deepEqual(t.options(), ["Deal 4 damage to an enemy", "Deal 4 damage to an enemy"]);
+});
+
+test("11 Psionic Fields: stun twice with one stunnable enemy stuns it once; the second stun has no target", () => {
+  const t = setup({ form: PSIONIC });
+  t.giveResources(2);
+  t.play(t.hand("11"));
+  t.answer(...STUN_TWICE);
+  pick(t, t.villain);
+  assert.ok(!optionIds(t).includes(String(t.villain)), "the villain is not offered to the second stun");
+  settle(t);
+  assert.equal(t.statuses(t.villain).stunned, 1);
+});
+
+test("11 Psionic Fields: the player orders the two options: stun first, then damage", () => {
+  // Whiplash (HP 4, Retaliate 1). Stun first: Whiplash is stunned, then the 4 damage defeats it; the villain is never
+  // stunned. Damage first: Whiplash is defeated before the stun, so the stun can only go to the villain.
+  const t = setup({ form: PSIONIC });
+  const whip = minion(t, WHIPLASH);
+  psionicFields(t, STUN_THEN_DAMAGE, whip, whip);
+  assert.equal(t.zoneKind(whip), "encounterDiscard");
+  assert.equal(t.statuses(t.villain).stunned, 0);
+  const stunAt = indexOf(t, (e) => e.type === "statusGiven" && e.instanceId === whip && e.status === "stunned");
+  const hitAt = indexOf(t, (e) => e.type === "damageDealt" && e.targetInstanceId === whip);
+  assert.ok(stunAt >= 0 && stunAt < hitAt, "the stun resolves before the damage");
+  assert.equal(t.damage(t.identity), 0, "Whiplash was defeated by the attack: no retaliate");
+
+  const u = setup({ form: PSIONIC });
+  const whip2 = minion(u, WHIPLASH);
+  u.giveResources(2);
+  u.play(u.hand("11"));
+  u.answer(...DAMAGE_THEN_STUN);
+  pick(u, whip2);
+  assert.deepEqual(optionIds(u), [String(u.villain)], "Whiplash is gone: only the villain can be stunned");
+  pick(u, u.villain);
+  settle(u);
+  assert.equal(u.zoneKind(whip2), "encounterDiscard");
+  assert.equal(u.statuses(u.villain).stunned, 1);
 });
 
 test("11 Psionic Fields: Psionic form only", () => {

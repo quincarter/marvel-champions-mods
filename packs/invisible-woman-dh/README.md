@@ -40,4 +40,6 @@ Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Forcefu
   still take a tough card. X is the number of [physical] cards discarded, at least 1.
 - **Psionic Fields** is one attack, as Fists of Fury (64004): its second damage is that attack's damage too (the
   engine's "(attack)" ability lifecycle, owner ruling Q47), so each enemy hit is attacked once, retaliates once after
-  both hits, and the attack's keywords (Flying Disk's ranged) reach both.
+  both hits, and the attack's keywords (Flying Disk's ranged) reach both. The two options are picked together and
+  resolve in the order picked (as See No Evil, Hear No Evil, 60055), so the stun can come before the damage. A stun
+  goes only to an enemy that can take a stunned card: not one already stunned, nor the first stun's enemy again.
