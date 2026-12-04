@@ -701,7 +701,6 @@ test("10 Big Reach: a guard minion engaged at initiation: the villain is not att
 
 test(
   "10 Big Reach: a guard minion engaged: the villain damage does not resolve, so the post-Then damage does not either",
-  { todo: "SDK: an attack target skipped by guard does not mark the pre-Then text unresolved (RRG 1.8 \"Then\", p. 44)" },
   () => {
     const { t, second } = bigReachOn(HYDRA_MERCENARY);
     assert.equal(t.damage(t.villain), 0);

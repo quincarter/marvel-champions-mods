@@ -48,5 +48,5 @@ negative or limit case where the text has one. Run `node --test "packs/mister-fa
   discarded) and closed with none.
 - **Big Reach is one attack.** Its second damage is that attack's damage too (the engine's "(attack)" ability
   lifecycle, owner ruling Q47): the second enemy is attacked by the same attack and retaliates once, after both hits.
-  One known SDK gap, kept as a `todo` test: with a guard minion engaged the villain is not attacked, yet the damage
-  after "Then" is still dealt (RRG 1.8 "'Then'", p. 44, says it should not be).
+  With a guard minion engaged the villain is not attacked, so the damage after "Then" is not dealt either
+  (RRG 1.8 "'Then'", p. 44; SDK 1.4.0 build pr1204.6 and later).
