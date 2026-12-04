@@ -23,6 +23,11 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 - **Twice the Genius (custom erratum, Quin 2026-12-04).** Read as "Hero Action: If you have at least 1 facedown
   encounter card, deal X damage to a character you control …"; the rest is unchanged. With no exhaust or limit, X = 0
   would be free, repeatable card draw. This is our erratum, not the designer's.
+- **Twice the Genius, "a Genius was damaged this way" (open).** The script draws X when the character picked for the
+  cost is a Genius. Read literally, a Genius whose damage a tough status card prevents, or that Brainstorm redirects
+  to Powerhouse, was not damaged and draws 1; the SDK cannot yet bind the damage a cost dealt (two `todo` tests).
+- **"If you do" (Manipulation events)** means the card was played: its cost paid and played, even if it is then
+  discarded (ally limit) or its effects are canceled (RRG 1.8 "Cancel").
 - **Brainstorm's hand size** names Franklin Richards, so it holds only in alter-ego form (P2).
 - **Restrained Wild Side** lists two abilities, its constant and its Alter-Ego Action, so each can be scripted on its
   own.

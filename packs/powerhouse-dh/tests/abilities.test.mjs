@@ -408,6 +408,118 @@ test("05 Reality Manipulation: only for an attachment or side scheme (not offere
   assert.ok(!drive(t).includes("Reality Manipulation"));
 });
 
+// Review 4801845661: "If you do" is the card being played (`played.count` is 1 once its cost is paid and it is played),
+// whatever then happens to it: a card discarded at once, or an event whose effects are canceled, was still played (RRG
+// 1.8 "Cancel": a canceled card is still played and its costs stay paid). The cancel is of the card the interrupt heard.
+
+/** The villain phase with `cards` dealt from the encounter deck in order after Rhino's boost card (filler on top). */
+function villainPhaseRevealing(t, ...cards) {
+  deckOf(t, "02");
+  const ids = [...cards].reverse().map((code) => t.encounterTop(code)).reverse();
+  t.encounterTop("01186");
+  t.endTurn();
+  return ids;
+}
+const cancelled = (t) => t.eventsOf("revealCancelled").map((e) => e.instanceId);
+
+test("03 Matter Manipulation: an ally discarded at once over the ally limit was still played, so the minion is cancelled", () => {
+  const t = abilityTest(pack);
+  const allies = ["64021", "63016", "63015"].map((code) => t.inPlay(code)); // Colleen Wing, Black Cat, Shang-Chi
+  const event = t.hand("03");
+  const ally = t.hand("01059"); // Jessica Jones
+  const pay = [t.hand("04"), t.hand("04")];
+  const shocker = revealInVillainPhase(t, "01103", "02");
+  assert.ok(until(t, /Matter Manipulation/));
+  const before = t.damage(t.identity);
+  t.answer(/Matter Manipulation/).answer("Jessica Jones");
+  t.answer(...pay.map((id) => `hand:${id}`));
+  assert.equal(kindOf(t), "discardOverAllyLimit");
+  assert.deepEqual(t.options(), ["Colleen Wing", "Black Cat", "Shang-Chi", "Jessica Jones"]);
+  t.answer("Jessica Jones");
+  drive(t);
+  assert.equal(t.zoneKind(ally), "discard");
+  assert.deepEqual(
+    allies.map((id) => t.zoneKind(id)),
+    ["playArea", "playArea", "playArea"],
+  );
+  assert.deepEqual(
+    pay.map((id) => t.zoneKind(id)),
+    ["discard", "discard"],
+  );
+  assert.equal(t.zoneKind(event), "discard");
+  assert.deepEqual(cancelled(t), [shocker]);
+  assert.equal(t.zoneKind(shocker), "encounterDiscard");
+  assert.equal(t.damage(t.identity), before); // Shocker's "deal 1 damage to each hero" did not resolve
+});
+
+test("04 Quantum Manipulation cancelled by Mind Manipulation: no card is played, so the treachery resolves", () => {
+  const t = abilityTest(pack);
+  const mm = t.inPlay("14", { attachTo: t.identity });
+  const qm = t.hand("04");
+  const haymaker = t.hand("01087");
+  const pay = t.hand("06");
+  const advance = revealInVillainPhase(t, "01186", "02"); // Advance: "The villain schemes."
+  assert.ok(until(t, /Quantum Manipulation/));
+  const threat = t.threat(t.mainScheme);
+  t.answer(/Quantum Manipulation/);
+  // Mind Manipulation: "When you would resolve the effects of an event you just played": Quantum Manipulation itself.
+  assert.equal(kindOf(t), "chooseOption");
+  t.answer("Cancel those effects, then discard Mind Manipulation");
+  drive(t);
+  assert.equal(t.zoneKind(qm), "discard");
+  assert.notEqual(t.hostOf(mm), t.identity);
+  assert.equal(t.zoneKind(haymaker), "hand");
+  assert.equal(t.zoneKind(pay), "hand");
+  assert.deepEqual(cancelled(t), []);
+  assert.equal(t.zoneKind(advance), "encounterDiscard");
+  assert.equal(t.threat(t.mainScheme), threat + 1); // Rhino schemes (SCH 1)
+});
+
+test("04 Quantum Manipulation on a nested reveal: it cancels the card it heard (Advance revealed by Under Fire), not Under Fire", () => {
+  const t = abilityTest(pack);
+  const qm = t.hand("04");
+  t.hand("04");
+  const haymaker = t.hand("01087");
+  const pay = t.hand("06");
+  const [underFire, advance] = villainPhaseRevealing(t, "01193", "01186"); // Under Fire: "Reveal the top card …"
+  t.decline(); // end-of-turn discard
+  t.answer("No defense");
+  // Under Fire is revealed: Quantum Manipulation is offered for it, and declined.
+  assert.equal(kindOf(t), "chooseTriggers");
+  assert.equal(t.prompt.prompt.event.instanceId, underFire);
+  t.decline();
+  t.answer(...t.prompt.options.map((o) => o.optionId)); // order Under Fire's When Revealed and surge
+  // Its When Revealed reveals Advance: Quantum Manipulation is offered for that reveal.
+  assert.equal(t.prompt.prompt.event.instanceId, advance);
+  t.answer(/Quantum Manipulation/).answer("Haymaker").answer(`hand:${pay}`).answer("Rhino");
+  drive(t);
+  assert.deepEqual(cancelled(t), [advance]);
+  assert.equal(t.zoneKind(advance), "encounterDiscard");
+  assert.equal(t.zoneKind(underFire), "encounterDiscard");
+  assert.equal(t.zoneKind(haymaker), "discard");
+  assert.equal(t.zoneKind(pay), "discard");
+  assert.equal(t.zoneKind(qm), "discard");
+  assert.equal(t.damage(t.villain), 3);
+});
+
+test("04 Quantum Manipulation on Under Fire itself: Under Fire is cancelled, so it reveals nothing", () => {
+  const t = abilityTest(pack);
+  t.hand("04");
+  const haymaker = t.hand("01087");
+  const pay = t.hand("06");
+  const [underFire, advance] = villainPhaseRevealing(t, "01193", "01186");
+  t.decline();
+  t.answer("No defense");
+  assert.equal(t.prompt.prompt.event.instanceId, underFire);
+  t.answer(/Quantum Manipulation/).answer("Haymaker").answer(`hand:${pay}`).answer("Rhino");
+  drive(t);
+  assert.deepEqual(cancelled(t), [underFire]);
+  assert.equal(t.zoneKind(underFire), "encounterDiscard");
+  assert.equal(t.zoneKind(advance), "encounterDeck"); // neither its reveal nor its surge resolved
+  assert.equal(t.zoneKind(haymaker), "discard");
+  assert.equal(t.zoneKind(pay), "discard");
+});
+
 // ---------------------------------------------------------------------------------------------------------------
 // 06 "What's in my Pocket?"
 // ---------------------------------------------------------------------------------------------------------------
@@ -560,6 +672,64 @@ test("09 Twice the Genius: damage to a non-Genius â†’ draw 1; or discard a faced
   assert.equal(u.zoneKind(fd), "encounterDiscard");
   assert.equal(u.damage(u.identity), 1);
 });
+
+// Review 4801845680: "if a Genius was damaged this way". The cost is paid even when its damage is prevented (RRG 1.8
+// "Cost", p. 14), so the ability resolves. Whether a Genius whose damage was all prevented (a tough status card) or
+// redirected (Brainstorm's own interrupt) "was damaged this way" is an open question; the literal reading is no, so
+// draw 1. The SDK's `damageCardsCost` binds the picked card but not the damage it took, so the script reads the pick:
+// those two cases are `todo` until the SDK can bind the damage the cost dealt.
+
+test("09 Twice the Genius: a Genius with a tough status card can pay; the tough card prevents the damage", () => {
+  const t = abilityTest(pack);
+  const g = t.inPlay("09", { attachTo: t.identity });
+  const bs = t.inPlay("02");
+  t.setStatus(bs, "tough");
+  dealFacedown(t, "01186");
+  dealFacedown(t, "01186");
+  deckOf(t, "01088");
+  useWith(t, g, "09.twice-the-genius-action", { damaged: [bs] });
+  assert.deepEqual(t.options(), ["Discard 1 facedown encounter card", "Draw cards"]);
+  assert.equal(t.statuses(bs).tough, 0);
+  assert.equal(t.damage(bs), 0);
+  assert.equal(t.zoneKind(bs), "playArea");
+});
+
+test(
+  "09 Twice the Genius: a Genius whose damage a tough status card prevents was not damaged this way: draw 1",
+  { todo: "SDK: damageCardsCost binds the picked card, not the damage it took" },
+  () => {
+    const t = abilityTest(pack);
+    const g = t.inPlay("09", { attachTo: t.identity });
+    const bs = t.inPlay("02");
+    t.setStatus(bs, "tough");
+    dealFacedown(t, "01186");
+    dealFacedown(t, "01186");
+    deckOf(t, "01088");
+    useWith(t, g, "09.twice-the-genius-action", { damaged: [bs] });
+    drive(t, "Draw cards");
+    assert.equal(t.damage(bs), 0);
+    assert.equal(t.hands.hand.length, 1);
+  },
+);
+
+test(
+  "09 Twice the Genius: damage Brainstorm redirects to Powerhouse did not damage a Genius: draw 1",
+  { todo: "SDK: damageCardsCost binds the picked card, not the damage it took" },
+  () => {
+    const t = abilityTest(pack);
+    const g = t.inPlay("09", { attachTo: t.identity });
+    const bs = t.inPlay("02");
+    dealFacedown(t, "01186");
+    dealFacedown(t, "01186");
+    deckOf(t, "01088");
+    useWith(t, g, "09.twice-the-genius-action", { damaged: [bs] });
+    t.answer("Brainstorm"); // her Hero Interrupt: Powerhouse takes the damage instead
+    drive(t, "Draw cards");
+    assert.equal(t.damage(bs), 0);
+    assert.equal(t.damage(t.identity), 2);
+    assert.equal(t.hands.hand.length, 1);
+  },
+);
 
 test("09 Twice the Genius (custom erratum): with no facedown encounter card it cannot be used", () => {
   const t = abilityTest(pack);

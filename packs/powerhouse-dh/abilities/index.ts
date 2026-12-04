@@ -133,6 +133,11 @@ const ASPECT_OR_BASIC_YOU_PLAY = query([], {
  * The play is the PR #1204 example `engine-only.play-if-you-do` (`playFromHandReducingCost` with `bind`, #1173), with
  * no "may" so the play is not declined once the event is played (Alluring Call 55012, owner decision 63B: `mustPay`).
  * The cancel is Protective Ward's (09007) and Warp Reality's (15006) `cancelRevealedCard()`, here only "if you do".
+ * "If you do" is the card being played: `played.count` is 1 once its cost is paid and it is played, whatever then
+ * happens to it (an ally discarded at once over the ally limit, an event whose effects are canceled: RRG 1.8 "Cancel",
+ * a canceled card is still played and its costs stay paid), and 0 when none is. `cancelRevealedCard()` cancels the
+ * reveal the interrupt heard (its triggering event's card), so a card revealed by another card's When Revealed is the
+ * one cancelled, not the card that revealed it.
  * "Is revealed" names any reveal (`on.encounterCardRevealed`), not only one from the encounter deck. The card is played
  * during the reveal, outside your turn, as Warpath (42013) plays an event (`ignoreActionTiming`). The event is only
  * offered while you have such a card you could play with the 1-resource reduction (Quin, 2026-12-04; RRG 1.8 "Playing
@@ -306,7 +311,10 @@ export default definePackAbilities({
   // is `chooseOne` (Corrupted Timestream 11022); an option that cannot happen is not offered (RRG 1.8 "Choose"). The
   // facedown card is one of `dealtEncounterCards(you)` (Intelligence 50051) put in the encounter discard pile.
   // "A Genius was damaged this way": the character the cost damaged (`chosen("damaged")`) has the Genius trait and X
-  // was at least 1.
+  // was at least 1. The cost is paid even if its damage is prevented (RRG 1.8 "Cost", p. 14), so the ability resolves
+  // either way. Open question (review 4801845680): a Genius whose damage is all prevented (a tough status card) or
+  // redirected (Brainstorm's interrupt) was literally not damaged, so it should draw 1; `damageCardsCost` binds the
+  // pick but not the damage it took, so the script cannot tell yet (two `todo` tests until the SDK can).
   // Custom erratum (Quin, 2026-12-04): "If you have at least 1 facedown encounter card, deal X damage …". The ability
   // has no exhaust or limit, so at X = 0 it would be free, repeatable card draw. The condition before the cost is
   // `while` (Head Intact, `sentinel-tw` 02a; AbilityOptions.while: "a condition printed before the cost").
