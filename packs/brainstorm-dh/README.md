@@ -22,10 +22,11 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 - **Not shipped:** the hand-off's `card-variants/` (other art for extra copies of the same card).
 - **Deck** `decks/brainstorm-dh-protection.json`: the author's Protection starter deck. It has no FF campaign cards,
   so nothing is replaced.
+- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04), not when he is milled or discarded as a boost card.
 
 ## Abilities waiting for the engine
 
-Seven abilities stay unscripted until a game release adds what they need (the header of `abilities/index.ts` has the
+Six abilities stay unscripted until a game release adds what they need (the header of `abilities/index.ts` has the
 details):
 
 | Ability | Needs |
@@ -35,7 +36,6 @@ details):
 | Dangerous Theory (09) | threat that only String Theory can remove (game #1168) |
 | Brainstorming (11) | the Focus keyword and its cost reduction (game #1169) |
 | The Maker (12), first Forced Interrupt | preventing an attack of 3 or less damage before his tough card is used (game #1170) |
-| The Maker (12), second Forced Interrupt | sending him to the encounter deck from any route into the encounter discard pile, not only defeat (no issue yet) |
 | Strained Relationships (15b) | a "spend 3 Focus resources" cost (game #1169) |
 
 Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those seven left out, the

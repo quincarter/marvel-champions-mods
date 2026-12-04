@@ -56,8 +56,8 @@ import {
   forcedInterrupt,
   forcedResponse,
   forEachPlayer,
-  fromAnyAspect,
   FRIENDLY_CHARACTER,
+  fromAnyAspect,
   gainTraitUntil,
   giveTough,
   handCountOf,
@@ -322,7 +322,17 @@ export default definePackAbilities({
 
   // 11 Brainstorming: unscripted, waits for the Focus keyword (#1169).
 
-  // 12 The Maker: both forced interrupts unscripted (#1170; the discard-pile redirect needs a new issue).
+  // 12 The Maker: the first Forced Interrupt (prevent 3 or less attack damage while he has a tough card) waits for
+  // #1170.
+  // Second Forced Interrupt, "When The Maker would enter the encounter discard pile, shuffle him into the encounter
+  // deck instead": it applies while he is in play, when he is defeated or discarded from play (Quin, 2026-12-04: a card's
+  // abilities are active in play, RRG 1.8 "In Play and Out of Play"), not when he is milled, boosted or discarded after
+  // a cancelled reveal. Modeled on Across the Mojoverse 1B (39015b, "When a SHOW environment would be discarded, place
+  // it on the bottom of the show deck instead") and Machete (50098, "Shuffle Machete into the encounter deck").
+  "x.brainstorm-dh.12.the-maker-forced-interrupt-2": forcedInterrupt(
+    on.encounterCardDiscardedFromPlay("self"),
+    instead(moveCards(cards(self), "encounterDeckShuffle")),
+  ),
 
   // =========================================================================
   // 13 Mind Games (side scheme, nemesis)
