@@ -1,6 +1,6 @@
 ---
 name: script-card
-description: List the abilities that still have no script, each with its card, printed text and the builder its timing word suggests, then write the scripts from precedents. Use whenever `npm run pack:validate -- packs/<id>` reports unscripted abilities or a new card needs its ability written.
+description: List the abilities that still have no script, each with its card, printed text and the builder its timing word suggests, then write the scripts from precedents (or, with --review, list scripted ones to check and correct). Use whenever `npm run pack:validate -- packs/<id>` reports unscripted abilities or a new card needs its ability written.
 ---
 
 # Script a card's abilities
@@ -21,6 +21,15 @@ node .agents/skills/script-card/scripts/stub.mjs --pack <id> --write         # a
 For each card it prints the ability ids to script, each printed ability line, the suggested builder
 (`heroAction({ ... }, ...effects)`, `forcedResponse(after.<event>, ...)`, ...) and hints (a label such as
 `(attack)`, a limit, a cost before the arrow, "would" wording). `--write` adds only comments, never code.
+
+To check or fix a script that already exists (it does not match its card text, the Rules Reference or a ruling), list
+that card's scripted abilities the same way and correct them by the steps below, saying in the comment what changed
+and why:
+
+```bash
+node .agents/skills/script-card/scripts/stub.mjs --pack <id> --review --card x.my-hero.03
+node .agents/skills/script-card/scripts/stub.mjs --pack <id> --review --ability x.my-hero.03.dash
+```
 
 ## 2. What you do after
 

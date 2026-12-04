@@ -19,7 +19,11 @@ cannot be.
 1. Read `AGENTS.md`, `docs/recipes.md` and the sections of `docs/dsl-reference.md` you need. The complete builder
    list is `docs/dsl-reference-generated.md` (search it; do not recite builders from memory).
 2. Run the script-card skill's script first (`.agents/skills/script-card/SKILL.md`). It lists the abilities with no
-   script, each with the card, its printed text and the builder the timing word suggests. Work only from that list.
+   script, each with the card, its printed text and the builder the timing word suggests. Work only from that list,
+   or, when asked to check or fix an existing script (one that does not match its card text, the Rules Reference or a
+   ruling), from `stub.mjs --pack <id> --review --card <code>` (or `--ability <id>`), which lists that card's scripted
+   abilities the same way. Correct a reviewed script by the same steps below, and say in its comment what changed and
+   why.
 
 ## For each ability
 
