@@ -421,7 +421,29 @@ if (flags.get("write")) {
     if (fileConflicts.length > 0) conflicts.push(`PERMISSION.md does not record this grant (${fileConflicts.join("; ")}); update it (or pass --force)`);
     if (keepEntry && entryGrant(readFileSync(entryPath, "utf8")) !== entryGrant(registry))
       conflicts.push(`packs/${id}.yaml records a different grant (by, evidence, date); the entry is the maintainer's: reconcile it by hand`);
-  } else if (permissionStatus !== "granted" && existing.permission?.status === "granted") {
+  } else if (permissionStatus === "granted") {
+    // An unchanged grant: the evidence on disk is still checked against it, so a deleted, withdrawn or edited
+    // PERMISSION.md, or an entry naming another grantor or date, is never carried forward silently.
+    // Only the status is compared: a curated file in its own words (a legacy record) is kept whatever its
+    // wording, as long as its "- Status:" line, or without one its prose, does not record the grant as pending or withdrawn.
+    if (!existsSync("PERMISSION.md") && !force)
+      conflicts.push("PERMISSION.md is missing; restore it (or pass --force to regenerate it from pack.json's grant)");
+    else if (existsSync("PERMISSION.md")) {
+      const onDisk = readFileSync("PERMISSION.md", "utf8");
+      const status = /^- Status:\s*(.*)$/m.exec(onDisk)?.[1];
+      if (status !== undefined) {
+        if (!/^granted\b/i.test(status.trim()))
+          conflicts.push(`PERMISSION.md records the status as "${status.trim()}", but pack.json records the grant as given; reconcile them`);
+      } else if (/\b(pending|withdrawn|revoked|no longer)\b/i.test(onDisk))
+        conflicts.push("PERMISSION.md reads as pending or withdrawn, but pack.json records the grant as given; reconcile them");
+    }
+    const line = (text, key) => new RegExp(`^ {2}${key}:\\s*(.*?)\\s*$`, "m").exec(text)?.[1]?.replace(/^(["'])(.*)\1$/, "$2");
+    const entryText = readFileSync(entryPath, "utf8");
+    for (const key of ["by", "date"])
+      if (line(entryText, key) !== line(registry, key))
+        conflicts.push(`packs/${id}.yaml has permission.${key} ${line(entryText, key) ?? "missing"}, not ${line(registry, key)}; the entry is the maintainer's: reconcile it by hand`);
+  }
+  if (permissionStatus !== "granted" && existing.permission?.status === "granted") {
     // A grant withdrawn or reopened (now pending or unknown): the records that still assert it must be reconciled first.
     if (/^- Status: granted\s*$/m.test(resultingPermission) || / gives permission for /.test(resultingPermission))
       conflicts.push(`PERMISSION.md still records the grant as given, but the status is now ${permissionStatus ?? "unknown"}; update it (or pass --force)`);

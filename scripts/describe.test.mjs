@@ -232,3 +232,43 @@ test("alternate-art languages count as shipped: mixed and art-only packs", () =>
     f.cleanup();
   }
 });
+
+test("an unchanged grant still checks PERMISSION.md and the entry", () => {
+  const f = fixture("zz-describe-same");
+  try {
+    const grant = [...GRANT, "--permission-status", "granted", "--permission-languages", "en,es"];
+    assert.equal(describe("zz-describe-same", ...grant, "--write").status, 0);
+    const path = join(f.pack, "PERMISSION.md");
+    const kept = readFileSync(path, "utf8");
+    const entry = readFileSync(f.entry, "utf8");
+
+    // PERMISSION.md deleted: refused unless --force regenerates it.
+    unlinkSync(path);
+    const missing = describe("zz-describe-same", ...grant, "--write");
+    assert.equal(missing.status, 2);
+    assert.match(missing.stderr, /PERMISSION\.md is missing/);
+    assert.equal(existsSync(path), false);
+    assert.equal(describe("zz-describe-same", ...grant, "--write", "--force").status, 0);
+    assert.equal(existsSync(path), true);
+
+    // Its status edited to pending: refused, the file is left as it is.
+    writeFileSync(path, kept.replace(/^- Status:.*$/m, "- Status: pending"));
+    const pending = describe("zz-describe-same", ...grant, "--write");
+    assert.equal(pending.status, 2);
+    assert.match(pending.stderr, /records the status as "pending"/);
+    writeFileSync(path, kept);
+
+    // The entry names another grantor: refused, the entry is the maintainer's.
+    writeFileSync(f.entry, entry.replace(/^ {2}by:.*$/m, "  by: Someone Else"));
+    const by = describe("zz-describe-same", ...grant, "--write");
+    assert.equal(by.status, 2);
+    assert.match(by.stderr, /has permission\.by Someone Else/);
+    writeFileSync(f.entry, entry);
+
+    // A curated file in its own words that reads as withdrawn: refused.
+    writeFileSync(path, "# Permission\n\nBluefire's permission was withdrawn in 2026.\n");
+    assert.equal(describe("zz-describe-same", ...grant, "--write").status, 2);
+  } finally {
+    f.cleanup();
+  }
+});
