@@ -32,7 +32,7 @@ ability commented with the base card it copies.
   and play it as an effect (Quin, 2026-12-04; Captain Marvel's Energy Channel is the official precedent): "Remove all
   counters from a Tech upgrade you control. Discard this obligation. If fewer than 3 counters were removed this way,
   this card gains surge." With no Tech upgrade, or one without counters, none are removed, so it surges and is
-  discarded.
+  discarded. The card's `text.current` carries this wording; `text.printed` keeps the arrow.
 - **Deck** `decks/infamous-iron-man-aqt-aggression.json`: the author's Aggression starter deck. It has no card from
   another custom pack, so nothing was replaced. It keeps Arrogance: each aspect Tech card (Hand Cannon, Air Cover)
   is a single copy.
