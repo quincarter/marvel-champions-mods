@@ -674,10 +674,9 @@ test("09 Twice the Genius: damage to a non-Genius → draw 1; or discard a faced
 });
 
 // Review 4801845680: "if a Genius was damaged this way". The cost is paid even when its damage is prevented (RRG 1.8
-// "Cost", p. 14), so the ability resolves. Whether a Genius whose damage was all prevented (a tough status card) or
-// redirected (Brainstorm's own interrupt) "was damaged this way" is an open question; the literal reading is no, so
-// draw 1. The SDK's `damageCardsCost` binds the picked card but not the damage it took, so the script reads the pick:
-// those two cases are `todo` until the SDK can bind the damage the cost dealt.
+// "Cost", p. 14), so the ability resolves. Read literally, a Genius whose damage was all prevented (a tough status
+// card) or redirected (Brainstorm's own interrupt) was not damaged this way, so draw 1: the script reads who took the
+// cost's damage (`damageCardsCost`'s `bindDamaged`, PR #1204), not the pick.
 
 test("09 Twice the Genius: a Genius with a tough status card can pay; the tough card prevents the damage", () => {
   const t = abilityTest(pack);
@@ -696,7 +695,6 @@ test("09 Twice the Genius: a Genius with a tough status card can pay; the tough 
 
 test(
   "09 Twice the Genius: a Genius whose damage a tough status card prevents was not damaged this way: draw 1",
-  { todo: "SDK: damageCardsCost binds the picked card, not the damage it took" },
   () => {
     const t = abilityTest(pack);
     const g = t.inPlay("09", { attachTo: t.identity });
@@ -714,7 +712,6 @@ test(
 
 test(
   "09 Twice the Genius: damage Brainstorm redirects to Powerhouse did not damage a Genius: draw 1",
-  { todo: "SDK: damageCardsCost binds the picked card, not the damage it took" },
   () => {
     const t = abilityTest(pack);
     const g = t.inPlay("09", { attachTo: t.identity });

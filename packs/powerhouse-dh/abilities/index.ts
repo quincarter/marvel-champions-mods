@@ -12,7 +12,7 @@
  *   - Franklin Richards (01b), deck-building: card data `deckbuilding.offAspectAllowance.maxCardsPerAspect` (#1164).
  *   - Franklin Richards (01b), "reduce your REC by X →": `reduceStatCost` (#1172).
  *   - Matter / Quantum / Reality Manipulation (03-05, errata P1): `playFromHandReducingCost` with `bind` (#1173).
- *   - Twice the Genius (09): `damageCardsCost` with a value amount (#1172).
+ *   - Twice the Genius (09): `damageCardsCost` with a value amount (#1172) and `bindDamaged` (#1204).
  *   - The Maker (12), first Forced Interrupt: `preventsAttackDamageAtMost` (#1170).
  *   - Restrained Wild Side (15b), "You cannot spend cards with a printed [wild] resource": `cannotSpendCards` (#1174).
  */
@@ -20,7 +20,6 @@ import {
   action,
   alterEgoAction,
   alterEgoInterrupt,
-  allOf,
   andThen,
   attachCard,
   attackAnEnemy,
@@ -64,7 +63,6 @@ import {
   giveTough,
   handCountOf,
   hasStatus,
-  hasTrait,
   heroAction,
   heroInterrupt,
   ifElse,
@@ -84,6 +82,7 @@ import {
   query,
   ready,
   reduceStatCost,
+  refMatches,
   repeatTimes,
   self,
   statOf,
@@ -310,17 +309,22 @@ export default definePackAbilities({
   // #1204 example `engine-only.choose-x-damage`); X is Gutsy Move's (17004) `dealtEncounterCount`. "Choose to either"
   // is `chooseOne` (Corrupted Timestream 11022); an option that cannot happen is not offered (RRG 1.8 "Choose"). The
   // facedown card is one of `dealtEncounterCards(you)` (Intelligence 50051) put in the encounter discard pile.
-  // "A Genius was damaged this way": the character the cost damaged (`chosen("damaged")`) has the Genius trait and X
-  // was at least 1. The cost is paid even if its damage is prevented (RRG 1.8 "Cost", p. 14), so the ability resolves
-  // either way. Open question (review 4801845680): a Genius whose damage is all prevented (a tough status card) or
-  // redirected (Brainstorm's interrupt) was literally not damaged, so it should draw 1; `damageCardsCost` binds the
-  // pick but not the damage it took, so the script cannot tell yet (two `todo` tests until the SDK can).
+  // "A Genius was damaged this way" is read literally (review 4801845680): a Genius took at least 1 of the cost's
+  // damage. `damageCardsCost`'s `bindDamaged: "hit"` binds the characters that took the cost's damage after
+  // prevention (`hit.amount` the damage taken), read with `refMatches(chosen("hit"), …, { anywhere: true })`, since a
+  // Genius the damage defeats has left play: the PR #1204 example `engine-only.damage-cost-bind-damaged`
+  // (packages/cards/src/dsl/engine-only-features.ts; `DamageCostPick.bindDamaged`). The cost is paid even if its
+  // damage is prevented (RRG 1.8 "Cost", p. 14), so the ability resolves either way; a Genius whose damage is all
+  // prevented (a tough status card) or redirected to Powerhouse (Brainstorm's interrupt, a replacement: RRG 1.8
+  // "Replacement Effect", p. 37) is not in `hit`, so the player draws 1.
   // Custom erratum (Quin, 2026-12-04): "If you have at least 1 facedown encounter card, deal X damage …". The ability
   // has no exhaust or limit, so at X = 0 it would be free, repeatable card draw. The condition before the cost is
   // `while` (Head Intact, `sentinel-tw` 02a; AbilityOptions.while: "a condition printed before the cost").
   "x.powerhouse-dh.09.twice-the-genius-action": heroAction(
     {
-      cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you)),
+      cost: damageCardsCost(query(["identity", "ally"], { controller: "you" }), dealtEncounterCount(you), {
+        bindDamaged: "hit",
+      }),
       while: valueAtLeast(dealtEncounterCount(you), 1),
     },
     chooseOne(
@@ -333,7 +337,7 @@ export default definePackAbilities({
       option(
         "Draw cards",
         ifThen(
-          allOf(hasTrait(chosen("damaged"), GENIUS), valueAtLeast(dealtEncounterCount(you), 1)),
+          refMatches(chosen("hit"), query([], { trait: GENIUS }), { anywhere: true }),
           draw(dealtEncounterCount(you)),
           draw(1),
         ),
