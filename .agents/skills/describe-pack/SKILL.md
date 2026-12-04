@@ -42,4 +42,5 @@ node .agents/skills/describe-pack/scripts/describe.mjs --pack <id> --creator "Na
    answers.
 4. Run the validate-and-fix skill with `--publish`. A new pack also needs its entry, `packs/<id>.yaml` (the `path:` form,
    README "Packs kept in this repo"): `--write` drafts it when it does not exist yet, and only from
-   the folder `packs/<id>/` whose `pack.json` has that id.
+   the folder `packs/<id>/` whose `pack.json` has that id, for a recorded grant: status granted, the grantor, date,
+   evidence, scope, and languages covering every language the pack ships. Pending permission is worded as pending.

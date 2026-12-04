@@ -22,6 +22,7 @@
 // If a BluefireF5ran-style `mod.json` is in the pack folder (or given with --mod), its fields fill what is blank:
 // author, template, version, permission {status, scope, date}, languages {base, <lang>: translator|"author"}, open.
 // Existing values in pack.json win over everything except a TODO. See docs/pack-metadata.md.
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { REPO_ROOT, usePack } from "./lib/pack-cards.mjs";
@@ -198,8 +199,10 @@ if (!permissionStatus) todo("permission.status: --permission-status granted once
 else if (permissionStatus !== "granted" && permissionStatus !== "pending") todo(`permission.status is "${permissionStatus}": use --permission-status granted or --permission-status pending`);
 else if (permissionStatus === "pending") todo(`permission.status is pending: do not submit this pack until it is granted${permissionNote ? ` (${permissionNote})` : ""}`);
 if (!permissionScope) todo('permission.scope: how far the permission goes, for example "inclusion" or "inclusion and translation" (--permission-scope)');
+const shippedLanguages = languages?.available ?? [];
+const uncoveredLanguages = permissionLanguages ? shippedLanguages.filter((l) => !permissionLanguages.includes(l)) : shippedLanguages;
 {
-  const shipped = languages?.available ?? [];
+  const shipped = shippedLanguages;
   if (!permissionLanguages) todo(`permission.languages: the languages the permission covers (--permission-languages ${shipped.join(",") || "en"}); a translation needs the creator's permission too`);
   else {
     const uncovered = shipped.filter((l) => !permissionLanguages.includes(l));
@@ -267,9 +270,14 @@ const credits = [
 const permissionLines = [
   "# Permission",
   "",
-  permissionBy
-    ? `${permissionBy} gives permission for ${name} to be distributed through the mod store.`
-    : `${TODO}: who gives permission for ${name} to be distributed through the mod store.`,
+  // Affirmative only for a recorded grant: pending or unknown permission is never worded as given.
+  !permissionBy
+    ? `${TODO}: who gives permission for ${name} to be distributed through the mod store.`
+    : permissionStatus === "granted"
+      ? `${permissionBy} gives permission for ${name} to be distributed through the mod store.`
+      : permissionStatus === "pending"
+        ? `Permission from ${permissionBy} for ${name} to be distributed through the mod store is pending: the pack is not submitted until it is granted.`
+        : `${TODO}: whether ${permissionBy} has given permission for ${name} to be distributed through the mod store (--permission-status granted | pending).`,
   "",
   `- Status: ${permissionStatus ?? `${TODO}: granted | pending`}`,
   `- Scope: ${permissionScope ?? `${TODO}: for example "inclusion" or "inclusion and translation"`}`,
@@ -286,6 +294,17 @@ const permissionFileAgrees = (text) =>
   !text.includes(TODO) &&
   /^- Status: granted\s*$/m.test(text) &&
   [permissionBy, permissionDate, permissionEvidence].every((v) => typeof v === "string" && text.includes(v));
+
+/** What the entry still lacks: it is written only for a recorded grant covering every language the pack ships. */
+const entryMissing = [
+  ...(permissionStatus === "granted" ? [] : ["permission status granted"]),
+  ...(permissionBy ? [] : ["the grantor (--permission-by)"]),
+  ...(permissionDate ? [] : ["the date (--permission-date)"]),
+  ...(permissionEvidence ? [] : ["the evidence (--permission-evidence)"]),
+  ...(permissionScope ? [] : ["the scope (--permission-scope)"]),
+  ...(permissionLanguages ? [] : ["the languages (--permission-languages)"]),
+  ...(permissionLanguages && uncoveredLanguages.length > 0 ? [`permission for ${uncoveredLanguages.join(", ")}`] : []),
+];
 
 // ---- Registry entry (a pack kept in this repo: the `path:` form) ----------------------------------------------------
 const entryPath = join(REPO_ROOT, "packs", `${id}.yaml`);
@@ -335,6 +354,12 @@ if (flags.get("json")) {
   for (const t of todos) console.log(`- ${t}`);
 }
 
+/** sha256 of the template's own sample CREDITS.md and PERMISSION.md (Sample Sentinel), line ends normalized, trimmed. */
+const SAMPLE_FILES = new Set([
+  "22b2ae139f943822fa98ed1ea857d58149750c828ef1f5df3d57a4ab51f82d3f",
+  "8f027bd807c12f53df5ecebcdf312ee6f34ebb916cb78ed609666ab5c9f91587",
+]);
+
 if (flags.get("write")) {
   const force = flags.get("force") === true;
   // Replace a file only when nothing written by hand would be lost: it is missing, --force, the sample's text, or a
@@ -342,7 +367,7 @@ if (flags.get("write")) {
   const placeholder = (path) => {
     if (!existsSync(path) || force) return true;
     const text = readFileSync(path, "utf8");
-    if (/sample pack|Sample Sentinel/.test(text)) return true;
+    if (SAMPLE_FILES.has(createHash("sha256").update(text.replace(/\r\n/g, "\n").trim()).digest("hex"))) return true;
     if (!text.includes(TODO)) return false;
     const draft = result.files[path];
     return text
@@ -360,6 +385,10 @@ if (flags.get("write")) {
   }
   if (existsSync(entryPath)) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
   else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);
+  else if (entryMissing.length > 0) {
+    console.error(`not writing packs/${id}.yaml: the permission record lacks ${entryMissing.join("; ")}`);
+    process.exitCode = 2;
+  }
   else if (!entryFolderMatches) {
     console.error(
       `not writing packs/${id}.yaml: this folder is not packs/${id}/ (pack.json's id and the folder must match)`,

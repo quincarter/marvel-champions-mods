@@ -1,0 +1,98 @@
+// scripts/describe.mjs: the permission wording follows the recorded status, the registry entry is written only for a
+// complete grant, and a curated CREDITS.md / PERMISSION.md is never mistaken for the template's sample.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { REPO_ROOT } from "./lib/pack-cards.mjs";
+
+const SCRIPT = join(REPO_ROOT, "scripts", "describe.mjs");
+
+/** A copy of a kept pack as packs/<id>/ (the entry is only written from there), with no permission recorded. */
+function fixture(id) {
+  const pack = join(REPO_ROOT, "packs", id);
+  cpSync(join(REPO_ROOT, "packs", "lost-traits-bf"), pack, { recursive: true });
+  const path = join(pack, "pack.json");
+  const json = JSON.parse(readFileSync(path, "utf8"));
+  json.id = id;
+  delete json.permission;
+  writeFileSync(path, JSON.stringify(json, null, 2));
+  for (const f of ["CREDITS.md", "PERMISSION.md"]) unlinkSync(join(pack, f));
+  return {
+    pack,
+    entry: join(REPO_ROOT, "packs", `${id}.yaml`),
+    cleanup: () => {
+      rmSync(pack, { recursive: true, force: true });
+      rmSync(join(REPO_ROOT, "packs", `${id}.yaml`), { force: true });
+    },
+  };
+}
+const describe = (id, ...args) =>
+  spawnSync(process.execPath, [SCRIPT, "--pack", id, "--creator", "Bluefire", ...args], { encoding: "utf8" });
+const GRANT = [
+  "--permission-by", "Bluefire",
+  "--permission-date", "2026-11-13",
+  "--permission-evidence", "https://example.org/grant",
+  "--permission-scope", "inclusion",
+];
+
+test("pending permission is worded as pending and writes no entry", () => {
+  const f = fixture("zz-describe-pending");
+  try {
+    const out = describe("zz-describe-pending", ...GRANT, "--permission-status", "pending", "--permission-languages", "en,es", "--write");
+    const text = readFileSync(join(f.pack, "PERMISSION.md"), "utf8");
+    assert.match(text, /is pending: the pack is not submitted until it is granted/);
+    assert.doesNotMatch(text, /gives permission/);
+    assert.equal(existsSync(f.entry), false);
+    assert.match(out.stderr, /not writing packs\/zz-describe-pending\.yaml/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("a grant without evidence writes no entry", () => {
+  const f = fixture("zz-describe-noevidence");
+  try {
+    const args = GRANT.filter((a, i) => a !== "--permission-evidence" && GRANT[i - 1] !== "--permission-evidence");
+    describe("zz-describe-noevidence", ...args, "--permission-status", "granted", "--permission-languages", "en,es", "--write");
+    assert.equal(existsSync(f.entry), false);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("a grant that does not cover a shipped language writes no entry", () => {
+  const f = fixture("zz-describe-lang");
+  try {
+    const out = describe("zz-describe-lang", ...GRANT, "--permission-status", "granted", "--permission-languages", "en", "--write");
+    assert.equal(existsSync(f.entry), false);
+    assert.match(out.stderr, /lacks permission for es/);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("a complete grant writes the entry and an affirmative statement", () => {
+  const f = fixture("zz-describe-granted");
+  try {
+    const out = describe("zz-describe-granted", ...GRANT, "--permission-status", "granted", "--permission-languages", "en,es", "--write");
+    assert.equal(out.status, 0, out.stderr);
+    assert.match(readFileSync(join(f.pack, "PERMISSION.md"), "utf8"), /Bluefire gives permission/);
+    assert.match(readFileSync(f.entry, "utf8"), /^path: packs\/zz-describe-granted$/m);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("a curated PERMISSION.md that mentions a sample pack is kept", () => {
+  const f = fixture("zz-describe-curated");
+  try {
+    const curated = "# Permission\n\nBluefire allows this pack, which began as a copy of the sample pack.\n";
+    writeFileSync(join(f.pack, "PERMISSION.md"), curated);
+    describe("zz-describe-curated", ...GRANT, "--permission-status", "granted", "--permission-languages", "en,es", "--write");
+    assert.equal(readFileSync(join(f.pack, "PERMISSION.md"), "utf8"), curated);
+  } finally {
+    f.cleanup();
+  }
+});
