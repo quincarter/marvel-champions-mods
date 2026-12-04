@@ -43,7 +43,11 @@ cannot be.
      names its card code) and compare, line by line: the **trigger** (timing word, whose event, which form), the
      **cost**, the **target** (who chooses, what is legal), the **amount**, and the **negative cases** (it is declined
      when optional, it is not offered when its condition fails or the form is wrong, a limit stops a second use).
-     Every difference from the precedent must come from the card's text: name it in the script's comment.
+     Every difference from the precedent must come from the card's text, or from the Rules Reference, an erratum or
+     an FFG ruling when the precedent gets the base card wrong: name it in the script's comment and cite that source.
+     The precedent is a shape to copy, not an authority. If the correct behaviour needs something the DSL cannot
+     express, leave the ability unscripted and report a DSL gap (and the precedent's error as a game issue); do not
+     copy the error.
    - Run the validate-and-fix skill without `--no-test`. Every card it lists as `[untested]` was never played or
      revealed by any game: its script is unverified.
    Once the SDK ships a targeted ability test helper, write a test per ability with a resolution assertion and at
