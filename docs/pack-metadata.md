@@ -105,10 +105,11 @@ pack folder or given with `--mod`. The fields map like this:
 | `id` (`ember_test`)                   | Pack id in kebab case (`ember-test`); card codes become `x.<pack-id>.<NN>`.                  |
 | `name`                                | `pack.json` `name`.                                                                          |
 | `kind` (`hero_pack`)                  | `kind` (`hero`, `scenario`, `modular`, `campaign`, `art`; a `_pack` suffix is dropped).       |
-| `author`                              | `authors: [author]`; `CREDITS.md` "Card design and art direction"; `permission.by` when granted. |
+| `author`                              | `authors: [author]`; `CREDITS.md` "Card design and art direction". Never `permission.by`: the grantor can be someone else. |
 | `template`                            | `templateCredit`; `CREDITS.md` "Card template".                                              |
 | `version` (`"1.2 (test edition)"`)    | `version` as semver from its leading number (`1.2.0`); if it has none the pack is `0.1.0`; the original text goes in `CREDITS.md` as "Source version". |
 | `permission.status`                   | `granted` is required to submit; anything else makes `PERMISSION.md` say "Do not publish it". |
+| `permission.by`                       | `permission.by` (the grantor). If missing it is a TODO: pass `--permission-by`.              |
 | `permission.scope`                    | `permission.scope`.                                                                          |
 | `permission.date`                     | `permission.date` (YYYY-MM-DD). If missing it is a TODO; the registry review asks for it.    |
 | (no field)                            | `permission.evidence`: ask for a link or quoted message.                                      |
