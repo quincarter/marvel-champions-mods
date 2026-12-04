@@ -10,7 +10,9 @@
   "aspect": "hero:x.brainstorm-dh.01a",
   "deckLimit": 1,
   "cost": 1,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "mental": 1
+  },
   "traits": [
     "CONDITION"
   ],
