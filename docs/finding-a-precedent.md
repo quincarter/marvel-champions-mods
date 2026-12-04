@@ -21,8 +21,8 @@ node .agents/skills/find-precedent/scripts/find.mjs --builder forcedInterrupt --
 ```
 
 The first form searches base-game card text and prints the best matches with the file and line of each card's
-script. The second lists scripts that use a builder. On first use it makes a sparse clone of the game repo into
-`.cache/game-repo` (about 60 MB; git only). Set `MC_GAME_REPO=/path/to/clone` to use a clone you already have. Read the
+script. The second lists scripts that use a builder. On first use it makes a sparse clone of the game repo, at the
+release of the SDK this repo pins, into `.cache/game-repo-v<version>` (about 60 MB; git only). Set `MC_GAME_REPO=/path/to/clone` to use a clone you already have. Read the
 top match's script, copy the shape, and cite it.
 
 ## Where things are in the game repo

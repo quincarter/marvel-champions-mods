@@ -6,9 +6,12 @@
 //   node .agents/skills/find-precedent/scripts/find.mjs --builder forcedInterrupt [--limit 8]
 //   node .agents/skills/find-precedent/scripts/find.mjs --refresh      rebuild the cached indexes
 //
-// The game's source is read from a clone: --repo <path>, $MC_GAME_REPO, or .cache/game-repo, which is made on first use
-// (a sparse, shallow clone of just packages/cards/src and packages/content/src/data; needs git and network).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+// The game's source is read from a clone: --repo <path>, $MC_GAME_REPO, or .cache/game-repo-v<SDK>, which is made on
+// first use at the game's release tag for the SDK this repo pins (`v<version>` of @champions-digital-game/mod-sdk), so
+// the precedents are the ones that SDK can run (a sparse, shallow clone of packages/cards/src and
+// packages/content/src/data; needs git and network). A --repo clone whose HEAD is not that release tag is used with a
+// warning. Every result starts with its source: the clone, its revision and the release tag it is at.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { join, relative, resolve } from "node:path";
@@ -26,22 +29,37 @@ const valueFlags = new Set(["repo", "type", "limit", "builder"]);
 const positional = argv.filter((a, i) => !a.startsWith("--") && !valueFlags.has(argv[i - 1]?.replace(/^--/, "")));
 const limit = Number(flag("limit")) || 8;
 
+/** The SDK version the registry builds with: the installed package, else the root package.json's pin. */
+function pinnedSdk() {
+  const installed = join(REPO_ROOT, "node_modules", "@champions-digital-game", "mod-sdk", "package.json");
+  if (existsSync(installed)) return JSON.parse(readFileSync(installed, "utf8")).version;
+  const root = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
+  return root.devDependencies?.["@champions-digital-game/mod-sdk"]?.replace(/^[^0-9]*/, "");
+}
+const SDK = pinnedSdk();
+
 function ensureRepo() {
   const given = flag("repo") ?? process.env.MC_GAME_REPO;
-  const repo = typeof given === "string" ? given : join(CACHE, "game-repo");
+  const repo = typeof given === "string" ? given : join(CACHE, `game-repo-v${SDK}`);
   if (existsSync(join(repo, "packages", "cards", "src"))) return repo;
   if (typeof given === "string") {
     console.error(`${repo} is not a clone of the game repo (no packages/cards/src).`);
     process.exit(2);
   }
-  console.error(`First use: cloning the game's source into ${repo} (shallow, sparse) ...`);
+  // A clone a failed first run left half made is made again.
+  if (existsSync(repo)) rmSync(repo, { recursive: true, force: true });
+  if (!SDK) {
+    console.error("No pinned SDK version found (run `npm ci` at the repo root), so no release to clone. Pass --repo <path>.");
+    process.exit(2);
+  }
+  console.error(`First use: cloning the game's source at v${SDK} (the pinned SDK's release) into ${repo} (shallow, sparse) ...`);
   mkdirSync(CACHE, { recursive: true });
   const steps = [
-    ["clone", "--depth", "1", "--filter=blob:none", "--sparse", GAME, repo],
+    ["clone", "--depth", "1", "--branch", `v${SDK}`, "--filter=blob:none", "--sparse", GAME, repo],
     ["-C", repo, "sparse-checkout", "set", "packages/cards/src", "packages/content/src/data"],
   ];
   for (const step of steps) {
-    const r = spawnSync("git", step, { stdio: ["ignore", "ignore", "inherit"] });
+    const r = spawnSync("git", ["-c", "advice.detachedHead=false", ...step], { stdio: ["ignore", "ignore", "inherit"] });
     if (r.status !== 0) {
       console.error(`git ${step[0]} failed. Clone ${GAME} yourself and pass --repo <path>, or search it on GitHub.`);
       process.exit(2);
@@ -51,6 +69,14 @@ function ensureRepo() {
 }
 
 const repo = ensureRepo();
+// The release tags at HEAD (`v<version>`); the SDK's package.json in the game's source is not versioned (0.0.0).
+const tagsAtHead = spawnSync("git", ["-C", repo, "tag", "--points-at", "HEAD"], { encoding: "utf8" }).stdout?.split(/\s+/).filter(Boolean) ?? [];
+const atPinnedRelease = SDK !== undefined && tagsAtHead.includes(`v${SDK}`);
+if (!atPinnedRelease)
+  console.error(
+    `Warning: ${repo} is not at v${SDK ?? "?"}, the release of the SDK the registry pins. Its scripts may use builders that SDK ` +
+      `lacks: validate is the check. Drop --repo / MC_GAME_REPO to use the v${SDK ?? "?"} release.`,
+  );
 // One cache per clone, valid for one revision: the clone's HEAD plus its uncommitted changes under the two indexed
 // folders, so switching --repo, checking out another commit or editing a script rebuilds it.
 const sha1 = (text) => createHash("sha1").update(text).digest("hex");
@@ -68,6 +94,8 @@ const dirtyContent = dirty
   .join("\n");
 const revision = sha1(`${gitOut("rev-parse", "HEAD").trim()}\n${dirty}\n${dirtyContent}`);
 const cacheFile = join(CACHE, `precedent-index-${sha1(resolve(repo)).slice(0, 12)}.json`);
+const head = gitOut("rev-parse", "--short", "HEAD").trim();
+const provenance = `source: ${resolve(repo)} at ${head || "unknown revision"}${tagsAtHead.length ? ` (${tagsAtHead.join(", ")})` : ""}${dirty ? " with uncommitted changes" : ""}; the registry pins SDK ${SDK ?? "unknown"}`;
 
 const walk = (dir, out = []) => {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -130,6 +158,7 @@ if (flag("refresh") && positional.length === 0 && !flag("builder")) {
   process.exit(0);
 }
 
+console.log(provenance);
 const builder = flag("builder");
 if (typeof builder === "string") {
   const hits = index.builders.filter(([, , , line]) => line.includes(`${builder}(`) && !line.startsWith("//") && !line.startsWith("*"));
