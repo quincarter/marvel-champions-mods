@@ -293,6 +293,11 @@ export default definePackAbilities({
   // defense Wrapped in Metal's `cannotDefend` on the attached identity and the recovery its
   // `cannotRecover(controllerOf(host))`. "(thwart)"/"(attack)" abilities stay usable. "Cannot play events" is Seduced's
   // (25032) `cannotPlay` rule for the attached identity's player, who plays its cards.
+  // SDK gap (PR #99 review 4799717066 / 4805092669): `cannotDefend` is broader than the card. RRG 1.8 "Defend, Defense"
+  // (p. 15): "Resolving a defense-labeled ability is not a basic defense", yet the engine's `RuleSpec cannotDefend` also
+  // keeps a "(defense)" ability (Herc's Helm, 59015) from making the identity the defender, and it has no `basicOnly`
+  // form as `cannotThwart`/`cannotAttack` do. Kept, since the basic defense must be stopped and nothing narrower
+  // exists; the over-reach is the `todo` test "Bound leaves a (defense) ability usable", reported to the SDK.
   "x.alicia-masters-est.12.bound-constant-2": constant(
     cannotMakeBasicThwarts(),
     cannotMakeBasicAttacks(),
