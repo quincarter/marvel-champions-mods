@@ -96,7 +96,8 @@ const YOUR_ALLIES = query("ally", { controller: "you" });
  * with no "attach to" text that attaches itself (so the card carries no `attachesTo`; the converter's guess
  * `{ kind: "ally" }` was removed), and Manipulated Mind (27171) / Possessed (36038) for the engage: FFG's errata to
  * that same template (RRG 1.8 pp. 67-68) adds "Attached ally engages its controller", which is how a minion made from
- * an ally is engaged; with no ally found nothing is attached and nothing engages.
+ * an ally is engaged; with no ally found nothing is attached and nothing engages. Confirmed by Quin (2026-12-04): RRG
+ * v1.8 "Card Types" says an ally changed to a minion engages its controller and takes no consequential damage.
  */
 const PHILLIPS_CLAY_EFFECTS = [
   discardDeckUntil(query("ally"), "found"),
