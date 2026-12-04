@@ -36,15 +36,20 @@ ability commented with the base card it copies.
   another custom pack, so nothing was replaced. It keeps Arrogance: each aspect Tech card (Hand Cannon, Air Cover)
   is a single copy.
 
-## Abilities waiting for the engine
+## Engine requirements
 
-Three abilities stay unscripted until a game release adds what they need:
+Every ability is scripted. Three of them use primitives added by game PR quincarter/marvel-champions-digital-game#1204,
+so the pack needs mod SDK 1.4.0 and an app release that ships that PR:
 
-| Ability | Needs |
+| Ability | Uses |
 | --- | --- |
-| Arrogance (01b), "During deck-building, you cannot include more than 1 copy of any aspect Tech card" | a deck-building copy limit filtered by aspect and trait (game #1164) |
-| Energy Surge (01b), "Remove a counter from a Tech upgrade you control → heal 1 damage from your identity" | a counter cost that takes a counter of any type (game #1172) |
-| The Iron Mage (08), "After Iron Man prevents any amount of damage, ..." | a trigger for damage prevented by any card, with its amount (game #1180) |
+| Arrogance (01b), "During deck-building, you cannot include more than 1 copy of any aspect Tech card" | `deckbuilding.copyLimits` card data on the identity (game #1164) |
+| Energy Surge (01b), "Remove a counter from a Tech upgrade you control → heal 1 damage from your identity" | `chooseTargetCost` + `removeCounter("any", 1, { from })`; with two counter types on the upgrade the payer picks which (game #1172) |
+| The Iron Mage (08), "After Iron Man prevents any amount of damage, ..." | `on.damagePrevented`, any prevention, X = `eventAmount` (game #1180) |
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those three left out, the
-headless games pass (12 games against Rhino).
+**Magic and Technology, known limit.** Its counters go on after the next upgrade or event you finish playing
+(`afterNextCardPlayed`), which is the card it paid for unless another upgrade or event is played inside that card's
+play, or the paid card is canceled. The SDK has no delayed effect tied to the paid card's own instance.
+
+`tests/abilities.test.mjs` tests every ability with the SDK's `abilityTest` (`node --test
+"packs/infamous-iron-man-aqt/tests/*.test.mjs"`).

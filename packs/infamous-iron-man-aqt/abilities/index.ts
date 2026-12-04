@@ -19,16 +19,17 @@
  * (Forced Action, Alter-Ego Action, Boost), as Imprisoned (60150) does. As I1 says, it is an obligation with no When
  * Revealed, kept in the player's area with its abilities (Press Conference, 50029).
  *
- * Three abilities wait for an engine primitive and are left unscripted (game repo issues, tracked on
- * quincarter/marvel-champions-mods#90):
- *   1. Arrogance (01b), "During deck-building, you cannot include more than 1 copy of any aspect Tech card": no
- *      deck-building copy limit filtered by aspect and trait (`maxCopiesPerTitle` covers every card; #1164).
+ * Three abilities use primitives added by game PR quincarter/marvel-champions-digital-game#1204, so the pack needs mod
+ * SDK 1.4.0 and an app release that ships it (tracked on quincarter/marvel-champions-mods#90):
+ *   1. Arrogance (01b), "During deck-building, you cannot include more than 1 copy of any aspect Tech card": card data,
+ *      `deckbuilding.copyLimits: [{ filter: { anyAspect: true, trait: "TECH" }, max: 1 }]` on the identity (#1164),
+ *      which the deck check applies; the ability itself is `coveredByEngineRule()`.
  *   2. Energy Surge (01b), "Remove a counter from a Tech upgrade you control → heal 1 damage from your identity": a
- *      counter cost reads one stored type, and a Tech upgrade's counters may be energy (Cloak), charge (a Uses card) or
- *      plain all-purpose ones; the any-type value works only in effects (#1172).
- *   3. The Iron Mage (08), "After Iron Man prevents any amount of damage, ... X is the amount of damage prevented": no
- *      trigger for damage prevented by any card, with its amount; `thisPreventsDamage` hears only the card itself
- *      (#1180). Settled reading (2026-12-04): any damage prevention on Iron Man counts (tough, Energy Barrier, ...).
+ *      chosen Tech upgrade (`chooseTargetCost`) and a counter cost of any type read off it (`removeCounter("any", 1,
+ *      { from })`, #1172); when the upgrade holds more than one type the payer picks which.
+ *   3. The Iron Mage (08), "After Iron Man prevents any amount of damage, ... X is the amount of damage prevented":
+ *      `on.damagePrevented` with the total as `eventAmount` (#1180). Settled reading (2026-12-04): any damage
+ *      prevention on Iron Man counts (tough, Energy Barrier, ...).
  */
 import {
   ANY_NUMBER,
@@ -46,6 +47,8 @@ import {
   chooseNumber,
   chooseTarget,
   chosen,
+  chooseTargetCost,
+  coveredByEngineRule,
   constant,
   countOf,
   countersOn,
@@ -56,6 +59,7 @@ import {
   each,
   engagedPlayerOf,
   enemyActivates,
+  eventAmount,
   exhaustThis,
   exists,
   find,
@@ -67,6 +71,7 @@ import {
   giveBoostCard,
   heroAction,
   heroResponse,
+  heal,
   ifThen,
   interrupt,
   isHero,
@@ -75,6 +80,7 @@ import {
   named,
   not,
   on,
+  oncePerPhase,
   packObligation,
   preventDamage,
   query,
@@ -139,6 +145,27 @@ export default definePackAbilities({
   "x.infamous-iron-man-aqt.01a.iron-man-response": response(
     after.basicPowerUsed("self"),
     ...placeOnATechUpgrade(2, "tech"),
+  ),
+
+  // Arrogance: "During deck-building, you cannot include more than 1 copy of any aspect Tech card." Card data, not a
+  // script: `deckbuilding.copyLimits` on the identity (#1164; the PR's own example names this card), which the deck
+  // check applies by title, below each card's own deck limit (Adam Warlock 21031b's `maxCopiesPerTitle`, narrowed).
+  "x.infamous-iron-man-aqt.01b.arrogance": coveredByEngineRule(),
+
+  // Energy Surge: "Action: Remove a counter from a Tech upgrade you control → heal 1 damage from your identity."
+  // The PR #1204 example `engine-only.any-counter-cost` (#1172): `chooseTargetCost` picks the Tech upgrade and
+  // `removeCounter("any", 1, { from: chosen(...) })` takes one counter of whatever type it holds (energy on Cloak,
+  // charge on a Uses card, all-purpose elsewhere); with more than one type on it the payer picks which (#1172 review).
+  // Only upgrades holding a counter are candidates, so with none the action is not offered. A plain Action on the
+  // alter-ego face, so alter-ego form only; heal as Victor von Doom's own recovery would (`heal(1, yourIdentity)`).
+  "x.infamous-iron-man-aqt.01b.energy-surge": action(
+    {
+      cost: {
+        ...chooseTargetCost(TECH_YOU_WITH_COUNTERS, "tech"),
+        ...removeCounter("any", 1, { from: chosen("tech") }),
+      },
+    },
+    heal(1, yourIdentity),
   ),
 
   // =========================================================================
@@ -222,6 +249,20 @@ export default definePackAbilities({
     addCounters("allPurpose", 1, chosen("tech")),
   ),
 
+  // The Iron Mage: "Response: After Iron Man prevents any amount of damage, place 1 all-purpose counter on each of up
+  // to X Tech upgrades you control, where X is the amount of damage prevented. (Limit once per phase.)" The PR #1204
+  // example `engine-only.damage-prevented` (#1180): `on.damagePrevented`, whatever prevented it (settled reading
+  // 2026-12-04: tough, Energy Barrier, MK-51, Forcefield, ...), with the total prevented as `eventAmount`, once per
+  // damage event. "Iron Man" is your identity in hero form (`YOUR_HERO`); damage prevented on Victor von Doom does
+  // not count. "Each of up to X" different upgrades, 1 counter each, as Doctor Strange (07, Speed Cyclone 14006's
+  // `chooseTarget(..., { count, upTo })`), X read from the event. `oncePerPhase` (Limit once per phase).
+  "x.infamous-iron-man-aqt.08.the-iron-mage-response": response(
+    on.damagePrevented({ to: YOUR_HERO }),
+    { limit: oncePerPhase },
+    chooseTarget("tech", TECH_YOU, { count: eventAmount, upTo: true }),
+    addCounters("allPurpose", 1, chosen("tech")),
+  ),
+
   // Forcefield: "Interrupt: When a friendly character would take any amount of damage, exhaust Forcefield and remove X
   // counters from it → prevent X of that damage." (I7) Modeled on Magic Shield (15008)
   // `on.damage(FRIENDLY_CHARACTER)` + `preventDamage`, with Power Man's (21012) chosen-count counter cost bound to X.
@@ -235,7 +276,12 @@ export default definePackAbilities({
   // counter on each Tech upgrade you control." Modeled on Special Funding (50007): `on.youSpendThis({ toPlay })`, then
   // `afterNextCardPlayed` so the counters go on once the paid card is played. The author wants exactly that timing
   // (RULINGS_REVIEW, author answers 2026-11-27: "after the card is played (in play)"), so a Tech upgrade it paid for
-  // gets its counter too. Two printed [wild] icons (producesIcons fixed from the picture).
+  // gets its counter too. Two printed [wild] icons (producesIcons fixed from the picture). `toPlay` hears only a play
+  // (`purpose: "playCard"`), so paying for an ability does not trigger it. Known limit (SDK 1.4.0): the delayed effect
+  // fires on the next upgrade or event you finish playing, not on the paid card's own instance; `afterNextCardPlayed`'s
+  // filter is read with no bindings, so it cannot name `eventTarget`, and #1204 has no "after that card resolves"
+  // effect. Only a card played inside the paid card's own play (a nested play) or a canceled paid card can tell the two
+  // apart.
   "x.infamous-iron-man-aqt.10.magic-and-technology-response": heroResponse(
     on.youSpendThis({ toPlay: query(["upgrade", "event"]) }),
     afterNextCardPlayed(you, query(["upgrade", "event"]), addCounters("allPurpose", 1, each(TECH_YOU))),

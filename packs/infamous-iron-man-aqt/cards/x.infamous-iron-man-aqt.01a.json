@@ -56,5 +56,16 @@
     ]
   },
   "obligationCardId": "x.infamous-iron-man-aqt.18b",
-  "nemesisEncounterSetId": "infamous-iron-man-aqt-nemesis"
+  "nemesisEncounterSetId": "infamous-iron-man-aqt-nemesis",
+  "deckbuilding": {
+    "copyLimits": [
+      {
+        "filter": {
+          "anyAspect": true,
+          "trait": "TECH"
+        },
+        "max": 1
+      }
+    ]
+  }
 }
