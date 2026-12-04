@@ -148,10 +148,10 @@ export default definePackAbilities({
   // play"; Alien Physiology (56036) for the amount and `payingFor`; Scientist (01001b) for the limit. M1: Sue Storm is
   // the Invisible Woman ally (subtitle Sue Storm) or the Invisible Woman identity in alter-ego form, so `titled`, which
   // reads an ally's title or subtitle and an identity's faceup side only (RRG 1.8 "Identity", "Team-Up"). The engine
-  // matches a title exactly, and this pack's ally prints its subtitle in capitals ("SUE STORM", card 02), so both
-  // spellings are named (abilityTest "01b Great Minds: 2 resources with Sue Storm ...").
+  // matches a title exactly, so card 02's subtitle is stored in title case ("Sue Storm"; the picture prints it in
+  // capitals) (abilityTest "01b Great Minds: 2 resources with Sue Storm ...").
   "x.mister-fantastic-dh.01b.great-minds": resource(
-    generatesAmount("mental", ifElse(exists(titled("Sue Storm", "SUE STORM")), 2, 1)),
+    generatesAmount("mental", ifElse(exists(titled("Sue Storm")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },
     ifThen(payingFor(query([], { trait: TECH })), ready(yourIdentity)),
   ),
