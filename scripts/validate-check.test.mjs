@@ -166,7 +166,8 @@ test("--publish refuses a folder whose pack.json id is not its own, and a pack w
   const g = keptPack("zz-check-noentry");
   try {
     rmSync(join(REPO_ROOT, "packs", "zz-check-noentry.yaml"));
-    const { out } = checkWithSentinel(g.root, g.pack, "--publish");
+    const { out, ran } = checkWithSentinel(g.root, g.pack, "--publish");
+    assert.deepEqual(ran, []);
     assert.equal(registryStep(out).status, "skipped");
     assert.equal(JSON.parse(out.stdout).result, "partial");
     assert.equal(out.status, 1);

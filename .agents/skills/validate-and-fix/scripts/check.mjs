@@ -136,9 +136,11 @@ if (publish) {
 }
 
 // A pack the registry refuses is never run: build-entry.sh refuses it before any of its code loads, and so does this.
-if (publish && report.steps[0].status === "fail") {
-  step("validate", "skipped", { reason: "the registry preflight failed; the registry would not run this pack" });
-  step("test", "skipped", { reason: "the registry preflight failed" });
+// With no entry yet the registry would not build it either: nothing runs (check it locally, without --publish).
+if (publish && report.steps[0].status !== "ok") {
+  const why = report.steps[0].status === "fail" ? "the registry preflight failed" : "the pack has no registry entry yet";
+  step("validate", "skipped", { reason: `${why}; the registry would not run this pack` });
+  step("test", "skipped", { reason: why });
   printAndExit();
 }
 

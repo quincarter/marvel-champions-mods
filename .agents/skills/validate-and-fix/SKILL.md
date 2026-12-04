@@ -23,7 +23,8 @@ Without `--publish` a pass is a local authoring pass only. `--publish` adds the 
 `mc-pack validate --publish` alone passes a draft (it skips the permission check for one). The step also checks the
 entry the way `build-entry.sh` does: the folder is `packs/<id>/` for pack.json's id, and `packs/<id>.yaml` has that
 id, `path: packs/<id>`, a creator, `permission.by`, `evidence` and `date`, and `adopt` only as `game`. With no entry
-yet the step is skipped and the result is Partial (the describe-pack skill drafts the entry). When that step fails, the
+yet the step is skipped, nothing is run and the result is Partial (the describe-pack skill drafts the entry; check
+the pack without `--publish` until then). When that step fails, the
 pack's code is never run: `validate` and `test` are reported as skipped, as `build-entry.sh` would. Only a full
 `--publish` pass (games included) means the pack is ready for its pull request: `--publish --no-test` ends as
 **Partial** and exits 1.
