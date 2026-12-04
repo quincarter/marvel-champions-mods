@@ -32,13 +32,17 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   the number of cards in your deck when the ability is initiated (Quin, 2026-12-04). This follows the author's own
   description of the card (BoardGameGeek, 2021-11-12) as drawing the rest of your deck and discarding as many.
 
-## Abilities waiting for the engine
+## SDK and tests
 
-One ability stays unscripted until a game release adds what it needs:
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR quincarter/marvel-champions-digital-game#1204):
+Flexibility hears a Superpower spent from hand (`on.cardSpentFromHand`) or discarded from hand by an effect, a cost or
+the discard down to hand size (`on.cardDiscardedFromHand` with `how: "handSize"`), game #1176.
 
-| Ability | Needs |
-| --- | --- |
-| Flexibility (01a) | a trigger for a card you spend from hand as a resource, or discard from hand (costs and the hand-size discard included) (game #1176) |
+`tests/abilities.test.mjs` has an `abilityTest` for every scripted ability, each with a positive case and a
+negative or limit case where the text has one. Run `node --test "packs/mister-fantastic-dh/tests/*.test.mjs"`.
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With it left out, the
-headless games pass (3 games, Rhino).
+- **Great Minds and the ally's subtitle.** Card 02 prints its subtitle in capitals ("SUE STORM") and the engine
+  matches a title exactly, so Great Minds names both spellings.
+- **Execution's hand option (RRG 1.8 "Choose (Option)", p. 12).** An encounter card's option is barred only if a
+  target it needs is missing, so "discard 2 cards from your hand" is open with 1 card in hand (that card is
+  discarded) and closed with none.

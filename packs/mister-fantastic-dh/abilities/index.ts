@@ -7,12 +7,10 @@
  * (`playRestrictions.anyPlayerControl`, as Electrostatic Armor 10031) and Projection's "Attach to your identity card"
  * (`attachesTo`, as Frozen in Time 11016) are card data, not scripts.
  *
- * Two abilities are left unscripted (tracked on quincarter/marvel-champions-mods#81):
- *   1. Flexibility (01a), "After you spend a Superpower card as a resource or discard it from your hand without being
- *      played, return it to your hand": no trigger hears another card spent from hand, and the hand-size discard is
- *      not a `cardDiscardedFromHand` (game #1176).
- *   2. H.E.R.B.I.E. (03), second Action, "draw X cards, then discard X cards from your hand": X has no printed bound,
- *      an open question for the author (README, "Abilities waiting for the engine").
+ * Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR quincarter/marvel-champions-digital-game#1204) for
+ * Flexibility's triggers (`on.cardSpentFromHand`, `on.cardDiscardedFromHand` with `how: "handSize"`, game #1176).
+ * H.E.R.B.I.E.'s second Action caps X at the cards left in your deck: Quin's custom ruling (README), not rules as
+ * written.
  */
 import {
   action,
@@ -47,6 +45,7 @@ import {
   draw,
   each,
   eachPlayer,
+  eventTarget,
   exhaust,
   exhaustThis,
   exists,
@@ -67,6 +66,7 @@ import {
   modifyStat,
   moveCards,
   on,
+  oncePerPhase,
   oncePerRound,
   option,
   payingFor,
@@ -109,6 +109,7 @@ import {
 type Trait = NonNullable<NonNullable<Parameters<typeof query>[1]>["trait"]>;
 const trait = (name: string): Trait => name.toUpperCase() as Trait;
 const TECH = trait("Tech");
+const SUPERPOWER = trait("Superpower");
 
 /** "A Mister Fantastic card": a card of your identity's set (Visit Valhalla 25009, Serval Industries 14007). */
 const MISTER_FANTASTIC_CARD = { identitySetOf: you };
@@ -121,16 +122,36 @@ export default definePackAbilities({
   // 01a Mister Fantastic / 01b Reed Richards
   // =========================================================================
 
-  // 01a Flexibility: unscripted, waits for a trigger on cards spent or discarded from hand (#1176).
+  // Flexibility: "Response: After you spend a Superpower card as a resource or discard it from your hand without being
+  // played, return it to your hand. (Limit once per phase.)" The game's own engine-only example for #1176
+  // (`engine-only.card-spent-from-hand`, packages/cards/src/dsl/engine-only-features.ts, PR #1204): a card you spend
+  // from hand to pay (`cardSpentFromHand`), or one discarded from your hand by an effect, a cost or the end-of-phase
+  // discard down to hand size (`cardDiscardedFromHand` how effect/cost/handSize; any card's effect, the encounter
+  // deck's included: "discard it from your hand"). `yours`: your own hand only. The limit as Super Speed (14001a).
+  // "It" is the event's card, back from the discard pile (`moveCards(cards(eventTarget), "hand")`).
+  "x.mister-fantastic-dh.01a.flexibility": response(
+    on.either(
+      on.cardSpentFromHand({ card: query([], { trait: SUPERPOWER }), yours: true }),
+      on.cardDiscardedFromHand({
+        card: query([], { trait: SUPERPOWER }),
+        yours: true,
+        how: ["effect", "cost", "handSize"],
+      }),
+    ),
+    { limit: oncePerPhase },
+    moveCards(cards(eventTarget), "hand"),
+  ),
 
   // Great Minds: "Resource: Exhaust Reed Richards → generate a [mental] resource ([mental] [mental] resources instead if
   // Sue Storm is in play). If you paid for a Tech card using resources from this ability, ready Reed Richards. (Limit
   // once per round.)" Modeled on Pietro Maximoff's Superpowered Siblings (14001b) for "instead if [character] is in
   // play"; Alien Physiology (56036) for the amount and `payingFor`; Scientist (01001b) for the limit. M1: Sue Storm is
   // the Invisible Woman ally (subtitle Sue Storm) or the Invisible Woman identity in alter-ego form, so `titled`, which
-  // reads an ally's title or subtitle and an identity's faceup side only (RRG 1.8 "Identity", "Team-Up").
+  // reads an ally's title or subtitle and an identity's faceup side only (RRG 1.8 "Identity", "Team-Up"). The engine
+  // matches a title exactly, and this pack's ally prints its subtitle in capitals ("SUE STORM", card 02), so both
+  // spellings are named (abilityTest "01b Great Minds: 2 resources with Sue Storm ...").
   "x.mister-fantastic-dh.01b.great-minds": resource(
-    generatesAmount("mental", ifElse(exists(titled("Sue Storm")), 2, 1)),
+    generatesAmount("mental", ifElse(exists(titled("Sue Storm", "SUE STORM")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },
     ifThen(payingFor(query([], { trait: TECH })), ready(yourIdentity)),
   ),
@@ -159,7 +180,8 @@ export default definePackAbilities({
   ),
 
   // "Action: Exhaust then discard H.E.R.B.I.E. → draw X cards, then discard X cards from your hand." The card prints no
-  // bound for X; it is at most the cards left in your deck (Quin, 2026-12-04), so the draw never runs the deck out.
+  // bound for X; it is at most the cards left in your deck when the ability is initiated: Quin's custom ruling
+  // (2026-12-04, README), not rules as written, so the draw never runs the deck out.
   // Modeled on Beat Cop (10029) for "exhaust and discard [this] →" and Break a Leg (39009) for the chosen number.
   // "Then": the discard needs the draw to have resolved (`andThen`).
   "x.mister-fantastic-dh.03.h-e-r-b-i-e-action-2": action(
@@ -337,7 +359,8 @@ export default definePackAbilities({
   // discarded this way, shuffle Execution back into the encounter deck and this card gains surge." Modeled on Laser
   // Strike (23031) for the discard count and surge, Avalanche (14026) for each player's choice, All-Points Bulletin
   // (50003) for "for each", Shapeshifter Surprise (32083) for shuffling itself away as it resolves. The hand option is
-  // barred only with an empty hand (RRG 1.8, p. 12: an option is barred only if a needed target is missing).
+  // barred only with an empty hand (RRG 1.8, p. 12: an encounter card's option is barred only if a needed target is
+  // missing; v1.6's "most fully resolve" rule is gone), so 1 card in hand may be discarded (abilityTest "16 Execution").
   "x.mister-fantastic-dh.16.when-revealed": whenRevealed(
     moveCards(cards(each(query("attachment", { name: "Projection" }))), "discard", "projections"),
     repeatTimes(
