@@ -332,7 +332,9 @@ export default definePackAbilities({
   // this obligation. If fewer than 3 counters were removed this way, this card gains surge." (I17) Modeled on Home by
   // Dawn (05025) via the shared obligation shape (`packObligation`, which adds "Discard this obligation"), and Boom
   // Boom (32090) `removeEachCounterFrom(..., { bind })` for "remove all counters ... removed this way", every type
-  // (`"any"`). With 0 counters on the chosen upgrade, none were removed: fewer than 3, so surge.
+  // (`"any"`). With 0 counters on the chosen upgrade, none were removed: fewer than 3, so surge. Custom erratum (Quin,
+  // 2026-12-04, as Captain Marvel's Energy Channel): the cost arrow is read as an effect, so the option can always be
+  // chosen, with no Tech upgrade too (README).
   "x.infamous-iron-man-aqt.18b.obligation": packObligation("Victor von Doom", {
     label: "Remove all counters from a Tech upgrade you control",
     effects: [

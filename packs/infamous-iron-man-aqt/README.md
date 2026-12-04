@@ -25,6 +25,13 @@ ability commented with the base card it copies.
   answer to I16).
 - **The Devil's Machinations** stays in the player's area with its abilities (I1, like Press Conference). Its one
   converter ability id was split into one per printed ability.
+- **Road to Redemption (custom erratum).** The second option prints a cost arrow ("Remove all counters from a Tech
+  upgrade you control → discard this obligation"). A cost must be paid in full, so with no Tech upgrade the option
+  could not be chosen, and with Victor already exhausted the obligation could have no legal option. We drop the arrow
+  and play it as an effect (Quin, 2026-12-04; Captain Marvel's Energy Channel is the official precedent): "Remove all
+  counters from a Tech upgrade you control. Discard this obligation. If fewer than 3 counters were removed this way,
+  this card gains surge." With no Tech upgrade, or one without counters, none are removed, so it surges and is
+  discarded.
 - **Deck** `decks/infamous-iron-man-aqt-aggression.json`: the author's Aggression starter deck. It has no card from
   another custom pack, so nothing was replaced. It keeps Arrogance: each aspect Tech card (Hand Cannon, Air Cover)
   is a single copy.
