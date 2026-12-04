@@ -62,7 +62,7 @@ function registryPreflight(entryPath) {
       env,
     });
     const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
-    const errors = [...out.matchAll(/::error file=[^:]*::(.*)$/gm)].map((m) => m[1].trim());
+    const errors = [...out.matchAll(/::error file=.*?::(.*)$/gm)].map((m) => m[1].trim());
     if (r.status === 0 && /preflight ok/.test(out)) return { ok: true, errors: [] };
     if (errors.length > 0) return { ok: false, errors };
     return {

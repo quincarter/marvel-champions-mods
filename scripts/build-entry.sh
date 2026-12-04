@@ -46,6 +46,9 @@ field '.permission.date' > /dev/null
 [[ "$id" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error file=$entry_file::id must be lowercase letters, digits and single dashes"; exit 1; }
 
 path=$(jq -r '.path // empty' "$work/entry.json")
+# PREFLIGHT_ONLY (below) is for packs kept here: it checks the local folder, so a repo entry is refused for it.
+[[ -z "${PREFLIGHT_ONLY:-}" || "$path" == "packs/$id" ]] \
+  || { echo "::error file=$entry_file::the preflight only checks a pack kept here: the entry must be path: packs/$id"; exit 1; }
 # `adopt: game` takes an id over from the game repo's own publish (README, "Packs kept in this repo"). Only a `path`
 # entry may adopt, and the gate keeps those to the maintainer, so a submission can never take over another's id.
 adopt=$(jq -r '.adopt // empty' "$work/entry.json")

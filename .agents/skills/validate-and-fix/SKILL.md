@@ -21,7 +21,8 @@ node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # 
 Without `--publish` a pass is a local authoring pass only. `--publish` first runs the registry's own preflight as a
 `registry` step: the script the check and publish workflows run, `scripts/build-entry.sh`, stopped before any pack
 code (`PREFLIGHT_ONLY=1`). It reads `packs/<id>.yaml` with yq and jq exactly as the registry does, and refuses what the
-registry refuses: a malformed entry or missing field, a wrong path or id, a `DRAFT` file (which
+registry refuses: a malformed entry or missing field, an entry that is not `path: packs/<id>` (only a pack kept
+here is checked, from its folder), a wrong path or id, a `DRAFT` file (which
 `mc-pack validate --publish` alone would pass), `requires.packs`. It needs bash, yq v4 and jq (on Windows, Git Bash or
 WSL; `MC_BASH` names the bash); where they cannot run, the step fails. The folder must be `packs/<id>/` for
 pack.json's id. With no entry yet the step is skipped, nothing is run and the result is Partial (the describe-pack

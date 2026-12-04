@@ -135,8 +135,15 @@ test("--publish refuses, without running it, every pack the registry's preflight
     ["zz-check-draft", (e) => e, /DRAFT file/, draft],
     ["zz-check-requires", (e) => e, /requires other packs \(other\)/, requires],
     ["zz-check-entryid", (e) => e.replace(/^id: .*$/m, "id: some-other-pack"), /file name must be <id>\.yaml/],
-    ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path must be packs\/zz-check-entrypath/],
+    ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path: packs\/zz-check-entrypath|path must be packs\/zz-check-entrypath/],
     ["zz-check-entryrepo", (e) => `${e}repo: https://github.com/someone/pack\ntag: v1.0.0\n`, /either path or repo\/tag\/commit/],
+    [
+      "zz-check-entryremote",
+      (e) =>
+        e.replace(/^path: .*\n/m, "").replace(/^adopt: .*\n/m, "") +
+        "repo: https://github.com/someone/pack\ntag: v1.0.0\ncommit: 0123456789012345678901234567890123456789\n",
+      /entry must be path: packs\/zz-check-entryremote/,
+    ],
     ["zz-check-entrynull", (e) => e.replace(/^creator: .*$/m, "creator: null"), /\.creator is missing/],
     ["zz-check-entrytilde", (e) => e.replace(/^ {2}by: .*$/m, "  by: ~"), /\.permission\.by is missing/],
     ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
