@@ -252,6 +252,86 @@ test("03 Surfboard interrupt: the cost cannot be paid in alter-ego form (Silver 
   assert.equal(handSize(t), 2, "only Silver Up's own 2 cards");
 });
 
+/**
+ * Reveals encounter card `code` in the villain phase (villain stunned) with the Surfboard the only upgrade or support in
+ * play, the first option of each choice taken except an "upgrade" one where offered. Returns the Surfboard, whether
+ * its interrupt was offered, and the hand size just before it was taken (`take`) or declined.
+ */
+function surfboardDiscardedByEncounter(code, { take = true } = {}) {
+  const t = setup();
+  const board = t.inPlay(WILD);
+  t.encounterTop(code);
+  t.setStatus(t.villain, "stunned", 1);
+  t.endTurn();
+  let offered = false;
+  let before = null;
+  for (let guard = 0; t.prompt && guard < 30; guard++) {
+    if (offers(t, "03.the-silver-surfboard-interrupt")) {
+      offered = true;
+      before = handSize(t);
+      if (take) respond(t, "03.the-silver-surfboard-interrupt");
+      else t.decline();
+    } else if (t.prompt.prompt.kind === "chooseTriggers") t.decline();
+    else if (t.options().some((l) => /discard an upgrade/i.test(l))) t.answer(/discard an upgrade/i);
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  return { t, board, offered, before };
+}
+
+test("03 Surfboard interrupt: an encounter card that has you discard an upgrade you control (Caught Off Guard) is you discarding it", () => {
+  const { t, board, offered, before } = surfboardDiscardedByEncounter("01188");
+  assert.equal(offered, true);
+  assert.equal(t.zoneKind(board), "discard");
+  assert.equal(t.damage(t.identity), 1);
+  assert.equal(handSize(t), before + 1);
+});
+
+test("03 Surfboard interrupt: Electric Whip Attack's \"choose and discard an upgrade you control\" is heard too", () => {
+  const { t, board, offered, before } = surfboardDiscardedByEncounter("01173");
+  assert.equal(offered, true);
+  assert.equal(t.zoneKind(board), "discard");
+  assert.equal(t.damage(t.identity), 1);
+  assert.equal(handSize(t), before + 1);
+});
+
+// RRG 1.8 "You, Your" (p. 49): an encounter card that has "you" discard a card "you control" is you discarding it,
+// whatever way it picks the card (the engine's own reading, game PR #1204 `resolve/you-perform.ts`). The engine hears
+// it only when the card picks with `chooseTarget` over a `controller: "you"` query (Caught Off Guard, Electric Whip
+// Attack above), not with `chooseCards` (Laser Strike) or `bindTargets` + `superlative` ("I'll Take That", Jester's
+// Yo-Yo), so these three discard the Surfboard with no interrupt offered.
+for (const [code, name] of [
+  ["23031", "Laser Strike: \"Discard an upgrade you control\""],
+  ["40158", "\"I'll Take That\": \"Discard the upgrade you control with the lowest cost\""],
+  ["57030", "Jester's Yo-Yo: \"Discard the highest-cost card you control\""],
+]) {
+  test(
+    `03 Surfboard interrupt: ${name} is you discarding it`,
+    { todo: "SDK: discardedBy not set when an encounter card picks the card you control with chooseCards / bindTargets" },
+    () => {
+      const { t, board, offered, before } = surfboardDiscardedByEncounter(code);
+      assert.equal(t.zoneKind(board), "discard");
+      assert.equal(offered, true, "the Surfboard interrupt is offered");
+      assert.equal(t.damage(t.identity), 1);
+      assert.equal(handSize(t), before + 1);
+    },
+  );
+}
+
+test("03 Surfboard interrupt: not offered for an encounter card's discard in alter-ego form (the cost names Silver Surfer)", () => {
+  const t = setup({ form: "alterEgo" });
+  const board = t.inPlay(WILD);
+  t.encounterTop("01188");
+  t.setStatus(t.villain, "confused", 1); // no scheme, so no boost card is dealt from the encounter deck
+  t.endTurn();
+  for (let guard = 0; t.prompt && guard < 30; guard++) {
+    assert.equal(offers(t, "03.the-silver-surfboard-interrupt"), false);
+    if (t.prompt.prompt.kind === "chooseTriggers") t.decline();
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  assert.equal(t.zoneKind(board), "discard");
+  assert.equal(t.damage(t.identity), 0);
+});
+
 // -- 04 Energy Manipulation -------------------------------------------------------------------------------------------
 
 test("04 Energy Manipulation: spend X [energy] -> X energy counters", () => {
@@ -484,6 +564,59 @@ test("08 Cosmic Energy: no [energy] paid (X = 0) removes no threat and deals no 
   assert.equal(t.threat(side), 3);
   assert.equal(t.threat(t.mainScheme), 5);
   assert.equal(t.damage(t.villain), 0);
+});
+
+// The threat division is part of the "(attack)" ability (RRG 1.8 "Labeled Ability", p. 26: the identity attacks from
+// the moment the labeled ability begins), so a stunned Silver Surfer's whole ability is replaced by discarding the
+// stunned card ("Stun, Stunned", p. 41): no threat is removed and no damage is dealt; the cost stays paid.
+test("08 Cosmic Energy: stunned, the stun is discarded instead and no threat is removed (X = 2 and X = 0)", () => {
+  for (const [codes, x] of [[[ENERGY, ENERGY_2], 2], [[PHYSICAL], 1]]) {
+    const t = setup();
+    t.setThreat(t.mainScheme, 5);
+    const side = t.encounterInPlay("13", 3);
+    t.setStatus(t.identity, "stunned", 1);
+    const ce = t.hand("08");
+    const pay = codes.map((c) => t.hand(c));
+    t.do({ ...t.playCommand(ce, { pay }), x });
+    assert.notEqual(t.prompt?.prompt.kind, "divide", "no threat division is offered");
+    settle(t);
+    assert.equal(t.statuses(t.identity).stunned, 0, "the stunned card is discarded");
+    assert.equal(t.threat(t.mainScheme), 5);
+    assert.equal(t.threat(side), 3);
+    assert.equal(t.damage(t.villain), 0);
+    assert.equal(t.zoneKind(ce), "discard");
+    for (const p of pay) assert.equal(t.zoneKind(p), "discard", "the cost stays paid");
+  }
+});
+
+test("08 Cosmic Energy: with a Guard minion engaged, only the minion can be attacked; the threat is still removed", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 5);
+  const side = t.encounterInPlay("13", 3);
+  const guard = t.encounterInPlay(HYDRA_MERCENARY); // Guard, 3 HP
+  engage(t, guard);
+  playPaying(t, t.hand("08"), [ENERGY, ENERGY_2], { x: 2 });
+  t.answer(`${t.mainScheme}#1`, `${side}#1`);
+  assert.equal(t.prompt.prompt.kind, "chooseTarget");
+  assert.deepEqual(optionIds(t), [String(guard)], "the villain is not a legal target");
+  pick(t, guard);
+  settle(t);
+  assert.equal(t.threat(t.mainScheme), 4);
+  assert.equal(t.threat(side), 2);
+  assert.equal(t.damage(guard), 2);
+  assert.equal(t.damage(t.villain), 0);
+});
+
+test("08 Cosmic Energy: the attack that defeats a villain stage advances it, after the threat was removed", () => {
+  const { t, side } = cosmicEnergy([ENERGY, ENERGY_2], 2);
+  t.setDamage(t.villain, 12); // Rhino I: 14 hit points
+  t.answer(`${t.mainScheme}#1`, `${side}#1`);
+  pick(t, t.villain);
+  settle(t);
+  assert.equal(t.eventsOf("villainStageAdvanced").length, 1);
+  assert.equal(t.damage(t.villain), 0, "the next stage enters with no damage");
+  assert.equal(t.threat(t.mainScheme), 4);
+  assert.equal(t.threat(side), 2);
 });
 
 // -- 09 Silver Up -----------------------------------------------------------------------------------------------------

@@ -154,10 +154,11 @@ export default definePackAbilities({
 
   // "Interrupt: When you discard The Silver Surfboard, deal 1 damage to Silver Surfer → draw a card." Precedent: the
   // engine-only example `engine-only.discarded-by-you` of game PR #1204 (#1176): `on.playerCardDiscardedFromPlay({ who:
-  // "self", by: "you" })` hears it discarded by you, as a cost you pay (Cosmic Speed, Cosmic Strength, Silver Up) or by
-  // a player card effect you resolve, never by an encounter card's effect; heard while the card is still in play. The
-  // cost is Energy Transfer's `dealDamageCost` (Dawn Greenwood above). "Silver Surfer" is the hero face (header), so the
-  // cost can be paid only in hero form (`while: isHero()`); see the README's open question on Silver Up.
+  // "self", by: "you" })` hears it discarded by you, as a cost you pay (Cosmic Speed, Cosmic Strength, Silver Up), by a
+  // player card effect you resolve, or by an encounter card's effect that has you discard an upgrade you control
+  // (Caught Off Guard; RRG 1.8 "You, Your", p. 49), never by another player's effect; heard while the card is still in
+  // play. The cost is Energy Transfer's `dealDamageCost` (Dawn Greenwood above). "Silver Surfer" is the hero face
+  // (header), so the cost can be paid only in hero form (`while: isHero()`); see the README's open question on Silver Up.
   "x.silver-surfer-dh.03.the-silver-surfboard-interrupt": interrupt(
     on.playerCardDiscardedFromPlay({ who: "self", by: "you" }),
     { cost: dealDamageCost(yourIdentity, 1), while: isHero() },

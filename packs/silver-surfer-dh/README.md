@@ -27,7 +27,8 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   custom pack, so nothing was replaced.
 
 - **The Silver Surfboard's interrupt** ("deal 1 damage to Silver Surfer → draw a card") hears a discard made by you,
-  as a cost (Cosmic Speed, Cosmic Strength, Silver Up) or by a player card effect, never by an encounter card. Its cost
+  as a cost (Cosmic Speed, Cosmic Strength, Silver Up), by a player card effect, or by an encounter card that has you
+  discard an upgrade you control (Caught Off Guard; RRG 1.8 "You, Your", p. 49), never by another player. Its cost
   names Silver Surfer, the hero face, so it can be paid only in hero form: when Silver Up discards the Surfboard while
   you are Norrin Radd, it does not draw. (Open question for the rules expert; see below.)
 - **Silver Up** resolves its choice only if the flip to Silver Surfer happened (RRG 1.8 "Then", p. 44).
@@ -40,6 +41,12 @@ Silver Surfboard's interrupt uses "discarded by you" (#1176), and Silver Up read
 ## Tests
 
 `tests/abilities.test.mjs` has a targeted `abilityTest` of every ability: `node --test "packs/silver-surfer-dh/tests/*.test.mjs"`.
+
+## Known engine gaps
+
+- The engine hears an encounter card's "discard an upgrade you control" as you discarding only when the card picks it
+  with a target choice (Caught Off Guard, Electric Whip Attack); Laser Strike, "I'll Take That" and Jester's Yo-Yo
+  discard the Surfboard without offering its interrupt. Reported to the SDK; the tests are marked `todo`.
 
 ## Open questions
 
