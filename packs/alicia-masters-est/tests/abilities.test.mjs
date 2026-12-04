@@ -459,6 +459,63 @@ test("09 Figurine: max 1 per player", () => {
   assert.equal(t.canPlay(second), false);
 });
 
+/** Three allies in play (the base limit), then the Figurine on an engaged Shocker; answers the limit prompt with `pick`. */
+function figurineOverLimit(t, pick) {
+  const allies = [t.inPlay(HELLCAT), t.inPlay(MARIA_HILL), t.inPlay("02")];
+  const shocker = engagedMinion(t, SHOCKER);
+  const pay = t.giveResources(2);
+  const figurine = t.hand("09");
+  t.play(figurine, { attachTo: shocker, pay });
+  const offered = [];
+  drive(t, (x) => {
+    if (promptKind(x) !== "discardOverAllyLimit") return undefined;
+    offered.push(x.prompt.options.map((o) => o.ref?.instanceId));
+    return x.prompt.options.find((o) => o.ref?.instanceId === pick({ allies, shocker })).optionId;
+  });
+  return { allies, shocker, figurine, offered };
+}
+
+test("09 Figurine (review 4806040422): ally limit full, the converted minion chosen: it goes to the encounter discard, the Figurine to Alicia's discard", () => {
+  const t = abilityTest(pack);
+  const { allies, shocker, figurine, offered } = figurineOverLimit(t, ({ shocker }) => shocker);
+  assert.equal(offered.length, 1, "asked once to discard down to the limit");
+  assert.deepEqual([...offered[0]].sort(), [...allies, shocker].sort(), "the converted minion counts and is offered");
+  assert.equal(t.zoneKind(shocker), "encounterDiscard", "the minion goes to its owner's (encounter) discard");
+  assert.equal(t.zoneKind(figurine), "discard");
+  assert.ok(t.hands.discard.includes(figurine), "the Figurine goes to Alicia's discard");
+  assert.equal(t.hostOf(figurine), null);
+  for (const ally of allies) assert.equal(t.zoneKind(ally), "playArea", "the three allies stay");
+});
+
+test("09 Figurine (review 4806040422): ally limit full, an existing ally chosen: it is discarded, the minion stays a controlled Clay ally", () => {
+  const t = abilityTest(pack);
+  const { allies, shocker, figurine } = figurineOverLimit(t, ({ allies }) => allies[0]);
+  assert.ok(t.hands.discard.includes(allies[0]), "the Hellcat goes to Alicia's discard");
+  assert.equal(t.zoneKind(allies[1]), "playArea");
+  assert.equal(t.zoneKind(allies[2]), "playArea");
+  assert.equal(t.zoneKind(shocker), "playArea");
+  assert.equal(t.instance(shocker).controllerId, t.player, "still yours");
+  assert.equal(t.instance(shocker).treatedAs?.kind, "ally");
+  assert.equal(t.hostOf(figurine), shocker);
+});
+
+test("09 Figurine (review 4806040422): the Figurine leaves play: it goes to Alicia's discard, the minion is a minion engaged with her again", () => {
+  const t = abilityTest(pack);
+  const shocker = engagedMinion(t, SHOCKER);
+  const pay = t.giveResources(2);
+  const figurine = t.hand("09");
+  t.play(figurine, { attachTo: shocker, pay });
+  drive(t);
+  assert.equal(t.instance(shocker).treatedAs?.kind, "ally");
+  t.do({ type: "adjust", playerId: t.player, adjustment: { kind: "discardFromPlay", instanceId: figurine } });
+  drive(t);
+  assert.ok(t.hands.discard.includes(figurine), "the Figurine goes to Alicia's discard");
+  assert.equal(t.instance(shocker).treatedAs ?? null, null, "no longer an ally");
+  assert.equal(t.instance(shocker).controllerId ?? null, null, "no longer controlled by Alicia");
+  assert.equal(t.instance(shocker).engagedWith, t.player, "engaged with Alicia again");
+  assert.equal(t.zoneKind(shocker), "playArea");
+});
+
 // ===========================================================================================================
 // Encounter cards: revealed in the villain phase. The villain's activation takes the top card as its boost card, so
 // a filler goes on top and the card under test is dealt and revealed after it.
