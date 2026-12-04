@@ -278,21 +278,17 @@ test("01a Arrogance (two seats): another player's support's Action on Namor is n
   assert.deepEqual(hand.map((id) => t.zoneKind(id)), ["hand", "hand"]);
 });
 
-// Game PR #1204's targeting contract (`resolve/targeted.ts`) counts a character named by a group ("each hero") as
-// targeted, but Lead from the Front's "each character that player controls" (`modifyStatOf` over a group) announces no
-// target, so Arrogance is not heard although the +1 THW reaches Namor.
-test(
-  "01a Arrogance (two seats): Lead from the Front choosing Namor's player names him in a group: one discard",
-  { todo: "SDK: modifyStatOf over a group raises no targetChosen (#1177 counts group refs as targets)" },
-  () => {
-    const t = abilityTest(pack, { players: [{}] });
-    const p2 = t.as(2);
-    const hand = [t.hand(MENTAL), t.hand(MENTAL)];
-    p2.play(p2.hand(LEAD_FROM_THE_FRONT), { pay: p2.giveResources(2) });
-    drive(t, pickNamor);
-    assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 1);
-  },
-);
+// Lead from the Front (01070) targets only the chosen player. Its +1 THW and +1 ATK is a lasting effect over "each
+// character that player controls", not something aimed at those characters (RRG 1.8 p. 26; FFG Jubilee ruling,
+// 2026-06-02; FFG ruling #26, 2023-06-15; confirmed by the game PR #1204 SDK thread), so Arrogance is not heard.
+test("01a Arrogance (two seats): Lead from the Front choosing Namor's player does not target Namor: no discard", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as(2);
+  const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+  p2.play(p2.hand(LEAD_FROM_THE_FRONT), { pay: p2.giveResources(2) });
+  drive(t, pickNamor);
+  assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 0);
+});
 
 // ===========================================================================================================
 // 01b Namor McKenzie: Deep +2 REC, Symbol of Royalty
