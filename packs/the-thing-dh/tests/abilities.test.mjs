@@ -22,6 +22,10 @@ const pack = assemblePack(await loadPackSource(fileURLToPath(packDir), { importM
 const PREFIX = "x.the-thing-dh.";
 const HYDRA_MERCENARY = "01101"; // Core minion, SCH 0, non-unique
 const HULK_ALLY = "01050"; // Core ally, ATK 3
+const SHOCKER = "01103"; // Core minion: ATK 2, SCH 1, 3 hit points
+const RADIOACTIVE_MAN = "01129"; // Core minion: ATK 1, 7 hit points
+const MODOK = "01184"; // Core minion: 8 hit points, retaliate 2
+const DOUBLE_LIFE = "27032"; // "Action: Change your form." (cost 1)
 
 // -- helpers ----------------------------------------------------------------------------------------------------------
 
@@ -179,6 +183,76 @@ test("01a Take That!: lasts until the end of the phase", () => {
   t.basicAttack(t.identity, t.villain);
   settle(t);
   assert.equal(t.damage(t.villain) - before, 2, "the next player phase's attack has no bonus");
+});
+
+test("01a Take That! (review 4801848440): Guardian printing; kept through a flip to Ben Grimm (Double Life) and back, gone at the phase's end", () => {
+  const t = setup({ identityPrinting: "01c" });
+  assert.equal(String(t.instance(t.identity).cardId), `${PREFIX}01a`);
+  giveEr(t);
+  // To Ben Grimm by a card effect (Double Life, max 1 per round), back by the player's own form change.
+  t.giveResources(1);
+  t.play(t.hand(DOUBLE_LIFE));
+  settle(t);
+  assert.equal(t.state.players[0].identity.form, "alterEgo");
+  t.changeForm();
+  settle(t);
+  assert.equal(t.state.players[0].identity.form, "hero");
+  t.basicAttack(t.identity, t.villain);
+  settle(t);
+  assert.equal(t.damage(t.villain), 3, "ATK 2 + 1 after the two form changes");
+  t.encounterTop("12");
+  villainPhase(t);
+  assert.equal(t.state.step.phase, "player");
+  t.setExhausted(t.identity, false);
+  const before = t.damage(t.villain);
+  t.basicAttack(t.identity, t.villain);
+  settle(t);
+  assert.equal(t.damage(t.villain) - before, 2, "no bonus in the next player phase");
+});
+
+test("01a Take That! (review 4801848440): an attack against a minion gets it too", () => {
+  const t = setup();
+  const man = t.encounterInPlay(RADIOACTIVE_MAN);
+  engage(t, man);
+  giveEr(t);
+  t.basicAttack(t.identity, man);
+  settle(t);
+  assert.equal(t.damage(man), 3);
+  assert.equal(t.damage(t.villain), 0);
+});
+
+/** It's Clobberin' Time! with Take That! up, the two attacks at `first` then `second`. */
+function clobberWithTakeThat(t, first, second) {
+  giveEr(t);
+  t.giveResources(3);
+  t.play(t.hand("10"));
+  pick(t, first);
+  pick(t, second);
+  return settle(t);
+}
+
+test("01a Take That! (review 4801848440): It's Clobberin' Time!, a retaliating minion then a tough villain: 1 more on each, no more", () => {
+  const t = setup();
+  const modok = t.encounterInPlay(MODOK);
+  engage(t, modok);
+  t.setStatus(t.villain, "tough", 1);
+  clobberWithTakeThat(t, modok, t.villain);
+  assert.equal(t.damage(modok), 5, "4 + 1, once");
+  assert.equal(t.damage(t.identity), 2, "M.O.D.O.K.'s retaliate 2");
+  assert.equal(t.statuses(t.villain).tough ?? 0, 0, "the tough card prevents the second attack");
+  assert.equal(t.damage(t.villain), 0);
+});
+
+test("01a Take That! (review 4801848440): It's Clobberin' Time!, a tough villain then a retaliating minion: the bonus is not lost", () => {
+  const t = setup();
+  const modok = t.encounterInPlay(MODOK);
+  engage(t, modok);
+  t.setStatus(t.villain, "tough", 1);
+  clobberWithTakeThat(t, t.villain, modok);
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(t.statuses(t.villain).tough ?? 0, 0);
+  assert.equal(t.damage(modok), 5, "4 + 1 after the prevented attack");
+  assert.equal(t.damage(t.identity), 2);
 });
 
 // -- 01b Ben Grimm: Ever-Lovin' Blue-Eyed Thing -----------------------------------------------------------------------
@@ -676,6 +750,100 @@ test("12 Pulling The Strings: a tie is asked of the first player", () => {
     seen.some((ids) => ids.includes(String(hulk)) && ids.includes(String(merc))),
     `a prompt offers both tied minions; prompts: ${JSON.stringify(seen)}`,
   );
+});
+
+/** `chooseRankedTie` prompts answered with `pick` (the first tied minion offered in `pick`); others by default. */
+function tiePicker(seen, pick) {
+  return (s) => {
+    const c = s.pendingChoice;
+    if (c.prompt?.kind === "chooseRankedTie") {
+      const ids = c.options.map((o) => o.optionId);
+      seen.push(ids);
+      return [pick.map(String).find((id) => ids.includes(id))];
+    }
+    return c.minSelections > 0 ? [c.options[0].optionId] : [];
+  };
+}
+/** Pulling The Strings in play, the villain stunned; the first command (Give 'Er) lets the tie be asked. */
+function strings(t, minions) {
+  const ids = minions.map((code) => {
+    const id = t.encounterInPlay(code);
+    engage(t, id);
+    return id;
+  });
+  t.encounterInPlay("12", 2);
+  return ids;
+}
+const attacksBy = (t, id, since) =>
+  t.events.slice(since).filter((e) => e.type === "damageDealt" && e.sourceInstanceId === id).reduce((n, e) => n + e.amount, 0);
+const schemesBy = (t, id, since) =>
+  t.events.slice(since).filter((e) => e.type === "threatPlaced" && e.sourceInstanceId === id).reduce((n, e) => n + e.amount, 0);
+
+test("12 Pulling The Strings (review 4801848429): the tied minion picked gets +1 ATK and +1 SCH, the other neither, asked once", () => {
+  for (const which of [0, 1]) {
+    const t = setup();
+    const mercs = strings(t, [HYDRA_MERCENARY, HYDRA_MERCENARY]); // ATK 1, SCH 0 each
+    const [picked, other] = which === 0 ? mercs : [mercs[1], mercs[0]];
+    const seen = [];
+    // Round 1, hero form: they attack.
+    t.setStatus(t.villain, "stunned", 1);
+    let since = t.events.length;
+    t.endTurn().answerAll(tiePicker(seen, [picked]));
+    assert.equal(t.state.step.phase, "player");
+    assert.equal(attacksBy(t, picked, since), 2, "ATK 1 + 1");
+    assert.equal(attacksBy(t, other, since), 1);
+    // Round 2, alter-ego form: they scheme. Unrelated commands in between ask nothing again.
+    t.changeForm("alterEgo");
+    settle(t);
+    t.setStatus(t.villain, "stunned", 1);
+    since = t.events.length;
+    t.endTurn().answerAll(tiePicker(seen, [other]));
+    assert.equal(schemesBy(t, picked, since), 1, "SCH 0 + 1: the same minion, not re-ranked by its own bonus");
+    assert.equal(schemesBy(t, other, since), 0);
+    assert.equal(seen.length, 1, `one tie prompt in two rounds; prompts: ${JSON.stringify(seen)}`);
+    assert.deepEqual([...seen[0]].sort(), mercs.map(String).sort());
+  }
+});
+
+test("12 Pulling The Strings (review 4801848429): the picked minion leaves play, and the tie left is asked again", () => {
+  const t = setup();
+  const [a, b, c] = strings(t, [HYDRA_MERCENARY, HYDRA_MERCENARY, HYDRA_MERCENARY]);
+  const seen = [];
+  t.setStatus(t.identity, "tough", 1);
+  t.useAbility(t.identity, "01a.give-er");
+  t.answerAll(tiePicker(seen, [a]));
+  assert.equal(seen.length, 1);
+  t.setDamage(a, 2);
+  t.basicAttack(t.identity, a);
+  t.answerAll(tiePicker(seen, [c]));
+  assert.notEqual(t.zoneKind(a), "playArea");
+  assert.equal(seen.length, 2, "asked again");
+  assert.deepEqual([...seen[1]].sort(), [String(b), String(c)].sort());
+  t.setStatus(t.villain, "stunned", 1);
+  const since = t.events.length;
+  t.endTurn().answerAll(tiePicker(seen, [b]));
+  assert.equal(attacksBy(t, c, since), 2);
+  assert.equal(attacksBy(t, b, since), 1);
+  assert.equal(seen.length, 2);
+});
+
+test("12 Pulling The Strings (review 4801848429): a minion strictly lower than the tied pick takes the bonus, unasked", () => {
+  const t = setup();
+  const [s1, s2] = strings(t, [SHOCKER, SHOCKER]); // ATK 2, SCH 1 each
+  const seen = [];
+  t.setStatus(t.identity, "tough", 1);
+  t.useAbility(t.identity, "01a.give-er");
+  t.answerAll(tiePicker(seen, [s1]));
+  assert.equal(seen.length, 1);
+  const merc = t.encounterInPlay(HYDRA_MERCENARY); // SCH 0
+  engage(t, merc);
+  t.setStatus(t.villain, "stunned", 1);
+  const since = t.events.length;
+  t.endTurn().answerAll(tiePicker(seen, [s2]));
+  assert.equal(seen.length, 1, "no tie to ask");
+  assert.equal(attacksBy(t, merc, since), 2, "ATK 1 + 1");
+  assert.equal(attacksBy(t, s1, since), 2, "Shocker ATK 2, no bonus");
+  assert.equal(attacksBy(t, s2, since), 2);
 });
 
 // -- 13 Hulk ----------------------------------------------------------------------------------------------------------
