@@ -85,6 +85,32 @@ test("a complete grant writes the entry and an affirmative statement", () => {
   }
 });
 
+test("a kept PERMISSION.md whose languages or scope differ from the grant writes no entry", () => {
+  const f = fixture("zz-describe-kept");
+  try {
+    const grant = [...GRANT, "--permission-status", "granted", "--permission-languages", "en,es"];
+    // Write the generated file, then narrow what it records: only English, and a different scope.
+    describe("zz-describe-kept", ...grant, "--write");
+    const path = join(f.pack, "PERMISSION.md");
+    const generated = readFileSync(path, "utf8");
+    rmSync(f.entry, { force: true });
+    writeFileSync(path, generated.replace(/^- Languages: .*$/m, "- Languages: en"));
+    const out = describe("zz-describe-kept", ...grant, "--write");
+    assert.equal(existsSync(f.entry), false);
+    assert.match(out.stderr, /Languages does not cover es/);
+
+    writeFileSync(path, generated.replace(/^- Scope: .*$/m, "- Scope: inclusion only in English"));
+    assert.match(describe("zz-describe-kept", ...grant, "--write").stderr, /Scope is inclusion only in English/);
+    assert.equal(existsSync(f.entry), false);
+
+    writeFileSync(path, generated);
+    assert.equal(describe("zz-describe-kept", ...grant, "--write").status, 0);
+    assert.equal(existsSync(f.entry), true);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test("a curated PERMISSION.md that mentions a sample pack is kept", () => {
   const f = fixture("zz-describe-curated");
   try {

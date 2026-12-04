@@ -289,11 +289,31 @@ const permissionLines = [
 ];
 const permission = permissionLines.join("\n");
 
-/** Whether a PERMISSION.md text records this grant: status granted, its grantor, date and evidence, and no TODO. */
-const permissionFileAgrees = (text) =>
-  !text.includes(TODO) &&
-  /^- Status: granted\s*$/m.test(text) &&
-  [permissionBy, permissionDate, permissionEvidence].every((v) => typeof v === "string" && text.includes(v));
+/**
+ * How a PERMISSION.md text disagrees with this grant: each field is read from its own line and compared whole (status
+ * granted, the grantor's sentence, scope, date, evidence, and languages that cover every language the pack ships).
+ * Empty when the file records exactly this grant.
+ */
+const permissionFileConflicts = (text) => {
+  const field = (label) => new RegExp(`^- ${label}:[ \\t]*(.*?)[ \\t]*$`, "m").exec(text)?.[1];
+  const norm = (v) => v?.replace(/\s+/g, " ").trim();
+  const conflicts = [];
+  if (text.includes(TODO)) conflicts.push("it still has TODOs");
+  if (field("Status") !== "granted") conflicts.push(`status is ${field("Status") ?? "missing"}, not granted`);
+  const grantor = /^(.+?) gives permission for /m.exec(text)?.[1];
+  if (norm(grantor) !== norm(permissionBy)) conflicts.push(`the grantor is ${grantor ?? "missing"}, not ${permissionBy}`);
+  for (const [label, want] of [
+    ["Scope", permissionScope],
+    ["Date", permissionDate],
+    ["Via", permissionEvidence],
+  ])
+    if (norm(field(label)) !== norm(want)) conflicts.push(`${label} is ${field(label) ?? "missing"}, not ${want}`);
+  const recorded = (field("Languages") ?? "").split(/[\s,]+/).filter(Boolean);
+  const notRecorded = shippedLanguages.filter((l) => !recorded.includes(l));
+  if (recorded.length === 0) conflicts.push("Languages is missing");
+  else if (notRecorded.length > 0) conflicts.push(`Languages does not cover ${notRecorded.join(", ")}, which the pack ships`);
+  return conflicts;
+};
 
 /** What the entry still lacks: it is written only for a recorded grant covering every language the pack ships. */
 const entryMissing = [
@@ -395,10 +415,10 @@ if (flags.get("write")) {
     );
     process.exitCode = 2;
   }
-  else if (!permissionFileAgrees(readFileSync("PERMISSION.md", "utf8"))) {
+  else if (permissionFileConflicts(readFileSync("PERMISSION.md", "utf8")).length > 0) {
     // The entry cites PERMISSION.md: write it only when the file on disk (new or kept) records the same grant.
     console.error(
-      `not writing packs/${id}.yaml: PERMISSION.md does not record status granted and the evidence given; update it (or pass --force) first`,
+      `not writing packs/${id}.yaml: PERMISSION.md does not record this grant (${permissionFileConflicts(readFileSync("PERMISSION.md", "utf8")).join("; ")}); update it (or pass --force) first`,
     );
     process.exitCode = 2;
   } else writeFileSync(entryPath, registry);
