@@ -42,12 +42,6 @@ Silver Surfboard's interrupt uses "discarded by you" (#1176), and Silver Up read
 
 `tests/abilities.test.mjs` has a targeted `abilityTest` of every ability: `node --test "packs/silver-surfer-dh/tests/*.test.mjs"`.
 
-## Known engine gaps
-
-- The engine hears an encounter card's "discard an upgrade you control" as you discarding only when the card picks it
-  with a target choice (Caught Off Guard, Electric Whip Attack); Laser Strike, "I'll Take That" and Jester's Yo-Yo
-  discard the Surfboard without offering its interrupt. Reported to the SDK; the tests are marked `todo`.
-
 ## Open questions
 
 - The Silver Surfboard's cost "deal 1 damage to Silver Surfer" in alter-ego form (Silver Up discards it before the

@@ -156,7 +156,8 @@ export default definePackAbilities({
   // engine-only example `engine-only.discarded-by-you` of game PR #1204 (#1176): `on.playerCardDiscardedFromPlay({ who:
   // "self", by: "you" })` hears it discarded by you, as a cost you pay (Cosmic Speed, Cosmic Strength, Silver Up), by a
   // player card effect you resolve, or by an encounter card's effect that has you discard an upgrade you control
-  // (Caught Off Guard; RRG 1.8 "You, Your", p. 49), never by another player's effect; heard while the card is still in
+  // (Caught Off Guard, Laser Strike, "I'll Take That", Jester's Yo-Yo: however it picks the card; RRG 1.8 "You, Your",
+  // p. 49; #1204 `resolve/you-perform.ts`), never by another player's effect; heard while the card is still in
   // play. The cost is Energy Transfer's `dealDamageCost` (Dawn Greenwood above). "Silver Surfer" is the hero face
   // (header), so the cost can be paid only in hero form (`while: isHero()`); see the README's open question on Silver Up.
   "x.silver-surfer-dh.03.the-silver-surfboard-interrupt": interrupt(

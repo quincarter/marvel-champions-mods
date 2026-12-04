@@ -295,10 +295,9 @@ test("03 Surfboard interrupt: Electric Whip Attack's \"choose and discard an upg
 });
 
 // RRG 1.8 "You, Your" (p. 49): an encounter card that has "you" discard a card "you control" is you discarding it,
-// whatever way it picks the card (the engine's own reading, game PR #1204 `resolve/you-perform.ts`). The engine hears
-// it only when the card picks with `chooseTarget` over a `controller: "you"` query (Caught Off Guard, Electric Whip
-// Attack above), not with `chooseCards` (Laser Strike) or `bindTargets` + `superlative` ("I'll Take That", Jester's
-// Yo-Yo), so these three discard the Surfboard with no interrupt offered.
+// whatever way it picks the card (the engine's own reading, game PR #1204 `resolve/you-perform.ts`): with
+// `chooseTarget` (Caught Off Guard, Electric Whip Attack above), `chooseCards` (Laser Strike) or `bindTargets` +
+// `superlative` ("I'll Take That", Jester's Yo-Yo). Heard since SDK 1.4.0-pr1204.6.
 for (const [code, name] of [
   ["23031", "Laser Strike: \"Discard an upgrade you control\""],
   ["40158", "\"I'll Take That\": \"Discard the upgrade you control with the lowest cost\""],
@@ -306,7 +305,6 @@ for (const [code, name] of [
 ]) {
   test(
     `03 Surfboard interrupt: ${name} is you discarding it`,
-    { todo: "SDK: discardedBy not set when an encounter card picks the card you control with chooseCards / bindTargets" },
     () => {
       const { t, board, offered, before } = surfboardDiscardedByEncounter(code);
       assert.equal(t.zoneKind(board), "discard");
