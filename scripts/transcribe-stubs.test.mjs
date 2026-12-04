@@ -94,3 +94,22 @@ test("a revised picture is reported and replaced only with --replace-pictures", 
     rmSync(f.root, { recursive: true, force: true });
   }
 });
+
+test("a back face is never taken as covered: the a draft says it has a back, and the b face is listed to check", () => {
+  const f = fixture(["05a-front.webp", "05b-back.webp"]);
+  try {
+    const out = run(f, "--write");
+    assert.equal(out.status, 0);
+    assert.match(out.stdout, /05b-back\.webp -> x\.my-hero\.05b "Back": CHECK: .*NEEDS its own record x\.my-hero\.05b, linked to x\.my-hero\.05a by otherFaceId/);
+    assert.match(out.stdout, /1 back face\(s\) to check against their pictures: x\.my-hero\.05b/);
+    const draft = JSON.parse(readFileSync(join(f.pack, ".drafts", "cards", "x.my-hero.05a.json"), "utf8"));
+    assert.match(draft._todo, /has a back \(x\.my-hero\.05b\).*also write x\.my-hero\.05b\.json and set otherFaceId on both/);
+
+    // Once the back has its own record, it is covered.
+    mkdirSync(join(f.pack, "cards"), { recursive: true });
+    writeFileSync(join(f.pack, "cards", "x.my-hero.05b.json"), "{}");
+    assert.match(run(f).stdout, /05b-back\.webp -> x\.my-hero\.05b "Back": has a card record/);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});

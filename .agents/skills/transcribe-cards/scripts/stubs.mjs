@@ -7,7 +7,10 @@
 // <images-dir> is resolved before the script moves into packs/<id>/.
 //
 // File names: `<number>[a|b]-<card name>.<ext>`, for example `02-rook.webp`, `01a-sample-sentinel.png`,
-// `01b-sam-pell.png` (a hero's two faces are one record, `01a`; the `b` picture is only copied). Every picture must carry
+// `01b-sam-pell.png`). A `b` picture is copied, and its face is never taken as covered silently: a hero identity's two
+// faces are one record (`01a`), but faces of different types are two records (`02a`, `02b`) linked by `otherFaceId`
+// (docs/card-json.md), and only the picture's reader can tell which. So the `a` draft says the card has a back, and a
+// `b` face with no record of its own is listed as one to check. Every picture must carry
 // its number: a name with no number, or two pictures for the same code, is reported and --write refuses, so running the
 // script again never gives the same picture a second code. Without --write nothing is changed. With --write, stubs go to
 // `.drafts/cards/<code>.json` (never to cards/, so `npm run pack:validate -- packs/<id>` is not broken by unfinished records) and
@@ -71,11 +74,22 @@ const changed = rows.filter((r) => {
 });
 
 console.log(`${images.length} picture(s) in ${dir}:`);
+const backs = new Set(rows.filter((r) => r.face === "b").map((r) => r.recordCode));
+const toCheck = [];
 for (const r of rows) {
-  const has = existing.has(r.recordCode) || (r.face === "b" && existing.has(`x.${packId}.${String(r.number).padStart(2, "0")}a`));
-  const status = has ? "has a card record" : drafts.has(r.recordCode) ? "has a draft" : "NEEDS a record";
+  let status;
+  if (existing.has(r.code)) status = "has a card record";
+  else if (drafts.has(r.code)) status = "has a draft";
+  else if (r.face !== "b") status = existing.has(r.recordCode) ? "has a card record" : drafts.has(r.recordCode) ? "has a draft" : "NEEDS a record";
+  else {
+    // The back of `a`: covered by its record only if both faces are one record (a hero identity, or one type).
+    status = `CHECK: part of ${r.recordCode}'s record only if both faces are one record (a hero identity, or faces of one type); otherwise it NEEDS its own record ${r.code}, linked to ${r.recordCode} by otherFaceId`;
+    toCheck.push(r);
+  }
   console.log(`- ${r.file} -> ${r.code} "${r.name}": ${status}`);
 }
+if (toCheck.length > 0)
+  console.log(`\n${toCheck.length} back face(s) to check against their pictures: ${toCheck.map((r) => r.code).join(", ")} (docs/card-json.md, "Double-sided cards").`);
 
 if (unnumbered.length > 0 || clashes.length > 0) {
   for (const f of unnumbered)
@@ -118,7 +132,11 @@ for (const r of rows) {
       traits: [],
       keywords: [],
       abilities: [],
-      _todo: `Fill every field from the picture ${r.file} (see docs/card-json.md for the fields of the card's type), delete this _todo and move the file to cards/.`,
+      _todo:
+        `Fill every field from the picture ${r.file} (see docs/card-json.md for the fields of the card's type), delete this _todo and move the file to cards/.` +
+        (backs.has(r.recordCode)
+          ? ` The card has a back (${r.recordCode.replace(/a$/, "b")}): a hero identity's two faces are this one record; faces of different types are two records, so also write ${r.recordCode.replace(/a$/, "b")}.json and set otherFaceId on both.`
+          : ""),
     };
     writeFileSync(draftPath, `${JSON.stringify(stub, null, 2)}\n`);
   }

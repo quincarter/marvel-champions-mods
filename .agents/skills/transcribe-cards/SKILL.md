@@ -24,6 +24,11 @@ With `--write` it creates `.drafts/cards/<code>.json` (never in `cards/`, so val
 number, set, `quantityInSet` and name filled and everything else marked `TODO`, and copies `.webp` pictures to
 `cards/<lang>/<code>.webp`. It lists pictures that need converting to WebP.
 
+A `b` picture is a card's back. The script never counts it as covered: it lists each back face with no record of its
+own as `CHECK`, and the `a` draft says the card has a back. Read both pictures: a hero identity's two faces are one
+record (`01a`); faces of different types are two records (`02a`, `02b`) linked by `otherFaceId` on both
+(docs/card-json.md, "Double-sided cards"), so write the `b` record too.
+
 A picture already in `cards/<lang>/` that differs from its source means the creator revised the card: the script
 reports it and `--write` refuses. Rerun with `--replace-pictures` to take the new pictures, then re-read each one and
 update its record (text, stats, traits), so the picture and the record never disagree.
