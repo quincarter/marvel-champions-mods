@@ -9,12 +9,11 @@
  * places only what fits and announces that capped number to "would be placed" interrupts, so Flame On! deals damage
  * only for counters actually placed (T5, the author: no damage past the cap).
  *
- * One ability waits for an engine primitive and is left unscripted (game repo issue, tracked on
- * quincarter/marvel-champions-mods#83):
- *   1. Radiate (09), its Action half, "Remove all flame counters from X enemies ->": a cost that picks X targets and
- *      removes every counter from each (#1172).
+ * Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Radiate's Action half uses its
+ * `chooseTargetCost` count and `removeAllCounters` over the chosen cards (#1172).
  */
 import {
+  action,
   addCounters,
   alterEgoAction,
   anAttackableEnemy,
@@ -49,6 +48,7 @@ import {
   forEachPlayer,
   gainTraitUntil,
   gets,
+  heal,
   heroAction,
   heroResource,
   heroResponse,
@@ -65,10 +65,12 @@ import {
   query,
   ready,
   refMatches,
+  removeAllCounters,
   removeCounter,
   removeEachCounterFrom,
   removeThreat,
   repeatTimes,
+  scaled,
   response,
   self,
   shuffleDeck,
@@ -243,7 +245,24 @@ export default definePackAbilities({
     chooseTarget("enemies", query("enemy"), { count: varOf("x") }),
     addCounters(FLAME, 2, chosen("enemies")),
   ),
-  // The Action half (`x.human-torch-dh.09.radiate-action-2`) waits for a multi-target cost (#1172).
+  // "Action: Remove all flame counters from X enemies -> change your form, then heal 1 damage for each flame counter
+  // removed this way (to a maximum of 5)." The engine-only example `engine-only.choose-targets-count-x` of PR #1204
+  // (#1172): X enemies with a flame counter picked as the cost (`chooseTargetCost` with `count: varOf("x")`, exactly X,
+  // `minX: 1` since X = 0 picks none), every flame counter taken off each (`removeAllCounters`, summed into
+  // `removed`). Not a Hero Action: either form. "Change your form" is a card effect (Spectral Shift's `bind`,
+  // `invisible-woman-dh`), and "then" heals only if the form changed (RRG 1.8 "Then", p. 44). The heal goes to your
+  // identity, capped with `scaled(..., { max: 5 })` (Band Together's "to a maximum of").
+  "x.human-torch-dh.09.radiate-action-2": action(
+    {
+      minX: 1,
+      cost: {
+        ...chooseTargetCost(query("enemy", { hasCounter: FLAME }), "radiated", { count: varOf("x") }),
+        ...removeAllCounters(FLAME, { from: chosen("radiated"), bind: "removed" }),
+      },
+    },
+    changeForm(you, undefined, { bind: "form" }),
+    ifThen(varAtLeast("form.changed"), heal(scaled(varOf("removed"), { max: 5 }), yourIdentity)),
+  ),
 
   // =========================================================================
   // 10 Nova Flame (event)
@@ -297,7 +316,13 @@ export default definePackAbilities({
         eachPlayer,
         chooseOneBy(
           thatPlayer,
-          option("Exhaust your identity", exhaust(identityOf(thatPlayer))),
+          // Only a ready identity: a player must choose an option they can fulfill (Sonic Boom 01123, Klaw, FFG
+          // ruling: "you must choose an option that you can fulfill").
+          option(
+            "Exhaust your identity",
+            { when: refMatches(identityOf(thatPlayer), query("identity", { exhausted: false })) },
+            exhaust(identityOf(thatPlayer)),
+          ),
           option("Take 3 indirect damage", dealIndirectDamage(thatPlayer, 3)),
         ),
       ),

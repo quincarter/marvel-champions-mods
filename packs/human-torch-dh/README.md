@@ -11,6 +11,8 @@ From batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-1
 `pack.json`, `CREDITS.md`, `PERMISSION.md` and `cover.webp` copied as given. Then by hand: `abilities/index.ts`, each
 ability commented with the base card it copies, and the deck below.
 
+- **Tidal Surge.** A player whose identity is already exhausted must take the 3 indirect damage: a player must
+  choose an option they can fulfill (FFG ruling on Sonic Boom, 01123).
 - **Flame counters.** The identity's "An enemy cannot have more than 3 flame counters on them" is its own ability
   (`01a.flame-limit`), so counters past the cap are never placed and Flame On! deals no damage for them.
 - **Deck** `decks/human-torch-dh-aggression.json`: the author's Aggression starter deck. Three of its cards are FF
@@ -18,12 +20,13 @@ ability commented with the base card it copies, and the deck below.
   cards of the same type and cost: Mister Fantastic (ally) by Spider-Girl (04040), Fiery Projections by Press the
   Advantage (04043), Light it Up by Chase Them Down (01052). Restore them once `requires.packs` is supported.
 
-## Abilities waiting for the engine
+## Engine version
 
-One ability is left unscripted until a game release adds what it needs:
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Radiate's Action half picks its X enemies
+as a cost (`chooseTargetCost` with `count: varOf("x")`) and removes every flame counter from them
+(`removeAllCounters`, game #1172).
 
-| Ability | Needs |
-| --- | --- |
-| Radiate (09), the Action half | a cost that removes every flame counter from X chosen enemies (game #1172) |
+## Tests
 
-Until then the pack does not pass `mc-pack validate --publish` and is not submitted.
+`tests/abilities.test.mjs` has a targeted `abilityTest` for every ability, run with
+`node --test "packs/human-torch-dh/tests/*.test.mjs"`.
