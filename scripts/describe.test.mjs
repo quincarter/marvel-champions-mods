@@ -294,3 +294,27 @@ test("an unchanged grant still checks PERMISSION.md and the entry", () => {
     f.cleanup();
   }
 });
+
+test("the card text's language counts as shipped: a text-only translation and a later text change", () => {
+  const f = fixture("zz-describe-textlang");
+  try {
+    // Spanish pictures only. With English card text, a Spanish-only grant does not cover the pack.
+    rmSync(join(f.pack, "cards", "en"), { recursive: true, force: true });
+    const grantEs = [...GRANT, "--permission-status", "granted", "--permission-languages", "es", "--base-language", "es"];
+    const english = describe("zz-describe-textlang", ...grantEs, "--text-language", "en", "--write");
+    assert.equal(english.status, 2);
+    assert.match(english.stderr, /lacks permission for en/);
+    assert.equal(existsSync(f.entry), false);
+
+    // Spanish text too: covered, the entry is written.
+    assert.equal(describe("zz-describe-textlang", ...grantEs, "--write").status, 0, "spanish only");
+    assert.equal(existsSync(f.entry), true);
+
+    // The text later changed to English, the same grant: a new shipped language, refused.
+    const later = describe("zz-describe-textlang", ...grantEs, "--text-language", "en", "--write");
+    assert.equal(later.status, 2);
+    assert.match(later.stderr, /lacks permission for en/);
+  } finally {
+    f.cleanup();
+  }
+});

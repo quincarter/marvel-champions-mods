@@ -200,9 +200,18 @@ if (!permissionStatus) todo("permission.status: --permission-status granted once
 else if (permissionStatus !== "granted" && permissionStatus !== "pending") todo(`permission.status is "${permissionStatus}": use --permission-status granted or --permission-status pending`);
 else if (permissionStatus === "pending") todo(`permission.status is pending: do not submit this pack until it is granted${permissionNote ? ` (${permissionNote})` : ""}`);
 if (!permissionScope) todo('permission.scope: how far the permission goes, for example "inclusion" or "inclusion and translation" (--permission-scope)');
-/** Every language the pack ships pictures in: card faces (cards/<lang>/) and alternate art (altArt.<lang>). */
+/**
+ * Every language the pack ships: card pictures (cards/<lang>/), alternate art (altArt.<lang>) and the card records' text
+ * (languages.text, else the base language). Spanish pictures with English card text ship English too.
+ */
 const languagesShipped = (langs, alt) =>
-  [...new Set([...(langs?.available ?? []), ...Object.keys(alt ?? {}).filter((l) => Object.keys(alt[l] ?? {}).length > 0)])].sort();
+  [
+    ...new Set([
+      ...(langs?.available ?? []),
+      ...[langs?.text ?? langs?.base].filter(Boolean),
+      ...Object.keys(alt ?? {}).filter((l) => Object.keys(alt[l] ?? {}).length > 0),
+    ]),
+  ].sort();
 const shippedLanguages = languagesShipped(languages, altArt);
 const uncoveredLanguages = permissionLanguages ? shippedLanguages.filter((l) => !permissionLanguages.includes(l)) : shippedLanguages;
 {
