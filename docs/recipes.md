@@ -173,11 +173,12 @@ after Captain America's Shield 03009.
 definePackAbilities({
   "x.my-hero.11.stance-constant": constant(
     gets("def", 1, YOUR_IDENTITY, { while: isHero() }),
-    gainsKeyword({ name: "retaliate", value: 1 }, YOUR_IDENTITY),
+    gainsKeyword({ name: "retaliate", value: 1 }, YOUR_IDENTITY, { while: isHero() }),
   ),
 });
 ```
 
+The card names the hero ("Night Thrasher"), so both parts hold only in hero form: give each one `{ while: isHero() }`.
 `constant(...)` takes every always-on part of the card. Stat bonuses to your attacks (`attacksGainKeywords`), rules
 (`rule({ kind: ... })`, `cannotMakeBasicAttacks`, `cannotFlip`) and traits (`gainsTrait`) are other parts.
 
