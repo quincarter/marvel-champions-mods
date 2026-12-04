@@ -10,7 +10,9 @@
   "aspect": "hero:x.alicia-masters-est.01a",
   "deckLimit": 3,
   "cost": 2,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "energy": 1
+  },
   "attachesTo": {
     "kind": "minion"
   },

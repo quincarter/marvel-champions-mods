@@ -10,7 +10,9 @@
   "aspect": "hero:x.alicia-masters-est.01a",
   "deckLimit": 2,
   "cost": 1,
-  "resourceIcons": {},
+  "resourceIcons": {
+    "mental": 1
+  },
   "traits": [
     "CLAY"
   ],
