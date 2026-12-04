@@ -185,6 +185,46 @@ test("01a Flexibility: a Superpower discarded from hand by an effect (H.E.R.B.I.
   assert.equal(t.zoneKind(big), "hand");
 });
 
+test("01a Flexibility + H.E.R.B.I.E.: 2 Superpowers discarded, 1 returned: X is the 2 discarded; offered once", () => {
+  const t = setup();
+  t.emptyHand();
+  const herbie = t.inPlay("03");
+  const slippery = t.hand("11"); // Superpower
+  const gymnastics = t.hand("12"); // Superpower
+  const kept = t.hand(FILLER_HAND);
+  const deckBefore = t.hands.deck.length;
+  t.useAbility(herbie, "03.h-e-r-b-i-e-action");
+  t.answer(String(slippery), String(gymnastics));
+  const flex = optionIds(t).filter((id) => id.includes(`${PREFIX}01a.flexibility`));
+  assert.equal(flex.length, 2, "each discarded Superpower triggers Flexibility in the one window");
+  t.answer(flex[0]); // the first discard: Slippery
+  assert.equal(settleDeclining(t, "01a.flexibility"), 0, "once per phase: the other discard is not answered");
+  assert.equal(t.zoneKind(slippery), "hand", "returned");
+  assert.equal(t.zoneKind(gymnastics), "discard", "stays in the discard pile");
+  assert.equal(t.hands.deck.length, deckBefore - 2, "drew X = 2, the cards the effect discarded (not 1)");
+  assert.equal(t.zoneKind(kept), "hand");
+  assert.equal(handSize(t), 4, "kept 1 + returned 1 + drawn 2");
+});
+
+test("01a Flexibility: once per phase across windows: after H.E.R.B.I.E.'s return, a Superpower spent later this phase stays spent", () => {
+  const t = setup();
+  t.emptyHand();
+  const herbie = t.inPlay("03");
+  const big = t.hand("10");
+  t.useAbility(herbie, "03.h-e-r-b-i-e-action");
+  t.answer(String(big));
+  respond(t, "01a.flexibility");
+  settle(t);
+  assert.equal(t.zoneKind(big), "hand");
+  t.emptyHand();
+  const uniform = t.hand("06"); // cost 2
+  const slippery = t.hand("11"); // Superpower
+  const extra = t.hand(FILLER_HAND);
+  t.do(payCommand(t, uniform, fromHand(slippery, extra)));
+  assert.equal(settleDeclining(t, "01a.flexibility"), 0);
+  assert.equal(t.zoneKind(slippery), "discard");
+});
+
 test("01a Flexibility: once per phase; not in alter-ego form (Reed Richards)", () => {
   const t = setup();
   const uniform = t.hand("06");
@@ -602,6 +642,72 @@ test("10 Big Reach: with an empty hand the second damage is 0", () => {
   assert.equal(t.damage(t.villain), 3);
   assert.equal(t.damage(wizard), 0);
 });
+
+const WHIPLASH = "01172"; // Core minion, HP 4, Retaliate 1
+
+/**
+ * Big Reach with `second` engaged, 2 cards kept in hand (X = 2), the second damage aimed at `second`. Per the #1204
+ * attack lifecycle (engine `resolve/attack-ability.ts`; RRG 1.8 "Attack (Player Ability Type)", p. 10; owner ruling
+ * Q47) the `dealDamage` after the `attack` is the same attack's damage, and the attack finishes after the ability.
+ */
+function bigReachOn(code, prepare = () => {}) {
+  const t = setup();
+  t.emptyHand();
+  const second = minion(t, code);
+  prepare(t, second);
+  const reach = t.hand("10");
+  const pay = [t.hand(ENERGY), t.hand(FILLER_HAND)];
+  t.hand(FILLER_HAND);
+  t.hand(FILLER_HAND);
+  t.do(payCommand(t, reach, fromHand(...pay)));
+  t.answerAll(preferring(second));
+  return { t, second };
+}
+const attackAfter = (t) =>
+  t.events.filter((e) => e.type === "triggerEvent" && e.event.kind === "attack" && e.phase === "resolved").at(-1);
+
+test("10 Big Reach: one attack on the villain and the second enemy; a retaliate enemy retaliates once, after both hits", () => {
+  const { t, second } = bigReachOn(WHIPLASH);
+  assert.equal(t.damage(t.villain), 3);
+  assert.equal(t.damage(second), 2);
+  assert.equal(t.damage(t.identity), 1, "Whiplash's retaliate 1");
+  const hits = t.events.filter((e) => e.type === "triggerEvent" && e.event.kind === "dealDamage" && e.phase === "initiated" && !e.event.retaliate);
+  assert.deepEqual(hits.map((e) => [e.event.targetInstanceId, e.event.fromAttack]), [[t.villain, true], [second, true]]);
+  const after = attackAfter(t);
+  assert.deepEqual(after.event.attacked, [t.villain, second], "the second enemy is attacked by the same attack");
+  assert.equal(after.event.results.damage, 5, "the attack's results read both instances");
+  const secondHit = t.events.findIndex((e) => e.type === "damageDealt" && e.targetInstanceId === second);
+  const retaliate = t.events.findIndex((e) => e.type === "damageDealt" && e.retaliate);
+  assert.ok(secondHit < retaliate, "retaliate (p. 10 step 7) after the second hit");
+  assert.ok(secondHit < t.events.indexOf(after), "the after-attack window after the second hit");
+});
+
+test("10 Big Reach: the first hit prevented (tough) still resolves the Then: the second enemy takes X and retaliates", () => {
+  const { t, second } = bigReachOn(WHIPLASH, (u) => u.setStatus(u.villain, "tough", 1));
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(t.statuses(t.villain).tough, 0);
+  // Damage dealt but not taken (prevented) still affects its target (RRG 1.8 "Target", p. 42): the text before
+  // "Then" resolved.
+  assert.equal(t.damage(second), 2);
+  assert.equal(t.damage(t.identity), 1);
+  assert.deepEqual(attackAfter(t).event.attacked, [t.villain, second]);
+});
+
+test("10 Big Reach: a guard minion engaged at initiation: the villain is not attacked and takes nothing", () => {
+  const { t } = bigReachOn(HYDRA_MERCENARY); // guard
+  assert.equal(t.damage(t.villain), 0);
+  assert.ok(!(attackAfter(t).event.attacked ?? []).includes(t.villain));
+});
+
+test(
+  "10 Big Reach: a guard minion engaged: the villain damage does not resolve, so the post-Then damage does not either",
+  { todo: "SDK: an attack target skipped by guard does not mark the pre-Then text unresolved (RRG 1.8 \"Then\", p. 44)" },
+  () => {
+    const { t, second } = bigReachOn(HYDRA_MERCENARY);
+    assert.equal(t.damage(t.villain), 0);
+    assert.equal(t.damage(second), 0, "RRG 1.8 'Then': the pre-Then text did not fully resolve");
+  },
+);
 
 // -- 11 Slippery --------------------------------------------------------------------------------------------------
 

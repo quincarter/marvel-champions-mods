@@ -298,7 +298,11 @@ export default definePackAbilities({
 
   // "Hero Action (attack): Deal 3 damage to the villain. Then, deal X damage to an enemy, where X is the number of
   // cards remaining in your hand." Modeled on Punch, Reverse Punch (64023): an attack with a second damage to a chosen
-  // enemy (`anAttackableEnemy` then `dealDamage`); the hand is counted as the second damage resolves.
+  // enemy (`anAttackableEnemy` then `dealDamage`); the hand is counted as the second damage resolves. The engine's
+  // "(attack)" lifecycle (#1204 `resolve/attack-ability.ts`; RRG 1.8 "Attack (Player Ability Type)", p. 10; owner
+  // ruling Q47) makes that `dealDamage` the same attack's damage (`fromAttack`), attacks the second enemy once, and
+  // finishes the attack (retaliate, "after you attack") after the ability: no grouped-attack primitive is needed. SDK
+  // gap (todo test): a villain skipped for guard does not stop the text after "Then" (RRG 1.8 "'Then'", p. 44).
   "x.mister-fantastic-dh.10.big-reach-action": heroAction(
     { label: "attack" },
     attack(3, theVillain),
