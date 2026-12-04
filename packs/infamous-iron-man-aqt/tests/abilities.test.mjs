@@ -35,7 +35,7 @@ const engaged = (t, code) => {
   t.update((s) => ({
     ...s,
     villainArea: s.villainArea.filter((x) => x !== id),
-    players: s.players.map((p) => (p.playerId === t.player ? { ...p, playArea: [...p.playArea, id] } : p)),
+    players: s.players.map((p) => (p.playerId === t.player ? { ...p, playArea: [...p.playArea.filter((x) => x !== id), id] } : p)),
     instances: { ...s.instances, [id]: { ...s.instances[id], engagedWith: t.player } },
   }));
   return id;
