@@ -35,7 +35,11 @@ For each ability, one at a time:
    "would", "Then", "if you do". Map each to its builder; do not approximate.
 5. If the text reads two ways, ask the author (or the rules-reader agent) with both readings and a recommendation.
    If no builder can express it, leave the ability unscripted and report a DSL gap. Never guess.
-6. After a batch, run the validate-and-fix skill. Re-run this script: the list should shrink.
+6. Verify each new script against its precedent's engine test: trigger, cost, target, amount, and the negative
+   cases (declined, not offered when its condition fails, a limit). The ability-scripter agent's step 5 has the
+   checklist. The pinned SDK has no targeted ability test yet (game issue 1185), so this comparison is the check.
+7. After a batch, run the validate-and-fix skill with its games. Re-run this script: the list should shrink. Report
+   every `[untested]` card as unverified, never as passing.
 
 Keywords (Retaliate, Guard, Surge, Toughness, Uses ...) are card data, not scripts: if the unscripted list names an
 ability that is only a keyword, remove it from the card's `abilities` instead.

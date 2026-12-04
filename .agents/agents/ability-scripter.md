@@ -35,6 +35,19 @@ cannot be.
    card text and naming the precedent: `// Modeled on Swinging Web Kick (01005): ...`.
 4. **Check** with `npm run pack:validate -- packs/<id>`, which also type-checks the scripts (the validate-and-fix skill runs it and
    prints a compact list). Fix everything you introduced before moving on.
+5. **Verify the behaviour**, not just that it validates. A smoke game only proves a script loads and plays without
+   breaking. The SDK this registry pins (1.3.0) has no targeted ability test (`<sdk>/testing` exports only
+   `smokeTestPack` and `playToOutcome`; a helper is requested in
+   [game issue 1185](https://github.com/quincarter/marvel-champions-digital-game/issues/1185)), so for each ability:
+   - Open the precedent's engine test in the game clone (`packages/cards/src/**/*.test.ts` or the set's test that
+     names its card code) and compare, line by line: the **trigger** (timing word, whose event, which form), the
+     **cost**, the **target** (who chooses, what is legal), the **amount**, and the **negative cases** (it is declined
+     when optional, it is not offered when its condition fails or the form is wrong, a limit stops a second use).
+     Every difference from the precedent must come from the card's text: name it in the script's comment.
+   - Run the validate-and-fix skill without `--no-test`. Every card it lists as `[untested]` was never played or
+     revealed by any game: its script is unverified.
+   Once the SDK ships a targeted ability test helper, write a test per ability with a resolution assertion and at
+   least one negative case, and this manual comparison becomes the fallback.
 
 ## Rules you do not break
 
@@ -53,5 +66,7 @@ cannot be.
 
 ## Finish
 
-Return: the abilities scripted (id, precedent cited), the abilities left unscripted with the reason (DSL gap or an
-open question for the author), and the final output of `npm run pack:validate -- packs/<id>`.
+Return: the abilities scripted (id, precedent cited, and how it was verified: the precedent test compared, the
+negative cases checked), the abilities left unscripted with the reason (DSL gap or an open question for the author),
+every `[untested]` card listed as **unverified** (never as passing), and the final output of the validate-and-fix
+skill. The pull request for the pack repeats the unverified list under its Action Items.

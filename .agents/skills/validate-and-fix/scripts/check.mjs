@@ -13,6 +13,10 @@
 // (scripts/build-entry.sh), which refuses a pack with a DRAFT file (mc-pack skips the permission check for one and
 // would pass) or with `requires.packs`, and reports it as the "registry" step. Without --publish the result is a local
 // authoring pass only, and the output says so.
+//
+// Coverage: the test step reads which of the pack's cards the games played or revealed (mc-pack test prints them) and
+// lists every scripted card they never reached as `[untested]`. A smoke game proves a script loads and plays without
+// breaking, not that it does what its card says: an untested card is reported as unverified, never as passing.
 import { abilityIndex, clip, parseValidate, readCards, readJson, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -77,9 +81,16 @@ else if (validated.status !== 0) step("test", "skipped", { reason: "validate fai
 else {
   const tested = run("mc-pack", ["test", ".", "--games", games]);
   const out = `${tested.stdout}\n${tested.stderr}`.split(/\r?\n/).filter(Boolean);
+  const played = new Set(
+    out.flatMap((l) => /pack cards played or revealed: (.+)$/.exec(l)?.[1].split(/,\s*/) ?? []).map((c) => c.trim()),
+  );
+  const scriptedCards = new Map();
+  for (const [id, info] of index) if (!unscriptedList.some((u) => u.id === id)) scriptedCards.set(info.card, info.name);
+  const untested = [...scriptedCards].filter(([card]) => !played.has(card)).map(([card, name]) => ({ card, name }));
   step("test", tested.status === 0 ? "ok" : "fail", {
     failures: out.filter((l) => /fail|error|stuck|illegal/i.test(l)).slice(0, 12).map((l) => clip(l, 300)),
     last: out.slice(-2),
+    untested,
   });
 }
 
@@ -92,6 +103,9 @@ if (json) {
     for (const p of s.problems ?? []) console.log(`  [problem] ${p.path}: ${p.message}\n      -> ${p.hint}`);
     for (const u of s.unscripted ?? []) console.log(`  [unscripted] ${u.id} (card ${u.card} "${u.name}"): ${u.text}`);
     for (const f of s.failures ?? []) console.log(`  [game] ${f}`);
+    for (const u of s.untested ?? []) console.log(`  [untested] ${u.card} "${u.name}": no game played or revealed it`);
+    if (s.untested?.length)
+      console.log("  The games never reached these cards: their scripts are unverified. Check each against its precedent and report it as untested.");
     if (s.raw) console.log(`  raw: ${s.raw}`);
   }
   const pass = publish

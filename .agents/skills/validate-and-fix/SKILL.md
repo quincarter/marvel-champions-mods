@@ -23,7 +23,7 @@ Without `--publish` a pass is a local authoring pass only. `--publish` adds the 
 `mc-pack validate --publish` alone passes a draft (it skips the permission check for one). Only a `--publish` pass
 means the pack is ready for its pull request.
 
-Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]` and `[game]`
+Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]`, `[game]` and `[untested]`
 lines. A broken pack is not played, so `test` is skipped when the others fail. Exit code 0 only when everything passes
 (unscripted abilities count as failing).
 
@@ -40,6 +40,9 @@ Handle the lines by kind, fixing, re-running, until clean:
 - `uses DSL feature ... which this game version lacks`: the pack needs a newer SDK than the root `package.json` pins.
   Never bump it in a pack change (only the game's `feature/mod-sdk-bump` pull request moves it); if the newest SDK
   lacks it too, it is a DSL gap: report it (AGENTS.md).
+- `[untested]`: a scripted card no game played or revealed. Its script loaded but never ran, so it is unverified:
+  check it against its precedent's engine test (the ability-scripter agent's step 5) and list it as unverified in the
+  pull request. A pass with `[untested]` lines is not proof the scripts work. More games (`--games 3`) may reach it.
 - `[game]`: a headless game failed. Find the card involved, re-read its text against its script and report; do not
   delete cards or weaken the deck to pass.
 
