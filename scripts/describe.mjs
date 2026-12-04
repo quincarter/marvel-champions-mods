@@ -150,9 +150,17 @@ if (pictureLangs.length > 0) {
 const pictures = existing.pictures ? structuredClone(existing.pictures) : {};
 if (identities[0]) {
   const art = files("art").find((f) => /^hero\./.test(f));
-  const ok = pictures.hero && Object.values(pictures.hero).every((p) => existsSync(p));
-  if (art && !ok) pictures.hero = { [identities[0].id]: `art/${art}` };
-  else if (!art && !ok) todo("pictures.hero: add art/hero.webp (the hero select picture) and map the identity code to it");
+  const mapped = Object.entries(pictures.hero ?? {});
+  if (mapped.length === 0) {
+    // No mapping yet: the one hero picture goes to the first identity.
+    if (art) pictures.hero = { [identities[0].id]: `art/${art}` };
+    else todo("pictures.hero: add art/hero.webp (the hero select picture) and map the identity code to it");
+  } else {
+    // An existing mapping is never replaced: a mapped file that is missing is reported for a fix by hand.
+    const missing = mapped.filter(([, p]) => !existsSync(p));
+    if (missing.length > 0)
+      todo(`pictures.hero: ${missing.map(([code, p]) => `${code} -> ${p}`).join(", ")} not found; add the file or fix the mapping`);
+  }
 }
 // Alternate art: the existing mapping wins; a file under alt-art/<lang>/ that no mapping names is added by its name.
 const altArt = existing.altArt ? structuredClone(existing.altArt) : {};
