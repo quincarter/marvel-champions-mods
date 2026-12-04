@@ -19,7 +19,7 @@ const pack = assemblePack(await loadPackSource(fileURLToPath(new URL("../", impo
 const abilities = (await importModule(fileURLToPath(new URL("../abilities/index.ts", import.meta.url)))).default;
 
 const PREFIX = "x.mister-fantastic-dh.";
-const HULK_ALLY = "01050"; // Core ally (cost 3, [physical] resource, not a Superpower)
+const HULK_ALLY = "01050"; // Core ally (cost 2, [energy] resource, not a Superpower)
 const ENERGY = "01088"; // Core basic resource cards: 2 resources each
 const GENIUS = "01089";
 const HYDRA_MERCENARY = "01101"; // Core minion, ATK 1, HP 3
@@ -288,6 +288,21 @@ test("01b Great Minds: 2 resources with Sue Storm (Invisible Woman ally) in play
   assert.ok(u.rejection(payCommand(u, u.hand("06"), [greatMinds(u)])), "1 resource does not pay a cost of 2");
 });
 
+test("01b Great Minds: Sue Storm under another player's control counts; another player's own identity does not", () => {
+  // "Sue Storm" is a title (`titled`, as Invisible Woman's reciprocal Great Minds reads "Reed Richards"): the Invisible
+  // Woman ally by its subtitle, whoever controls it. p2's Core identity is not Sue Storm.
+  const t = setup({ form: "alterEgo", players: [{ form: "alterEgo" }] });
+  const ally = t.as("p2").inPlay("02");
+  assert.deepEqual(t.zone(ally), { kind: "playArea", playerId: "p2" }, "the ally is p2's");
+  const uniform = t.hand("06"); // cost 2
+  t.do(payCommand(t, uniform, [greatMinds(t)]));
+  settle(t);
+  assert.equal(t.zoneKind(uniform), "attachment", "2 resources: p2's Invisible Woman (Sue Storm) is in play");
+
+  const u = setup({ form: "alterEgo", players: [{ form: "alterEgo" }] });
+  assert.ok(u.rejection(payCommand(u, u.hand("06"), [greatMinds(u)])), "1 resource: p2's identity is not Sue Storm");
+});
+
 // -- 02 Invisible Woman -------------------------------------------------------------------------------------------
 
 test("02 Invisible Woman: after she enters play, ready your identity", () => {
@@ -464,6 +479,84 @@ test("05 Fantasticar: an ally is not an event (no reduction)", () => {
   t.emptyHand();
   t.hand(FILLER_HAND); // 1 resource
   assert.equal(t.canPlay(t.hand(HULK_ALLY)), false, "Hulk still costs 2");
+});
+
+/** Two seats (p2: a Core hero): p1 uses Fantasticar and picks `target`; returns the test and p2's handle. */
+function fantasticarFor(target, p2Form = "hero") {
+  const t = setup({ players: [{ form: p2Form }] });
+  const p2 = t.as("p2");
+  const car = t.inPlay("05");
+  t.useAbility(car, "05.fantasticar-action");
+  if (t.prompt?.prompt.kind === "choosePlayer") t.answer(target);
+  assert.equal(t.prompt, null, "nothing left to answer");
+  assert.equal(t.exhausted(car), true);
+  t.setThreat(t.mainScheme, 9);
+  return { t, p2 };
+}
+
+test("05 Fantasticar (two seats): p2 chosen; p1's event and p2's ally pay in full, p2's next event costs 1 less", () => {
+  const { t, p2 } = fantasticarFor("p2");
+  // p1's event: Stretched Thin (cost 1) is not free for p1, and paying for it leaves p2's reduction unused.
+  t.emptyHand();
+  const mine = t.hand("09");
+  assert.equal(t.canPlay(mine), false, "p1 was not chosen: still costs 1");
+  t.giveResources(1);
+  t.play(mine);
+  settle(t);
+  assert.equal(t.zoneKind(mine), "discard");
+  assert.equal(t.threat(t.mainScheme), 6, "2, then 1 more: p1's hand is empty");
+
+  t.endTurn();
+  t.answerAll(); // p1's end of turn
+  assert.equal(t.activePlayer, "p2", "still the player phase, p2's turn");
+  // p2's ally: Hulk (cost 2) is not an event, so it is not reduced and does not use the reduction.
+  p2.emptyHand();
+  const hulk = p2.hand(HULK_ALLY);
+  p2.hand(FILLER_HAND); // 1 resource
+  assert.equal(p2.canPlay(hulk), false, "an ally is not reduced: 1 resource does not pay 2");
+  p2.hand(FILLER_HAND);
+  p2.play(hulk);
+  settle(t);
+  assert.deepEqual(t.zone(hulk), { kind: "playArea", playerId: "p2" });
+  // p2's next event: Stretched Thin is free; the one after it pays in full again.
+  assert.equal(p2.hands.hand.length, 0);
+  const theirs = p2.hand("09");
+  assert.equal(p2.canPlay(theirs), true, "p2's next event costs 1 less: free");
+  p2.play(theirs);
+  settle(t);
+  assert.equal(t.zoneKind(theirs), "discard");
+  assert.equal(t.threat(t.mainScheme), 3, "2, then 1 more: p2's hand is empty");
+  assert.equal(p2.canPlay(p2.hand("09")), false, "used up: the second event costs 1");
+});
+
+test("05 Fantasticar (two seats): an unused reduction ends with the player phase", () => {
+  const { t, p2 } = fantasticarFor("p2");
+  t.endTurn();
+  t.answerAll();
+  assert.equal(t.activePlayer, "p2");
+  p2.emptyHand();
+  assert.equal(p2.canPlay(p2.hand("09")), true, "still this phase: free");
+  p2.emptyHand();
+  p2.endTurn();
+  t.answerAll(); // the villain phase, to round 2 (p2 first)
+  assert.equal(t.state.step.phase, "player");
+  assert.equal(t.activePlayer, "p2", "round 2 starts with p2's turn");
+  p2.emptyHand();
+  assert.equal(p2.canPlay(p2.hand("09")), false, "a new phase: Stretched Thin costs 1 again");
+});
+
+test("05 Fantasticar (two seats): a player in alter-ego form cannot be chosen", () => {
+  const { t, p2 } = fantasticarFor("p2", "alterEgo");
+  // Only p1 is in hero form, so p1 is chosen without a prompt (fantasticarFor asserts none is left).
+  t.emptyHand();
+  assert.equal(t.canPlay(t.hand("09")), true, "p1 got the reduction");
+  t.emptyHand();
+  t.endTurn();
+  t.answerAll();
+  assert.equal(t.activePlayer, "p2");
+  p2.changeForm(); // to hero form, still this phase
+  p2.emptyHand();
+  assert.equal(p2.canPlay(p2.hand("09")), false, "p2 was not chosen: Stretched Thin costs 1");
 });
 
 // -- 06 Unstable Uniform ------------------------------------------------------------------------------------------

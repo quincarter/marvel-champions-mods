@@ -11,8 +11,10 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 (`cards/<lang>/`, 900 px WebP), `pack.json`, `CREDITS.md`, `PERMISSION.md` and `cover.webp` were copied as given. Then
 `abilities/index.ts` and the deck below were written by hand, with each ability commented with the base card it copies.
 
-- **Great Minds.** "If Sue Storm is in play" counts the Invisible Woman ally (subtitle Sue Storm) and the Invisible
-  Woman identity only while it is in alter-ego form (M1, as Pietro Maximoff and Scarlet Witch, 14001b/14002).
+- **Great Minds.** "If Sue Storm is in play" counts the Invisible Woman ally (subtitle Sue Storm) under any player's
+  control and the Invisible Woman identity only while it is in alter-ego form (M1; RRG 1.8 "Identity", p. 23). Invisible
+  Woman's pack reads her "Reed Richards" the same way. Tested here with the ally under p1 and p2; the identity case
+  needs the other pack at the table, which `abilityTest` can't seat yet.
 - **Neutralizer.** "Play under any player's control", Restricted and Uses (2 charge counters) are card data.
 - **Deck** `decks/mister-fantastic-dh-leadership.json`: the author's Leadership starter deck. Four of its cards are FF
   campaign basics (`ff-campaign-cards-dh`), and a pack can't require another pack yet. So each one is replaced by a

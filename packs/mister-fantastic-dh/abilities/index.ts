@@ -146,10 +146,11 @@ export default definePackAbilities({
   // Sue Storm is in play). If you paid for a Tech card using resources from this ability, ready Reed Richards. (Limit
   // once per round.)" Modeled on Pietro Maximoff's Superpowered Siblings (14001b) for "instead if [character] is in
   // play"; Alien Physiology (56036) for the amount and `payingFor`; Scientist (01001b) for the limit. M1: Sue Storm is
-  // the Invisible Woman ally (subtitle Sue Storm) or the Invisible Woman identity in alter-ego form, so `titled`, which
-  // reads an ally's title or subtitle and an identity's faceup side only (RRG 1.8 "Identity", "Team-Up"). The engine
-  // matches a title exactly, so card 02's subtitle is stored in title case ("Sue Storm"; the picture prints it in
-  // capitals) (abilityTest "01b Great Minds: 2 resources with Sue Storm ...").
+  // the Invisible Woman ally (subtitle Sue Storm), whoever controls it, or the Invisible Woman identity in alter-ego
+  // form, not in hero form, so `titled`, which reads an ally's title or subtitle and an identity's faceup side only
+  // (RRG 1.8 "Identity", p. 23; "Subtitle", p. 41). Invisible Woman's reciprocal Great Minds reads "Reed Richards" the
+  // same way (`x.invisible-woman-dh.01b`). The engine matches a title exactly, so card 02's subtitle is stored in title
+  // case ("Sue Storm"; the picture prints it in capitals) (abilityTest "01b Great Minds: ... Sue Storm ...").
   "x.mister-fantastic-dh.01b.great-minds": resource(
     generatesAmount("mental", ifElse(exists(titled("Sue Storm")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },
