@@ -18,6 +18,16 @@ test("--review lists a card's scripted abilities with their text", () => {
   assert.match(out.stdout, /Remove 2 threat from a scheme/);
 });
 
+test("--review --card with an alter-ego face code lists that face's abilities", () => {
+  const out = run("--review", "--card", "x.carnage-nep.01b");
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /x\.carnage-nep\.01b\.dark-urges/);
+  assert.doesNotMatch(out.stdout, /No scripted abilities/);
+  const unknown = run("--review", "--card", "x.carnage-nep.99");
+  assert.equal(unknown.status, 2);
+  assert.match(unknown.stderr, /not a card or card face in this pack/);
+});
+
 test("--review --ability names one ability", () => {
   const out = run("--review", "--ability", "x.carnage-nep.10.sinister-flight-action");
   assert.equal(out.status, 0, out.stderr);

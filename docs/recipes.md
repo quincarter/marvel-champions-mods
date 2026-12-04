@@ -263,8 +263,9 @@ place would run the second effect even after the first failed.
 // andThen: the draw happens only if the discard fully resolved (the engine logs `thenSkipped` when it did not).
 "x.my-hero.10.trade": heroAction(discardFromHand(1), andThen(draw(2))),
 
-// "Deal 2 damage to an enemy. If Rook is in play, draw 1 card." has no "then": the draw is a state test.
-"x.my-hero.11.strike": heroAction(attackAnEnemy(2), ifThen(inPlay("Rook"), draw(1))),
+// "Hero Action (attack): Deal 2 damage to an enemy. If Rook is in play, draw 1 card." has no "then": the draw is a
+// state test. (The printed "(attack)" makes it an attack; plain "Deal 2 damage" with no attack label is dealDamage.)
+"x.my-hero.11.strike": heroAction({ label: "attack" }, attackAnEnemy(2), ifThen(inPlay("Rook"), draw(1))),
 ```
 
 A "then" that also tests a state is both: `andThen(ifThen(predicate, effect))`, as The Clockmaker below does.

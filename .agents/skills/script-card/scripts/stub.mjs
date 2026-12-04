@@ -76,7 +76,13 @@ const { ids: done, exact } = scriptedIdsFromSdk(index);
 if (!exact)
   console.error("Note: validate did not finish, so scripts were found by reading abilities/index.ts; fix validate's errors for an exact list.");
 let todo = [...index.entries()].filter(([id]) => (review ? done.has(id) : !done.has(id)));
-if (only) todo = todo.filter(([, info]) => info.card === only);
+// --card names a record (`01a`) or one face of it (`01b`, an alter-ego): a face's abilities are keyed by its own code.
+const ofCard = (id, info) => info.card === only || id.startsWith(`${only}.`);
+if (only && ![...index].some(([id, info]) => ofCard(id, info))) {
+  console.error(`${only} is not a card or card face in this pack, or it lists no abilities.`);
+  process.exit(2);
+}
+if (only) todo = todo.filter(([id, info]) => ofCard(id, info));
 if (ability) todo = todo.filter(([id]) => id === ability);
 if (todo.length === 0) {
   const what = ability ?? only;
