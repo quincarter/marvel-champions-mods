@@ -1,0 +1,323 @@
+/**
+ * Human Torch (by DesignHacker; Hitch template): every ability of the pack, each modeled on the base-game card named in
+ * its comment. The pack's printed text is the authority, then the RRG (v1.8) and FFG rulings for what the text does not
+ * override. Our rules review is the handoff's `_handoff/RULINGS_REVIEW.md` (T1-T6, cited below).
+ *
+ * Ability ids are `<card code>.<slug>`.
+ *
+ * Flame counters: a counter type on enemies, at most 3 on each (the identity's own text, `counterLimit`). The engine
+ * places only what fits and announces that capped number to "would be placed" interrupts, so Flame On! deals damage
+ * only for counters actually placed (T5, the author: no damage past the cap).
+ *
+ * One ability waits for an engine primitive and is left unscripted (game repo issue, tracked on
+ * quincarter/marvel-champions-mods#83):
+ *   1. Radiate (09), its Action half, "Remove all flame counters from X enemies ->": a cost that picks X targets and
+ *      removes every counter from each (#1172).
+ */
+import {
+  addCounters,
+  alterEgoAction,
+  anAttackableEnemy,
+  aScheme,
+  attack,
+  boost,
+  cards,
+  changeForm,
+  chooseCards,
+  chooseOne,
+  chooseOneBy,
+  chooseTarget,
+  chooseTargetCost,
+  chosen,
+  constant,
+  counterLimit,
+  countersOn,
+  dealDamage,
+  dealIndirectDamage,
+  definePackAbilities,
+  discardThis,
+  draw,
+  each,
+  eachPlayer,
+  eventAmount,
+  eventSource,
+  eventTarget,
+  exhaust,
+  exhaustThis,
+  exhaustYourHero,
+  exists,
+  forEachPlayer,
+  gainTraitUntil,
+  gets,
+  heroAction,
+  heroResource,
+  heroResponse,
+  identityOf,
+  ifThen,
+  interrupt,
+  moveCards,
+  not,
+  on,
+  oncePerPhase,
+  oncePerRound,
+  option,
+  putIntoPlay,
+  query,
+  ready,
+  refMatches,
+  removeCounter,
+  removeEachCounterFrom,
+  removeThreat,
+  repeatTimes,
+  response,
+  self,
+  shuffleDeck,
+  stun,
+  thatPlayer,
+  thwart,
+  valueAtLeast,
+  varAtLeast,
+  varOf,
+  whenRevealed,
+  you,
+  YOUR_HERO,
+  YOUR_IDENTITY,
+  yourIdentity,
+  zone,
+  placeThreat,
+  theVillain,
+} from "@mc/mod-sdk";
+
+// The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (night-thrasher-dh).
+type Trait = NonNullable<Parameters<typeof gainTraitUntil>[0]>;
+const trait = (name: string): Trait => name.toUpperCase() as Trait;
+const FIRE = trait("Fire");
+
+const FLAME = "flame";
+const FIRE_CARD = query([], { trait: FIRE });
+const HYDRO_MAN = query("minion", { name: "Hydro-Man" });
+/** Enemies with at least one flame counter: what "remove all flame counters from enemies in play" reaches. */
+const ENEMIES_WITH_FLAME = each(query("enemy", { hasCounter: FLAME }));
+
+/** "Change to [form]" heard by a card in play (Ice Slide 46006: the identity's form change, filtered by its new form). */
+const youChangeTo = (to: "hero" | "alterEgo") => ({
+  ...on.youChangeIdentityForm(),
+  eventIs: { change: "identity", to },
+});
+
+export default definePackAbilities({
+  // =========================================================================
+  // 01a Human Torch (hero) / Johnny Storm (alter-ego)
+  // =========================================================================
+
+  // Flame On!: "Interrupt: When you place a flame counter on an enemy, deal 1 damage to that enemy." One trigger per
+  // counter (T1, the owner, 2026-11-25): placing 3 at once deals 1 damage three times, each its own instance (a tough
+  // card stops only the first). `on.countersWouldBePlaced` hears `addCounters` with the number that fits under the cap
+  // (Prime Real Estate 1B, 55058: per counter), so no damage past the cap (T5). Only Human Torch's own cards place
+  // flame counters, and the identity is unique, so "you" needs no further filter.
+  "x.human-torch-dh.01a.flame-on": interrupt(
+    on.countersWouldBePlaced(FLAME, query("enemy")),
+    repeatTimes(eventAmount, dealDamage(1, eventTarget)),
+  ),
+  // "An enemy cannot have more than 3 flame counters on them." The second sentence of Flame On!, a constant of the
+  // identity (Synergy environments' `counterLimit`, 55052), written here as its own ability on the hero face.
+  "x.human-torch-dh.01a.flame-limit": constant(counterLimit(FLAME, 3, query("enemy"))),
+
+  // Ignition: "Action: Exhaust Johnny Storm -> search the top 4 cards of your deck for a Fire card and add it to your
+  // hand. If no cards were added to your hand this way, ready Johnny Storm. (Limit once per round.)" Jessica Drew's
+  // Apartment (04034): pick among the top 4 (none if there is no Fire card), shuffle (RRG 1.8 "Search", p. 39).
+  "x.human-torch-dh.01b.ignition": alterEgoAction(
+    { cost: exhaustThis, limit: oncePerRound },
+    chooseCards("found", zone("deck", you, { top: 4, filter: FIRE_CARD }), { min: 0, max: 1 }),
+    moveCards(cards(chosen("found")), "hand", "added"),
+    shuffleDeck(),
+    ifThen(not(varAtLeast("added.count")), ready(yourIdentity)),
+  ),
+
+  // =========================================================================
+  // 02 The Thing (ally)
+  // =========================================================================
+
+  // Toughness is data. "Response: After The Thing defends, ready him. (Limit once per phase.)"
+  "x.human-torch-dh.02.the-thing-response": response(
+    on.defends({ self: true }),
+    { limit: oncePerPhase },
+    ready(self),
+  ),
+
+  // =========================================================================
+  // 03 Johnny's Workshop (support)
+  // =========================================================================
+
+  // "Response: After you change to Johnny Storm, draw 1 card."
+  "x.human-torch-dh.03.johnnys-workshop-response": response(youChangeTo("alterEgo"), draw(1)),
+  // "Response: After you change to Human Torch, ready a Fire card." Human Torch himself has the Fire trait, so he can be
+  // the card readied (T6, the author). Any Fire card in play.
+  "x.human-torch-dh.03.johnnys-workshop-response-2": response(
+    youChangeTo("hero"),
+    chooseTarget("fire", FIRE_CARD),
+    ready(chosen("fire")),
+  ),
+
+  // =========================================================================
+  // 04 Unstable Uniform (upgrade)
+  // =========================================================================
+
+  // "Human Torch gets +1 DEF." (Armored Vest, 01064.)
+  "x.human-torch-dh.04.unstable-uniform-constant": constant(gets("def", 1, YOUR_HERO)),
+  // "Hero Response: After you take damage from an attack, place a flame counter on the attacker." Damage your identity
+  // took from an attack, its source the attacker; flame counters go on enemies only.
+  "x.human-torch-dh.04.unstable-uniform-response": heroResponse(
+    on.damage(YOUR_IDENTITY, { fromAttack: true, taken: true }),
+    { while: refMatches(eventSource, query("enemy")) },
+    addCounters(FLAME, 1, eventSource),
+  ),
+
+  // =========================================================================
+  // 05 Internal Combustion (upgrade)
+  // =========================================================================
+
+  // "Hero Action: Remove 3 flame counters from an enemy and discard Internal Combustion -> draw 3 cards." 4K Digital
+  // Camcorder (61009): the enemy picked as part of the cost, then the counters removed from it.
+  "x.human-torch-dh.05.internal-combustion-action": heroAction(
+    {
+      cost: [
+        chooseTargetCost(query("enemy", { hasCounter: FLAME }), "burning"),
+        removeCounter(FLAME, 3, { from: chosen("burning") }),
+        discardThis,
+      ],
+    },
+    draw(3),
+  ),
+
+  // =========================================================================
+  // 06 Spark (upgrade)
+  // =========================================================================
+
+  // "Hero Resource: Exhaust Spark -> generate a [energy] resource for a Fire card." (Finesse, 04033.)
+  "x.human-torch-dh.06.spark-resource": heroResource({ energy: 1 }, { cost: exhaustThis, generatesFor: FIRE_CARD }),
+  // "Hero Action: Exhaust Spark -> place a flame counter on an enemy."
+  "x.human-torch-dh.06.spark-action": heroAction(
+    { cost: exhaustThis },
+    chooseTarget("enemy", query("enemy")),
+    addCounters(FLAME, 1, chosen("enemy")),
+  ),
+
+  // =========================================================================
+  // 07 Fly-By (event)
+  // =========================================================================
+
+  // "Hero Action (thwart): Remove 2 threat from a scheme, then remove 1 threat from a scheme for each flame counter on
+  // the villain." Each further threat is its own "a scheme" (RRG 1.8 "For Each", p. 20), the same ability's thwart.
+  "x.human-torch-dh.07.fly-by-action": heroAction(
+    { label: "thwart" },
+    aScheme("scheme"),
+    thwart(2, chosen("scheme")),
+    repeatTimes(countersOn(theVillain, FLAME), aScheme("next"), removeThreat(1, chosen("next"))),
+  ),
+
+  // =========================================================================
+  // 08 Blaze and Daze (event)
+  // =========================================================================
+
+  // "Hero Action (attack): Deal 4 damage to an enemy. Then, if they have 3 flame counters on them, remove all those
+  // counters and stun that enemy." (Electrical Discharge, 54006, for the stun after the attack.)
+  "x.human-torch-dh.08.blaze-and-daze-action": heroAction(
+    { label: "attack" },
+    anAttackableEnemy("enemy"),
+    attack(4, chosen("enemy")),
+    ifThen(valueAtLeast(countersOn(chosen("enemy"), FLAME), 3), [
+      removeEachCounterFrom(chosen("enemy"), FLAME),
+      stun(chosen("enemy")),
+    ]),
+  ),
+
+  // =========================================================================
+  // 09 Radiate (event, cost X)
+  // =========================================================================
+
+  // "Choose one:" between its two abilities: the player plays the card for one of them (T2; RRG 1.8 "Event", p. 18).
+  // "Hero Action (attack): Place 2 flame counters on X enemies." X is the cost paid (`specialCost: "X"`, var `x`).
+  "x.human-torch-dh.09.radiate-action": heroAction(
+    { label: "attack" },
+    chooseTarget("enemies", query("enemy"), { count: varOf("x") }),
+    addCounters(FLAME, 2, chosen("enemies")),
+  ),
+  // The Action half (`x.human-torch-dh.09.radiate-action-2`) waits for a multi-target cost (#1172).
+
+  // =========================================================================
+  // 10 Nova Flame (event)
+  // =========================================================================
+
+  // "Hero Action (attack): Exhaust Human Torch -> place up to 3 flame counters on an enemy, then deal 7 damage to that
+  // enemy. This attack gains overkill." Up to 3 is the player's number; the cap holds it lower on an enemy that
+  // already has some (T5). Metal Punch (54005) for the overkill attack.
+  "x.human-torch-dh.10.nova-flame-action": heroAction(
+    { label: "attack", cost: exhaustYourHero },
+    anAttackableEnemy("enemy"),
+    chooseOne(
+      option("Place 3 flame counters", addCounters(FLAME, 3, chosen("enemy"))),
+      option("Place 2 flame counters", addCounters(FLAME, 2, chosen("enemy"))),
+      option("Place 1 flame counter", addCounters(FLAME, 1, chosen("enemy"))),
+      option("Place no flame counters"),
+    ),
+    attack(7, chosen("enemy"), { overkill: true }),
+  ),
+
+  // =========================================================================
+  // 11 Hydro-Man (minion, nemesis)
+  // =========================================================================
+
+  // "Hydro-Man cannot have flame counters placed on him." A cap of 0 (`counterLimit`).
+  "x.human-torch-dh.11.hydro-man-constant": constant(counterLimit(FLAME, 0, { self: true })),
+  // "[star] Boost: Put Hydro-Man into play engaged with you." (Klaw, 01121.)
+  "x.human-torch-dh.11.boost": boost(putIntoPlay(self, you)),
+
+  // =========================================================================
+  // 12 Dam It (side scheme, nemesis)
+  // =========================================================================
+
+  // "When Revealed: Remove all flame counters from enemies in play. Then, place 1 additional threat here for each flame
+  // counter removed this way." (Boom Boom, 32090: `removeEachCounterFrom` with the total bound.)
+  "x.human-torch-dh.12.when-revealed": whenRevealed(
+    removeEachCounterFrom(ENEMIES_WITH_FLAME, FLAME, { bind: "removed" }),
+    placeThreat(varOf("removed.amount"), self),
+  ),
+
+  // =========================================================================
+  // 13 Tidal Surge (treachery, nemesis)
+  // =========================================================================
+
+  // Surge is data. "When Revealed: If Hydro-Man is in play, each player must choose to either exhaust their identity or
+  // take 3 indirect damage." Avalanche (14026), the same two options.
+  "x.human-torch-dh.13.when-revealed": whenRevealed(
+    ifThen(
+      exists(HYDRO_MAN),
+      forEachPlayer(
+        eachPlayer,
+        chooseOneBy(
+          thatPlayer,
+          option("Exhaust your identity", exhaust(identityOf(thatPlayer))),
+          option("Take 3 indirect damage", dealIndirectDamage(thatPlayer, 3)),
+        ),
+      ),
+    ),
+  ),
+
+  // =========================================================================
+  // 14b Flame Off (obligation)
+  // =========================================================================
+
+  // "Give to the Johnny Storm player. Flip to alter-ego form and remove all flame counters from enemies in play. Then:
+  // If up to 3 counters were removed this way, discard this obligation. If 4 or more flame counters were removed this
+  // way, remove Flame Off from the game." 4 or more is possible across several enemies (T3).
+  "x.human-torch-dh.14b.obligation": whenRevealed(
+    changeForm(you, "alterEgo"),
+    removeEachCounterFrom(ENEMIES_WITH_FLAME, FLAME, { bind: "removed" }),
+    ifThen(
+      valueAtLeast(varOf("removed.amount"), 4),
+      moveCards(cards(self), "removedFromGame"),
+      moveCards(cards(self), "discard"),
+    ),
+  ),
+});
