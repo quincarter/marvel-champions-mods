@@ -18,11 +18,15 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 - **Inspire** may search any deck, the encounter deck included. The side scheme is put into play, not revealed (no
   When Revealed), the player side scheme limit applies, and the searched deck is shuffled (Quin and the rules expert,
   2026-12-04).
+- **String Theory (custom ruling, not rules as written).** "After you discard a tough status card from an enemy"
+  would, as printed, mean only discards you cause. Following the author's rulings note B3, it triggers after a tough
+  status card is discarded from an enemy by any means (damage, piercing, direct discards, other players' abilities)
+  (Quin, 2026-12-04).
 - **The Theories.** Broad Theory and Dangerous Theory's Victory display bonuses are read by String Theory itself.
 - **Not shipped:** the hand-off's `card-variants/` (other art for extra copies of the same card).
 - **Deck** `decks/brainstorm-dh-protection.json`: the author's Protection starter deck. It has no FF campaign cards,
   so nothing is replaced.
-- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04), not when he is milled or discarded as a boost card.
+- **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04; RRG "In Play and Out of Play"), not when he is discarded from the encounter deck, used as a boost card or removed from the game. Read it as "When The Maker would be discarded from play, shuffle him into the encounter deck instead."
 
 ## Abilities waiting for the engine
 
