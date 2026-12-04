@@ -98,6 +98,14 @@ if [[ -n "$required" ]]; then
   exit 1
 fi
 
+# PREFLIGHT_ONLY=1 stops here, before any pack code runs: everything above is the registry's whole preflight (the
+# entry, its source, pack.json's id, DRAFT, requires.packs). The validate-and-fix skill's `check.mjs --publish` runs
+# this script that way, so its answer is the registry's own.
+if [[ -n "${PREFLIGHT_ONLY:-}" ]]; then
+  echo "preflight ok: $id"
+  exit 0
+fi
+
 # The pack (or this repo, for packs kept here) pins its SDK version in its lockfile; install with scripts off so a
 # pack can't run code here.
 (cd "$work/src" && npm ci --ignore-scripts --no-audit --no-fund)

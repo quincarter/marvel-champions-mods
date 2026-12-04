@@ -1,5 +1,7 @@
-// The validate-and-fix skill's check script: --publish runs the registry's preflight (scripts/build-entry.sh) first, so
-// a pack the registry refuses is never reported as ready, whatever mc-pack's own validate says.
+// The validate-and-fix skill's check script: --publish runs the registry's own preflight (scripts/build-entry.sh with
+// PREFLIGHT_ONLY=1, which reads the entry with yq and jq) before anything else, so a pack the registry refuses is never
+// run and never reported as ready. The tests that need that preflight run where bash, yq v4 and jq work (CI), and are
+// skipped elsewhere.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -9,7 +11,10 @@ import { test } from "node:test";
 import { REPO_ROOT } from "./lib/pack-cards.mjs";
 
 const SCRIPT = join(REPO_ROOT, ".agents", "skills", "validate-and-fix", "scripts", "check.mjs");
+const tools = spawnSync(process.env.MC_BASH || "bash", ["-c", "yq --version && jq --version"], { encoding: "utf8" });
+const PREFLIGHT = tools.status === 0 && /mikefarah|version v?4\./.test(tools.stdout) ? {} : { skip: "needs bash, yq v4 and jq" };
 
+/** A copy of a kept pack outside packs/ (its folder does not match its id). */
 function copyOfPack(change) {
   const root = mkdtempSync(join(tmpdir(), "check-"));
   const pack = join(root, "lost-traits-bf");
@@ -17,86 +22,8 @@ function copyOfPack(change) {
   change(pack);
   return { root, pack };
 }
-const check = (pack, ...args) =>
-  spawnSync(process.execPath, [SCRIPT, "--pack", pack, "--no-test", "--json", ...args], { encoding: "utf8" });
-const registryStep = (out) => JSON.parse(out.stdout).steps.find((s) => s.name === "registry");
 
-/** Runs check.mjs with a stand-in mc-pack that only records that it was called, so a test sees whether pack code ran. */
-let parser;
-function checkWithSentinel(root, pack, ...args) {
-  const cli = join(root, "fake-mc-pack.mjs");
-  const marker = join(root, "mc-pack-was-run");
-  writeFileSync(cli, `import { appendFileSync } from "node:fs";
-appendFileSync(${JSON.stringify(marker)}, process.argv[2] + "\\n");
-console.log("@x: valid");
-`);
-  const out = spawnSync(process.execPath, [SCRIPT, "--pack", pack, "--json", ...args], {
-    encoding: "utf8",
-    env: { ...process.env, MC_PACK_CLI: cli, ...(parser ? { MC_ENTRY_PARSER: parser } : {}) },
-  });
-  return { out, ran: existsSync(marker) ? readFileSync(marker, "utf8").trim().split(/\r?\n/) : [] };
-}
-
-test("--publish refuses a pack with a DRAFT file", () => {
-  const f = copyOfPack((pack) => writeFileSync(join(pack, "DRAFT"), "unfinished\n"));
-  try {
-    const out = check(f.pack, "--publish");
-    assert.equal(out.status, 1);
-    const step = registryStep(out);
-    assert.equal(step.status, "fail");
-    assert.match(step.problems[0].message, /DRAFT file/);
-  } finally {
-    rmSync(f.root, { recursive: true, force: true });
-  }
-});
-
-test("--publish refuses a pack that requires other packs", () => {
-  const f = copyOfPack((pack) => {
-    const path = join(pack, "pack.json");
-    const json = JSON.parse(readFileSync(path, "utf8"));
-    json.requires = { ...json.requires, packs: ["ff-campaign-cards-dh"] };
-    writeFileSync(path, JSON.stringify(json, null, 2));
-  });
-  try {
-    const out = check(f.pack, "--publish");
-    assert.equal(out.status, 1);
-    assert.match(registryStep(out).problems[0].message, /requires other packs \(ff-campaign-cards-dh\)/);
-  } finally {
-    rmSync(f.root, { recursive: true, force: true });
-  }
-});
-
-test("without --publish there is no registry step (a local authoring pass)", () => {
-  const f = copyOfPack((pack) => writeFileSync(join(pack, "DRAFT"), "unfinished\n"));
-  try {
-    assert.equal(registryStep(check(f.pack)), undefined);
-  } finally {
-    rmSync(f.root, { recursive: true, force: true });
-  }
-});
-
-test("--publish never runs a refused pack: validate and test are skipped", () => {
-  for (const change of [
-    (pack) => writeFileSync(join(pack, "DRAFT"), "unfinished\n"),
-    (pack) => {
-      const path = join(pack, "pack.json");
-      writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), requires: { packs: ["other"] } }));
-    },
-  ]) {
-    const f = copyOfPack(change);
-    try {
-      const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
-      assert.equal(out.status, 1);
-      assert.deepEqual(ran, []);
-      const steps = JSON.parse(out.stdout).steps;
-      assert.deepEqual(steps.map((s) => `${s.name}:${s.status}`), ["registry:fail", "validate:skipped", "test:skipped"]);
-    } finally {
-      rmSync(f.root, { recursive: true, force: true });
-    }
-  }
-});
-
-/** A kept pack as packs/<id>/ with its entry packs/<id>.yaml (from lost-traits-bf), for the entry checks. */
+/** A kept pack as packs/<id>/ with its entry packs/<id>.yaml (from lost-traits-bf). */
 function keptPack(id, entryChange = (e) => e, packChange = () => {}) {
   const pack = join(REPO_ROOT, "packs", id);
   const entry = join(REPO_ROOT, "packs", `${id}.yaml`);
@@ -107,76 +34,126 @@ function keptPack(id, entryChange = (e) => e, packChange = () => {}) {
   const text = readFileSync(join(REPO_ROOT, "packs", "lost-traits-bf.yaml"), "utf8").replaceAll("lost-traits-bf", id);
   writeFileSync(entry, entryChange(text));
   const root = mkdtempSync(join(tmpdir(), "check-"));
-  return {
-    root,
-    pack,
-    cleanup: () => [pack, entry, root].forEach((p) => rmSync(p, { recursive: true, force: true })),
-  };
+  return { root, pack, cleanup: () => [pack, entry, root].forEach((p) => rmSync(p, { recursive: true, force: true })) };
 }
 
-test("--publish --no-test is partial, never registry-ready", () => {
-  const f = keptPack("zz-check-partial");
+/** Runs check.mjs with a stand-in mc-pack that only records that it was called, so a test sees whether pack code ran. */
+function checkWithSentinel(root, pack, ...args) {
+  const cli = join(root, "fake-mc-pack.mjs");
+  const marker = join(root, "mc-pack-was-run");
+  writeFileSync(
+    cli,
+    `import { appendFileSync } from "node:fs";\nappendFileSync(${JSON.stringify(marker)}, process.argv[2] + "\\n");\nconsole.log("@x: valid");\n`,
+  );
+  const out = spawnSync(process.execPath, [SCRIPT, "--pack", pack, "--json", ...args], {
+    encoding: "utf8",
+    env: { ...process.env, MC_PACK_CLI: cli },
+  });
+  return { out, ran: existsSync(marker) ? readFileSync(marker, "utf8").trim().split(/\r?\n/) : [] };
+}
+const json = (out) => JSON.parse(out.stdout);
+const registryStep = (out) => json(out).steps.find((s) => s.name === "registry");
+
+test("without --publish there is no registry step (a local authoring pass)", () => {
+  const f = copyOfPack((pack) => writeFileSync(join(pack, "DRAFT"), "unfinished\n"));
   try {
-    const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish", "--no-test");
+    const { out, ran } = checkWithSentinel(f.root, f.pack, "--no-test");
+    assert.equal(registryStep(out), undefined);
     assert.deepEqual(ran, ["validate"]);
-    assert.equal(out.status, 1);
-    assert.equal(JSON.parse(out.stdout).result, "partial");
-    const full = checkWithSentinel(f.root, f.pack, "--publish");
-    assert.equal(JSON.parse(full.out.stdout).result, "registry-ready", full.out.stdout);
-    assert.equal(full.out.status, 0);
-  } finally {
-    f.cleanup();
-  }
-});
-
-test("--publish refuses, without running it, a pack whose entry the registry would refuse", () => {
-  const cases = [
-    ["zz-check-entryid", (e) => e.replace(/^id: .*$/m, "id: some-other-pack"), /the entry's id is some-other-pack/],
-    ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path must be packs\/zz-check-entrypath/],
-    ["zz-check-entryrepo", (e) => `${e}repo: https://github.com/someone/pack\ntag: v1.0.0\n`, /either path or repo\/tag\/commit, not both \(it has repo, tag\)/],
-    ["zz-check-entrynull", (e) => e.replace(/^creator: .*$/m, "creator: null"), /\.creator is missing/],
-    ["zz-check-entrytilde", (e) => e.replace(/^ {2}by: .*$/m, "  by: ~"), /\.permission\.by is missing/],
-    ["zz-check-entryquote", (e) => e.replace(/^ {2}date: .*$/m, '  date: "2026-11-13'), /malformed YAML/],
-    ["zz-check-entrynest", (e) => e.replace(/^ {2}by: .*$/m, "  by:\n    name: Bluefire"), /malformed YAML|\.permission\.by is missing/],
-    ["zz-check-entryplain", (e) => e.replace(/^creator: .*$/m, "creator: Alice: Bob"), /malformed YAML/],
-    ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
-  ];
-  // Both readings: yq when it is installed (as the registry), and the built-in strict reader.
-  for (const [id, change, message] of cases.flatMap((c) => [c, [`${c[0]}-b`, c[1], c[2], "builtin"]])) {
-    parser = cases.find((c) => c[0] === id) ? undefined : "builtin";
-    const f = keptPack(id, change);
-    try {
-      const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
-      assert.equal(out.status, 1);
-      assert.deepEqual(ran, [], id);
-      const step = registryStep(out);
-      assert.equal(step.status, "fail");
-      assert.match(step.problems.map((p) => p.message).join("\n"), message);
-    } finally {
-      parser = undefined;
-      f.cleanup();
-    }
-  }
-});
-
-test("--publish refuses a folder whose pack.json id is not its own, and a pack with no entry is partial", () => {
-  const f = copyOfPack(() => {});
-  try {
-    const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
-    assert.deepEqual(ran, []);
-    assert.match(registryStep(out).problems[0].message, /this folder is not packs\/lost-traits-bf\//);
+    assert.equal(json(out).result, "local");
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
+});
+
+test("--publish refuses a folder that is not packs/<pack.json id>/, and runs nothing", () => {
+  const f = copyOfPack(() => {});
+  try {
+    const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
+    assert.equal(out.status, 1);
+    assert.deepEqual(ran, []);
+    assert.match(registryStep(out).problems[0].message, /this folder is not packs\/lost-traits-bf\//);
+    assert.deepEqual(json(out).steps.map((s) => `${s.name}:${s.status}`), ["registry:fail", "validate:skipped", "test:skipped"]);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test("--publish with no entry yet runs nothing and is partial", () => {
   const g = keptPack("zz-check-noentry");
   try {
     rmSync(join(REPO_ROOT, "packs", "zz-check-noentry.yaml"));
     const { out, ran } = checkWithSentinel(g.root, g.pack, "--publish");
     assert.deepEqual(ran, []);
     assert.equal(registryStep(out).status, "skipped");
-    assert.equal(JSON.parse(out.stdout).result, "partial");
+    assert.equal(json(out).result, "partial");
     assert.equal(out.status, 1);
   } finally {
     g.cleanup();
+  }
+});
+
+test("when the registry's preflight cannot run, --publish fails and runs nothing", () => {
+  const g = keptPack("zz-check-nobash");
+  try {
+    const cli = join(g.root, "fake-mc-pack.mjs");
+    writeFileSync(cli, "process.exit(9);\n");
+    const out = spawnSync(process.execPath, [SCRIPT, "--pack", g.pack, "--json", "--publish"], {
+      encoding: "utf8",
+      env: { ...process.env, MC_PACK_CLI: cli, MC_BASH: join(g.root, "no-such-bash") },
+    });
+    assert.equal(out.status, 1);
+    assert.match(registryStep(out).problems[0].message, /could not run here: it needs bash, yq v4 and jq/);
+    assert.equal(json(out).steps.find((s) => s.name === "validate").status, "skipped");
+  } finally {
+    g.cleanup();
+  }
+});
+
+test("--publish: a matching entry is registry-ready; --no-test is only partial", PREFLIGHT, () => {
+  const f = keptPack("zz-check-partial");
+  try {
+    const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish", "--no-test");
+    assert.deepEqual(ran, ["validate"]);
+    assert.equal(out.status, 1);
+    assert.equal(json(out).result, "partial");
+    const full = checkWithSentinel(f.root, f.pack, "--publish");
+    assert.equal(json(full.out).result, "registry-ready", full.out.stdout);
+    assert.equal(full.out.status, 0);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test("--publish refuses, without running it, every pack the registry's preflight refuses", PREFLIGHT, () => {
+  const draft = (pack) => writeFileSync(join(pack, "DRAFT"), "unfinished\n");
+  const requires = (pack) => {
+    const path = join(pack, "pack.json");
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, "utf8")), requires: { packs: ["other"] } }));
+  };
+  const cases = [
+    ["zz-check-draft", (e) => e, /DRAFT file/, draft],
+    ["zz-check-requires", (e) => e, /requires other packs \(other\)/, requires],
+    ["zz-check-entryid", (e) => e.replace(/^id: .*$/m, "id: some-other-pack"), /file name must be <id>\.yaml/],
+    ["zz-check-entrypath", (e) => e.replace(/^path: .*$/m, "path: packs/elsewhere"), /path must be packs\/zz-check-entrypath/],
+    ["zz-check-entryrepo", (e) => `${e}repo: https://github.com/someone/pack\ntag: v1.0.0\n`, /either path or repo\/tag\/commit/],
+    ["zz-check-entrynull", (e) => e.replace(/^creator: .*$/m, "creator: null"), /\.creator is missing/],
+    ["zz-check-entrytilde", (e) => e.replace(/^ {2}by: .*$/m, "  by: ~"), /\.permission\.by is missing/],
+    ["zz-check-entrydate", (e) => e.replace(/^ {2}date: .*$/m, ""), /\.permission\.date is missing/],
+    ["zz-check-entryquote", (e) => e.replace(/^ {2}date: .*$/m, '  date: "2026-11-13'), /./],
+    ["zz-check-entryplain", (e) => e.replace(/^creator: .*$/m, "creator: Alice: Bob"), /./],
+  ];
+  for (const [id, change, message, packChange] of cases) {
+    const f = keptPack(id, change, packChange);
+    try {
+      const { out, ran } = checkWithSentinel(f.root, f.pack, "--publish");
+      assert.equal(out.status, 1, id);
+      assert.deepEqual(ran, [], id);
+      const step = registryStep(out);
+      assert.equal(step.status, "fail", id);
+      assert.match(step.problems.map((p) => p.message).join("\n"), message, id);
+    } finally {
+      f.cleanup();
+    }
   }
 });

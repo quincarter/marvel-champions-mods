@@ -9,17 +9,18 @@
 // both run inside packs/<id>/ with the SDK the repo root pins. Exit 0 when all pass (unscripted abilities count as a
 // failure), 1 otherwise.
 //
-// --publish is the registry-ready check, not just validate's flag: it first runs the registry's own preflight
-// (scripts/build-entry.sh), which refuses a pack with a DRAFT file (mc-pack skips the permission check for one and
-// would pass) or with `requires.packs`, and reports it as the "registry" step. Without --publish the result is a local
-// authoring pass only, and the output says so.
+// --publish is the registry-ready check, not just validate's flag: it first runs the registry's own preflight, the
+// script itself (scripts/build-entry.sh with PREFLIGHT_ONLY=1: the entry read with yq and jq, its path, pack.json's
+// id, a DRAFT file, `requires.packs`), and reports it as the "registry" step. Nothing of the pack runs unless that
+// passes; it needs bash, yq v4 and jq. Without --publish the result is a local authoring pass only, and says so.
 //
 // Coverage: the test step reads which of the pack's cards the games played or revealed (mc-pack test prints them) and
 // lists every scripted card they never reached as `[untested]`. A smoke game proves a script loads and plays without
 // breaking, not that it does what its card says: an untested card is reported as unverified, never as passing.
 import { abilityIndex, clip, parseValidate, readCards, readJson, REPO_ROOT, run, unscriptedId, usePack } from "../../../../scripts/lib/pack-cards.mjs";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const argv = usePack(process.argv.slice(2));
@@ -46,116 +47,61 @@ const report = { steps: [] };
 const step = (name, status, extra = {}) => report.steps.push({ name, status, ...extra });
 
 /**
- * The registry entry's fields, read strictly: entries are flat YAML (top-level `key: value`, a `permission:` block of
- * indented `key: value`, `[a, b]` lists). Scalars follow YAML's core schema as yq reads them: `null`, `~` and an empty
- * value are null, `true`/`false` booleans, numbers numbers, anything else (quoted or not) a string. A line in any other
- * shape (a tab, deeper nesting, a block list, an unclosed quote) makes the entry malformed, so it is refused rather
- * than guessed. Returns { entry } or { error }.
+ * The registry's own preflight: scripts/build-entry.sh with PREFLIGHT_ONLY=1, which reads the entry with yq and jq
+ * exactly as the check and publish workflows do and stops before any pack code runs. Needs bash, yq v4 and jq (MC_BASH
+ * names the bash to use). Returns the refusals it printed (`::error file=...::message`), or why it could not run.
  */
-function readEntry(text) {
-  const entry = {};
-  let block;
-  const scalar = (raw) => {
-    const v = raw.replace(/\s+#.*$/, "").trim();
-    if (/^"(?:[^"\\]|\\.)*"$/.test(v)) return JSON.parse(v);
-    if (/^'(?:[^']|'')*'$/.test(v)) return v.slice(1, -1).replaceAll("''", "'");
-    if (/^["']/.test(v)) throw new Error(`an unclosed quote: ${raw.trim()}`);
-    if (v === "" || v === "~" || /^null$/i.test(v)) return null;
-    if (/^(true|false)$/i.test(v)) return /^true$/i.test(v);
-    if (/^[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$/.test(v)) return Number(v);
-    if (/^\[.*\]$/.test(v)) return v.slice(1, -1).split(",").map((x) => x.trim()).filter(Boolean);
-    if (/^[[{&*!|>%@`\-?:,\]}#]/.test(v) || /:(\s|$)|\s#|\t/.test(v))
-      throw new Error(`a value this check does not read as YAML: ${raw.trim()}`);
-    return v;
-  };
+function registryPreflight(entryPath) {
+  const work = mkdtempSync(join(tmpdir(), "preflight-"));
   try {
-    for (const [n, line] of text.split(/\r?\n/).entries()) {
-      if (/^\s*(#.*)?$/.test(line)) continue;
-      const top = /^([A-Za-z]\w*):(?:\s+(.*))?$/.exec(line);
-      const sub = /^ {2}([A-Za-z]\w*):(?:\s+(.*))?$/.exec(line);
-      if (top) {
-        if (top[1] in entry) throw new Error(`${top[1]} is given twice`);
-        if ((top[2] ?? "").replace(/\s+#.*$/, "").trim() === "" && top[1] === "permission") block = entry.permission = {};
-        else {
-          block = undefined;
-          entry[top[1]] = scalar(top[2] ?? "");
-        }
-      } else if (sub && block) {
-        if (sub[1] in block) throw new Error(`permission.${sub[1]} is given twice`);
-        block[sub[1]] = scalar(sub[2] ?? "");
-      } else throw new Error(`line ${n + 1} is not in the shape of an entry: ${line.trim()}`);
-    }
-  } catch (e) {
-    return { error: e.message };
+    const env = { ...process.env, PREFLIGHT_ONLY: "1", SOURCE_ROOT: REPO_ROOT.replaceAll("\\", "/") };
+    for (const secret of ["GH_TOKEN", "GITHUB_TOKEN"]) delete env[secret];
+    const script = join(REPO_ROOT, "scripts", "build-entry.sh").replaceAll("\\", "/");
+    const r = spawnSync(process.env.MC_BASH || "bash", [script, entryPath.replaceAll("\\", "/"), work.replaceAll("\\", "/")], {
+      encoding: "utf8",
+      env,
+    });
+    const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+    const errors = [...out.matchAll(/::error file=[^:]*::(.*)$/gm)].map((m) => m[1].trim());
+    if (r.status === 0 && /preflight ok/.test(out)) return { ok: true, errors: [] };
+    if (errors.length > 0) return { ok: false, errors };
+    return {
+      ok: false,
+      errors: [
+        `the registry's preflight (scripts/build-entry.sh) could not run here: it needs bash, yq v4 and jq. ${clip(out.trim() || r.error?.message || "", 300)}`,
+      ],
+    };
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
-  return { entry };
 }
 
-/**
- * The entry as the registry reads it: with mikefarah yq v4 (what build-entry.sh runs) when it is installed, else with
- * readEntry's strict reading. MC_ENTRY_PARSER=builtin forces the latter (tests).
- */
-function parseEntry(path) {
-  if (process.env.MC_ENTRY_PARSER !== "builtin") {
-    const version = spawnSync("yq", ["--version"], { encoding: "utf8", shell: false });
-    if (version.status === 0 && /mikefarah|version v?4\./i.test(`${version.stdout}${version.stderr}`)) {
-      const parsed = spawnSync("yq", ["-o=json", ".", path], { encoding: "utf8", shell: false });
-      if (parsed.status !== 0) return { error: `yq could not read it: ${(parsed.stderr || "").trim().split(/\r?\n/)[0]}` };
-      try {
-        const entry = JSON.parse(parsed.stdout || "null");
-        return entry && typeof entry === "object" && !Array.isArray(entry) ? { entry } : { error: "it is not a mapping" };
-      } catch {
-        return { error: "yq gave no JSON" };
-      }
-    }
-  }
-  return readEntry(readFileSync(path, "utf8"));
-}
-
-/** build-entry.sh's `jq -e` test, made stricter: a non-empty string or a number (never null, false, a list or a map). */
-const present = (v) => (typeof v === "string" && v.trim() !== "") || typeof v === "number";
-
-// 0. registry preflight (--publish): what scripts/build-entry.sh refuses before it runs mc-pack, for a pack kept here
-// (the `path:` entry packs/<id>.yaml).
+// 0. registry preflight (--publish), for a pack kept here (the `path:` entry packs/<id>.yaml): the registry's own
+// checks, run by its own script before any pack code. Only the folder and a missing entry are checked here.
 if (publish) {
-  const refusals = [];
-  const where = { entry: "", pack: "pack.json" };
-  const refuse = (path, message) => refusals.push({ path, message });
-  if (existsSync("DRAFT")) refuse("pack.json", "the pack has a DRAFT file: it is not ready to publish (delete DRAFT once the pack is finished)");
-  const packJson = readJson("pack.json");
-  const required = packJson.requires?.packs ?? [];
-  if (required.length > 0) refuse("pack.json", `pack.json requires other packs (${required.join(", ")}): not supported in the registry yet`);
-
-  const id = packJson.id;
+  const id = readJson("pack.json").id;
   const entryPath = join(REPO_ROOT, "packs", `${id}.yaml`);
-  where.entry = `packs/${id}.yaml`;
   const fold = (p) => (process.platform === "win32" ? resolve(p).toLowerCase() : resolve(p));
-  const inPacks = fold(process.cwd()) === fold(join(REPO_ROOT, "packs", String(id)));
-  let noEntry = false;
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(id))) refuse("pack.json", `pack.json's id ${id} must be lowercase letters, digits and single dashes`);
-  else if (!inPacks) refuse("pack.json", `this folder is not packs/${id}/: pack.json's id and the folder must match`);
-  else if (!existsSync(entryPath)) noEntry = true;
-  else {
-    const { entry = {}, error } = parseEntry(entryPath);
-    if (error) refuse(where.entry, `the entry is malformed YAML for this check: ${error}`);
-    if (entry.id !== id) refuse(where.entry, `the entry's id is ${entry.id ?? "missing"}, not ${id} (pack.json's id and the file name)`);
-    for (const [key, v] of [["creator", entry.creator], ["permission.by", entry.permission?.by], ["permission.evidence", entry.permission?.evidence], ["permission.date", entry.permission?.date]])
-      if (!present(v)) refuse(where.entry, `.${key} is missing`);
-    if (entry.path !== `packs/${id}`) refuse(where.entry, `path must be packs/${id} (it is ${entry.path ?? "missing"}): a pack kept here is a path entry`);
-    if (![undefined, null, false, "game"].includes(entry.adopt)) refuse(where.entry, "adopt can only be game");
-    const other = ["repo", "tag", "commit"].filter((k) => present(entry[k]));
-    if (other.length > 0) refuse(where.entry, `give either path or repo/tag/commit, not both (it has ${other.join(", ")})`);
+  const problems = [];
+  let status = "ok";
+  let reason;
+  if (typeof id !== "string" || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || fold(process.cwd()) !== fold(join(REPO_ROOT, "packs", id))) {
+    status = "fail";
+    problems.push({ path: "pack.json", message: `this folder is not packs/${id}/: pack.json's id and the folder must match` });
+  } else if (!existsSync(entryPath)) {
+    status = "skipped";
+    reason = `no entry packs/${id}.yaml yet (the describe-pack skill drafts it); not registry-ready`;
+  } else {
+    const preflight = registryPreflight(entryPath);
+    if (!preflight.ok) {
+      status = "fail";
+      for (const message of preflight.errors) problems.push({ path: `packs/${id}.yaml`, message });
+    }
   }
-  step(
-    "registry",
-    refusals.length > 0 ? "fail" : noEntry ? "skipped" : "ok",
-    {
-      ...(noEntry && refusals.length === 0
-        ? { reason: `no entry ${where.entry} yet (the describe-pack skill drafts it); not registry-ready` }
-        : {}),
-      problems: refusals.map(({ path, message }) => ({ path, message, hint: "README.md, Packs kept in this repo; scripts/build-entry.sh" })),
-    },
-  );
+  step("registry", status, {
+    ...(reason ? { reason } : {}),
+    problems: problems.map((p) => ({ ...p, hint: "README.md, Packs kept in this repo; scripts/build-entry.sh" })),
+  });
 }
 
 // A pack the registry refuses is never run: build-entry.sh refuses it before any of its code loads, and so does this.

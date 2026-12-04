@@ -18,14 +18,15 @@ node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --json     # 
 node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # registry readiness
 ```
 
-Without `--publish` a pass is a local authoring pass only. `--publish` adds the registry's own preflight
-(`scripts/build-entry.sh`) as a `registry` step: a `DRAFT` file or `requires.packs` fails it, even though
-`mc-pack validate --publish` alone passes a draft (it skips the permission check for one). The step also checks the
-entry the way `build-entry.sh` does: the folder is `packs/<id>/` for pack.json's id, and `packs/<id>.yaml` has that
-id, `path: packs/<id>`, a creator, `permission.by`, `evidence` and `date`, and `adopt` only as `game`. With no entry
-yet the step is skipped, nothing is run and the result is Partial (the describe-pack skill drafts the entry; check
-the pack without `--publish` until then). When that step fails, the
-pack's code is never run: `validate` and `test` are reported as skipped, as `build-entry.sh` would. Only a full
+Without `--publish` a pass is a local authoring pass only. `--publish` first runs the registry's own preflight as a
+`registry` step: the script the check and publish workflows run, `scripts/build-entry.sh`, stopped before any pack
+code (`PREFLIGHT_ONLY=1`). It reads `packs/<id>.yaml` with yq and jq exactly as the registry does, and refuses what the
+registry refuses: a malformed entry or missing field, a wrong path or id, a `DRAFT` file (which
+`mc-pack validate --publish` alone would pass), `requires.packs`. It needs bash, yq v4 and jq (on Windows, Git Bash or
+WSL; `MC_BASH` names the bash); where they cannot run, the step fails. The folder must be `packs/<id>/` for
+pack.json's id. With no entry yet the step is skipped, nothing is run and the result is Partial (the describe-pack
+skill drafts the entry; check the pack without `--publish` until then). When the step fails, the pack's code is
+never run: `validate` and `test` are reported as skipped, as `build-entry.sh` would. Only a full
 `--publish` pass (games included) means the pack is ready for its pull request: `--publish --no-test` ends as
 **Partial** and exits 1.
 
