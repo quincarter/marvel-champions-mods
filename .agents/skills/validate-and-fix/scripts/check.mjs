@@ -56,6 +56,13 @@ if (publish) {
   });
 }
 
+// A pack the registry refuses is never run: build-entry.sh refuses it before any of its code loads, and so does this.
+if (publish && report.steps[0].status === "fail") {
+  step("validate", "skipped", { reason: "the registry preflight failed; the registry would not run this pack" });
+  step("test", "skipped", { reason: "the registry preflight failed" });
+  printAndExit();
+}
+
 // 1. validate
 const validated = run("mc-pack", ["validate", ".", ...(publish ? ["--publish"] : [])]);
 const { defects, unscripted, summary } = parseValidate(`${validated.stdout}\n${validated.stderr}`);
@@ -94,8 +101,14 @@ else {
   });
 }
 
+printAndExit();
+
+function printAndExit() {
 const ok = report.steps.every((s) => s.status !== "fail");
+// A registry-ready pass needs every step run: --publish with the games skipped is partial, and says so.
+const partial = publish && ok && report.steps.some((s) => s.status === "skipped");
 if (json) {
+  report.result = !ok ? "fail" : partial ? "partial" : publish ? "registry-ready" : "local";
   console.log(JSON.stringify(report, null, 2));
 } else {
   for (const s of report.steps) {
@@ -108,9 +121,12 @@ if (json) {
       console.log("  The games never reached these cards: their scripts are unverified. Check each against its precedent and report it as untested.");
     if (s.raw) console.log(`  raw: ${s.raw}`);
   }
-  const pass = publish
-    ? "All checks pass, including the registry's publish preflight."
-    : "All checks pass (a local authoring pass; run with --publish for registry readiness).";
+  const pass = partial
+    ? "Partial: the steps run pass, but a step was skipped, so the pack is NOT shown ready for its pull request. Rerun with --publish and without --no-test."
+    : publish
+      ? "All checks pass, including the registry's publish preflight."
+      : "All checks pass (a local authoring pass; run with --publish for registry readiness).";
   console.log(ok ? `\n${pass}` :"\nFix the items above (mechanical ones yourself; DSL gaps and author questions are reported, not guessed).");
 }
-process.exit(ok ? 0 : 1);
+process.exit(ok && !partial ? 0 : 1);
+}

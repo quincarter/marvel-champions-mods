@@ -127,3 +127,36 @@ test("a curated PERMISSION.md that mentions a sample pack is kept", () => {
     f.cleanup();
   }
 });
+
+test("with an existing entry, a changed grant writes nothing; an unchanged legacy record is kept", () => {
+  const f = fixture("zz-describe-entry");
+  try {
+    const grant = [...GRANT, "--permission-status", "granted", "--permission-languages", "en,es"];
+    assert.equal(describe("zz-describe-entry", ...grant, "--write").status, 0);
+    const manifest = join(f.pack, "pack.json");
+    const before = readFileSync(manifest, "utf8");
+    const entry = readFileSync(f.entry, "utf8");
+
+    // New evidence: the kept entry and PERMISSION.md still record the old grant, so nothing changes.
+    const changed = grant.map((a) => (a === "https://example.org/grant" ? "https://example.org/another" : a));
+    const out = describe("zz-describe-entry", ...changed, "--write");
+    assert.equal(out.status, 2);
+    assert.match(out.stderr, /nothing written: .*Via is https:\/\/example\.org\/grant.*zz-describe-entry\.yaml records a different grant/);
+    assert.equal(readFileSync(manifest, "utf8"), before);
+    assert.equal(readFileSync(f.entry, "utf8"), entry);
+
+    // A grant narrowed to English, while the pack ships Spanish too: refused, nothing written.
+    const narrowed = describe("zz-describe-entry", ...GRANT, "--permission-status", "granted", "--permission-languages", "en", "--write");
+    assert.equal(narrowed.status, 2);
+    assert.match(narrowed.stderr, /lacks permission for es/);
+    assert.equal(readFileSync(manifest, "utf8"), before);
+
+    // A curated legacy PERMISSION.md in its own words, grant unchanged: kept, and the run succeeds.
+    const legacy = "# Permission\n\nBluefire allowed this pack on the Digital Discord server.\n";
+    writeFileSync(join(f.pack, "PERMISSION.md"), legacy);
+    assert.equal(describe("zz-describe-entry", ...grant, "--write").status, 0);
+    assert.equal(readFileSync(join(f.pack, "PERMISSION.md"), "utf8"), legacy);
+  } finally {
+    f.cleanup();
+  }
+});

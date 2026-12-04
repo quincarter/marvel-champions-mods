@@ -397,32 +397,44 @@ if (flags.get("write")) {
       .filter((line) => line.trim() !== "" && !line.includes(TODO))
       .every((line) => draft.includes(line));
   };
-  if (result.files["pack.json"].includes(TODO)) {
-    console.error("not writing pack.json: it would contain a TODO placeholder. Pass --creator \"Name\" (and --name via pack.json) first.");
-    process.exitCode = 2;
-  } else writeFileSync("pack.json", result.files["pack.json"]);
-  for (const path of ["CREDITS.md", "PERMISSION.md"]) {
-    if (placeholder(path)) writeFileSync(path, result.files[path]);
-    else console.error(`kept your ${path} (it has lines written by hand; fill its TODOs there, or pass --force to replace it)`);
+  // A granted permission must agree everywhere it is recorded before anything is written: pack.json (the draft),
+  // PERMISSION.md (new or kept) and the registry entry (new or the maintainer's). Checked when the grant is new or
+  // changed, or the pack ships a language it does not cover; an unchanged legacy record is left as it is.
+  const keepEntry = existsSync(entryPath);
+  const resultingPermission = placeholder("PERMISSION.md") ? result.files["PERMISSION.md"] : readFileSync("PERMISSION.md", "utf8");
+  const facts = (p) => (p ? JSON.stringify([p.status, p.by, p.date, p.evidence, p.scope, [...(p.languages ?? [])].sort()]) : "");
+  const grantChanged = facts(existing.permission) !== facts(packJson.permission);
+  const entryGrant = (text) => text.split(/\r?\n/).filter((l) => /^ {2}(by|evidence|date):/.test(l)).join("\n");
+  const conflicts = [];
+  if (permissionStatus === "granted" && (grantChanged || !keepEntry || uncoveredLanguages.length > 0)) {
+    if (entryMissing.length > 0) conflicts.push(`the permission record lacks ${entryMissing.join("; ")}`);
+    const fileConflicts = permissionFileConflicts(resultingPermission);
+    if (fileConflicts.length > 0) conflicts.push(`PERMISSION.md does not record this grant (${fileConflicts.join("; ")}); update it (or pass --force)`);
+    if (keepEntry && entryGrant(readFileSync(entryPath, "utf8")) !== entryGrant(registry))
+      conflicts.push(`packs/${id}.yaml records a different grant (by, evidence, date); the entry is the maintainer's: reconcile it by hand`);
   }
-  if (existsSync(entryPath)) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
-  else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);
-  else if (entryMissing.length > 0) {
-    console.error(`not writing packs/${id}.yaml: the permission record lacks ${entryMissing.join("; ")}`);
+  if (conflicts.length > 0) {
+    // Nothing is written: a manifest claiming a grant that its evidence does not record would mislead the review.
+    console.error(`nothing written: ${conflicts.join("; ")}`);
     process.exitCode = 2;
+  } else {
+    if (result.files["pack.json"].includes(TODO)) {
+      console.error("not writing pack.json: it would contain a TODO placeholder. Pass --creator \"Name\" (and --name via pack.json) first.");
+      process.exitCode = 2;
+    } else writeFileSync("pack.json", result.files["pack.json"]);
+    for (const path of ["CREDITS.md", "PERMISSION.md"]) {
+      if (placeholder(path)) writeFileSync(path, result.files[path]);
+      else console.error(`kept your ${path} (it has lines written by hand; fill its TODOs there, or pass --force to replace it)`);
+    }
+    if (keepEntry) console.error(`kept packs/${id}.yaml (the entry is the maintainer's; edit it by hand)`);
+    else if (registry.includes(TODO)) console.error(`not writing packs/${id}.yaml: it would contain a TODO placeholder`);
+    else if (entryMissing.length > 0) {
+      console.error(`not writing packs/${id}.yaml: the permission record lacks ${entryMissing.join("; ")}`);
+      process.exitCode = 2;
+    } else if (!entryFolderMatches) {
+      console.error(`not writing packs/${id}.yaml: this folder is not packs/${id}/ (pack.json's id and the folder must match)`);
+      process.exitCode = 2;
+    } else writeFileSync(entryPath, registry);
+    console.error(`wrote pack.json, CREDITS.md and PERMISSION.md; ${todos.length} TODO(s) remain`);
   }
-  else if (!entryFolderMatches) {
-    console.error(
-      `not writing packs/${id}.yaml: this folder is not packs/${id}/ (pack.json's id and the folder must match)`,
-    );
-    process.exitCode = 2;
-  }
-  else if (permissionFileConflicts(readFileSync("PERMISSION.md", "utf8")).length > 0) {
-    // The entry cites PERMISSION.md: write it only when the file on disk (new or kept) records the same grant.
-    console.error(
-      `not writing packs/${id}.yaml: PERMISSION.md does not record this grant (${permissionFileConflicts(readFileSync("PERMISSION.md", "utf8")).join("; ")}); update it (or pass --force) first`,
-    );
-    process.exitCode = 2;
-  } else writeFileSync(entryPath, registry);
-  console.error(`wrote pack.json, CREDITS.md and PERMISSION.md; ${todos.length} TODO(s) remain`);
 }

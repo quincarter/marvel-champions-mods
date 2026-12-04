@@ -20,8 +20,10 @@ node .agents/skills/validate-and-fix/scripts/check.mjs --pack <id> --publish  # 
 
 Without `--publish` a pass is a local authoring pass only. `--publish` adds the registry's own preflight
 (`scripts/build-entry.sh`) as a `registry` step: a `DRAFT` file or `requires.packs` fails it, even though
-`mc-pack validate --publish` alone passes a draft (it skips the permission check for one). Only a `--publish` pass
-means the pack is ready for its pull request.
+`mc-pack validate --publish` alone passes a draft (it skips the permission check for one). When that step fails, the
+pack's code is never run: `validate` and `test` are reported as skipped, as `build-entry.sh` would. Only a full
+`--publish` pass (games included) means the pack is ready for its pull request: `--publish --no-test` ends as
+**Partial** and exits 1.
 
 Output: one section per step (`validate`, `test`) with `[problem]`, `[unscripted]`, `[game]` and `[untested]`
 lines. A broken pack is not played, so `test` is skipped when the others fail. Exit code 0 only when everything passes

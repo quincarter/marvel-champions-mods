@@ -117,6 +117,8 @@ export function run(bin, args, options = {}) {
     const pkg = existsSync(join(sdk, "package.json")) ? readJson(join(sdk, "package.json")) : undefined;
     const rel = typeof pkg?.bin === "string" ? pkg.bin : pkg?.bin?.["mc-pack"];
     entry = rel ? join(sdk, rel) : undefined;
+    // Tests only: a stand-in CLI, to check which steps run a pack's code at all.
+    if (process.env.MC_PACK_CLI) entry = process.env.MC_PACK_CLI;
   }
   if (!entry || !existsSync(entry)) {
     return { status: 1, stdout: "", stderr: `${bin} is not installed: run \`npm ci\` at the repo root first` };
