@@ -104,6 +104,7 @@ import {
   youHaveTrait,
   yourIdentity,
   zone,
+  zoneCountOf,
 } from "@mc/mod-sdk";
 
 // The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (night-thrasher-dh).
@@ -160,14 +161,16 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Response: After Mister Fantastic enters play, remove 1 threat from each scheme or add the top card of your discard
-  // pile to your hand." Quasar (21047) for the threat; Domino (next_evol) for the top of the discard pile.
+  // pile to your hand." Quasar (21047) for the threat; Domino (next_evol) for the top of the discard pile. The discard
+  // option needs a card in the discard pile (RRG 1.8 "Choose (Option)", p. 12: an option that cannot be at least
+  // partially resolved cannot be chosen), read as Wonder Fans (`wonder_man` 58007) does, `zoneCountOf("discard")`.
   "x.invisible-woman-dh.02.mister-fantastic-response": response(
     on.entersPlay("self"),
     chooseOne(
       option("Remove 1 threat from each scheme", removeThreat(1, each(query("scheme")))),
       option(
         "Add the top card of your discard pile to your hand",
-        { when: valueAtLeast(handCountOf(you), 0) },
+        { when: valueAtLeast(zoneCountOf("discard", you), 1) },
         moveCards(zone("discard", you, { top: 1 }), "hand"),
       ),
     ),
@@ -298,9 +301,12 @@ export default definePackAbilities({
 
   // "Hero Action (attack): Choose 2 of the following (you may choose the same option twice): Deal 4 damage to an enemy.
   // / Stun an enemy." One attack ability, as Fists of Fury (64004, "Deal 1 damage to an enemy" three times): its first
-  // damage is the attack (`attack`: retaliate and "after you attack" answer it once), a second damage is dealt as that
-  // card's later instructions are (`dealDamage`), and every enemy is picked as an attack's target is (guard checked
-  // each time, owner ruling Q49; a stun picks any enemy, as the original). The three ways to choose 2 are the options; damage resolves before a stun, so a guard
+  // damage is the attack (`attack`), a second damage is dealt as that card's later instructions are (`dealDamage`),
+  // and every enemy is picked as an attack's target is (guard checked each time, owner ruling Q49; a stun picks any
+  // enemy, as the original). The engine's "(attack)" lifecycle (#1204 `resolve/attack-ability.ts`; RRG 1.8 "Attack
+  // (Player Ability Type)", p. 10; owner ruling Q47) makes the later `dealDamage` to an enemy that attack's damage
+  // (`fromAttack`, its keywords and "from each attack" rules), attacks each enemy hit once, and finishes the attack
+  // (retaliate, "after you attack") only after the ability's last instruction: no grouped-attack primitive is needed. The three ways to choose 2 are the options; damage resolves before a stun, so a guard
   // minion defeated by it frees the villain for the stun. (Before: `repeatTimes(2, chooseOne(...))` made two attacks,
   // and a retaliate enemy hit twice dealt its retaliate twice: PR #93 review.)
   "x.invisible-woman-dh.11.psionic-fields-action": heroAction(

@@ -38,5 +38,6 @@ Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204): Forcefu
 
 - **Force Shields** gives its tough cards to any friendly characters, any player's (Quin, 2026-12-04), each one that can
   still take a tough card. X is the number of [physical] cards discarded, at least 1.
-- **Psionic Fields** is one attack: its first damage is the attack (retaliate answers it once), as Fists of Fury
-  (64004).
+- **Psionic Fields** is one attack, as Fists of Fury (64004): its second damage is that attack's damage too (the
+  engine's "(attack)" ability lifecycle, owner ruling Q47), so each enemy hit is attacked once, retaliates once after
+  both hits, and the attack's keywords (Flying Disk's ranged) reach both.

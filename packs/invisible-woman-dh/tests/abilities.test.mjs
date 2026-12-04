@@ -251,6 +251,40 @@ test("02 Mister Fantastic: or the top card of your discard pile to your hand", (
   assert.equal(t.zoneKind(top), "discard", "Hulk is under the resources paid, not the top card");
 });
 
+/** Empties the player's discard pile (the resources paid for Mister Fantastic land there before his response). */
+const emptyDiscard = (t) =>
+  t.update((s) => ({ ...s, players: s.players.map((p) => (p.playerId === t.player ? { ...p, discard: [] } : p)) }));
+
+test("02 Mister Fantastic: with an empty discard pile, only the threat option can be chosen", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 5);
+  t.giveResources(2);
+  t.play(t.hand("02"));
+  emptyDiscard(t);
+  const hand = handSize(t);
+  respond(t, "02.mister-fantastic-response");
+  // An option that cannot be at least partially resolved cannot be chosen (RRG 1.8 "Choose (Option)", p. 12): the
+  // threat option is the only one, so no choice is asked.
+  assert.equal(t.prompt, null, `offered: ${t.options().join(" | ")}`);
+  assert.equal(t.threat(t.mainScheme), 4);
+  assert.equal(handSize(t), hand);
+});
+
+test("02 Mister Fantastic: with no threat to remove, the top card of the discard pile comes back", () => {
+  const t = setup();
+  t.setThreat(t.mainScheme, 0);
+  t.giveResources(2);
+  t.play(t.hand("02"));
+  const [top, under] = t.state.players.find((p) => p.playerId === t.player).discard; // the top card is the first
+  respond(t, "02.mister-fantastic-response");
+  // A player card's option that cannot be at least partially resolved cannot be chosen (RRG 1.8 "Choose (Option)",
+  // p. 12): with no threat on any scheme the discard option is the only one, so no choice is asked.
+  assert.equal(t.prompt, null, `offered: ${t.options().join(" | ")}`);
+  assert.equal(t.zoneKind(top), "hand");
+  assert.equal(t.zoneKind(under), "discard");
+  assert.equal(t.threat(t.mainScheme), 0);
+});
+
 // -- 03 Central City Estate -------------------------------------------------------------------------------------------
 
 test("03 Central City Estate: +1 REC (Sue Storm recovers 4)", () => {
@@ -617,6 +651,72 @@ test("11 Psionic Fields: guard: with a guard minion engaged, the villain is no d
   settle(t);
   assert.equal(t.zoneKind(merc), "encounterDiscard");
   assert.equal(t.damage(t.villain), 4);
+});
+
+/**
+ * The resolved `attack` trigger event of this play: the attack's "after ... attacks" window. Per the #1204 attack
+ * lifecycle (engine `resolve/attack-ability.ts`, RRG 1.8 "Attack (Player Ability Type)", p. 10; owner ruling Q47),
+ * a later `dealDamage` of an "(attack)" ability to an enemy is that attack's damage, and the attack finishes after the
+ * ability's last instruction.
+ */
+const attackAfter = (t) =>
+  t.events.filter((e) => e.type === "triggerEvent" && e.event.kind === "attack" && e.phase === "resolved").at(-1);
+const indexOf = (t, pred) => t.events.findIndex(pred);
+
+test("11 Psionic Fields: a different second enemy is attacked by the same attack; each retaliates once, after both hits", () => {
+  const t = setup({ form: PSIONIC });
+  const first = minion(t, BLACK_WIDOW);
+  const second = minion(t, BLACK_WIDOW);
+  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  assert.equal(t.damage(first), 4);
+  assert.equal(t.damage(second), 4);
+  assert.equal(t.damage(t.identity), 2, "retaliate 1 from each enemy attacked");
+  const hits = t.eventsOf("damageDealt").filter((e) => !e.retaliate);
+  assert.deepEqual(hits.map((e) => e.targetInstanceId), [first, second]);
+  const fromAttack = t.events.filter((e) => e.type === "triggerEvent" && e.event.kind === "dealDamage" && e.phase === "initiated" && !e.event.retaliate);
+  assert.deepEqual(fromAttack.map((e) => e.event.fromAttack), [true, true], "both instances are the attack's damage");
+  const after = attackAfter(t);
+  assert.deepEqual(after.event.attacked, [first, second], "one attack, against both enemies");
+  assert.equal(after.event.results.damage, 8, "its results read both instances");
+  const secondHit = indexOf(t, (e) => e.type === "damageDealt" && e.targetInstanceId === second && !e.retaliate);
+  const firstRetaliate = indexOf(t, (e) => e.type === "damageDealt" && e.retaliate);
+  assert.ok(secondHit < firstRetaliate, "retaliate (RRG p. 10 step 7) comes after the second hit");
+  assert.ok(secondHit < t.events.indexOf(after), "the after-attack window opens after the second hit, not after the first");
+});
+
+test("11 Psionic Fields: Flying Disk's ranged reaches the second hit too (no retaliate from either enemy)", () => {
+  const t = setup({ form: PSIONIC });
+  t.inPlay("05", { attachTo: t.identity });
+  const first = minion(t, BLACK_WIDOW);
+  const second = minion(t, BLACK_WIDOW);
+  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  assert.equal(t.damage(first), 4);
+  assert.equal(t.damage(second), 4);
+  assert.equal(t.damage(t.identity), 0, "the attack is ranged: neither enemy retaliates");
+});
+
+test("11 Psionic Fields: an enemy defeated by the first hit does not retaliate; the second enemy does", () => {
+  const t = setup({ form: PSIONIC });
+  const whip = minion(t, WHIPLASH); // HP 4, Retaliate 1
+  const widow = minion(t, BLACK_WIDOW);
+  psionicFields(t, /Deal 4 damage to an enemy, twice/, whip, widow);
+  assert.equal(t.zoneKind(whip), "encounterDiscard");
+  assert.equal(t.damage(widow), 4);
+  assert.equal(t.damage(t.identity), 1, "only Black Widow, still in play after the attack, retaliates");
+  assert.deepEqual(attackAfter(t).event.attacked, [whip, widow]);
+});
+
+test("11 Psionic Fields: the first hit prevented (tough) still attacks that enemy: it retaliates, the second hit lands", () => {
+  const t = setup({ form: PSIONIC });
+  const first = minion(t, BLACK_WIDOW);
+  const second = minion(t, BLACK_WIDOW);
+  t.setStatus(first, "tough", 1);
+  psionicFields(t, /Deal 4 damage to an enemy, twice/, first, second);
+  assert.equal(t.damage(first), 0);
+  assert.equal(t.statuses(first).tough, 0);
+  assert.equal(t.damage(second), 4);
+  assert.equal(t.damage(t.identity), 2, "both enemies were attacked");
+  assert.equal(attackAfter(t).event.results.damage, 4);
 });
 
 test("11 Psionic Fields: Psionic form only", () => {
