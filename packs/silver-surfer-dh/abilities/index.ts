@@ -272,6 +272,11 @@ export default definePackAbilities({
   // Surfboard is discarded as the card is played, before the flip, and only while you control it. "Then" (RRG 1.8
   // "Then", p. 44): the choice resolves only if the flip happened, read with `changeForm`'s `bind` and `<bind>.changed`
   // (game PR #1204, #1173, the engine-only example `engine-only.change-form-if-changed`, Spectral Shift).
+  // The optional discard is part of the effect, not a cost or a play-time election in the `cardBeingPlayed` window
+  // (review 4806039845): the sentence has no "→" and is not "As an additional cost to play" (RRG 1.8 "Cost", p. 13), so
+  // it is the card's ability, which an effect that cancels the event (Counterspell 09030, `cancelIt()`) stops before
+  // anything resolves: the Surfboard stays in play (RRG 1.8 "Cancel", p. 11). No scripted base card in the game's pool
+  // (packages/cards/src) has this wording, and no FFG ruling in the game's rulings docs addresses it.
   "x.silver-surfer-dh.09.silver-up-action": alterEgoAction(
     chooseOne(
       option(

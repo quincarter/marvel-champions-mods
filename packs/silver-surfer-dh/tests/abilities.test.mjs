@@ -693,6 +693,34 @@ test("09 Silver Up: when the flip is prevented (All Tied Up), nothing is chosen"
   assert.equal(u.exhausted(u.identity), true);
 });
 
+// Review 4806039845: "When you play this card, you may discard The Silver Surfboard, then choose two instead" has no
+// "→" and is not "As an additional cost to play" (RRG 1.8 "Cost", p. 13; "Additional Costs"), so it is part of the
+// card's ability, the effect that resolves as the event is played, not a cost or election made in the
+// `cardBeingPlayed` window. RRG 1.8 "Cancel" (p. 11): "If the effects of an event card are canceled, the card is still
+// considered played, and it is discarded": so when Counterspell (09030, Forced Interrupt: "When you play an event,
+// cancel its effects") cancels Silver Up, nothing of its text resolves, the Surfboard included.
+test("09 Silver Up canceled by Counterspell: the Surfboard stays in play, no flip, no Surfboard interrupt", () => {
+  const t = setup({ form: "alterEgo" });
+  const board = t.inPlay(WILD);
+  const spell = t.inPlay("09030", { attachTo: t.identity }); // Counterspell, attached to your hero
+  const up = t.hand("09");
+  playPaying(t, up, [ENERGY, ENERGY_2]);
+  const seen = [];
+  for (let i = 0; i < 20 && t.prompt; i++) {
+    seen.push(...t.options());
+    assert.equal(offers(t, "03.the-silver-surfboard-interrupt"), false);
+    if (t.prompt.minSelections === 0) t.decline();
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  assert.equal(seen.some((l) => /Discard The Silver Surfboard|Choose one|Draw 2 cards/.test(l)), false);
+  assert.equal(t.zoneKind(board), "playArea");
+  assert.equal(t.hostOf(board) ?? null, null);
+  assert.equal(t.zoneKind(up), "discard"); // still played, and discarded
+  assert.notEqual(t.zoneKind(spell), "playArea"); // "Then, discard this card": it resolved (staged copy, owned by you)
+  assert.equal(form(t), "alterEgo");
+  assert.equal(handSize(t), 0);
+});
+
 test("09 Silver Up: an Alter-Ego Action, not playable in hero form", () => {
   const t = setup();
   t.giveResources(1);

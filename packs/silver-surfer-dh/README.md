@@ -32,6 +32,10 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   names Silver Surfer, the hero face, so it can be paid only in hero form: when Silver Up discards the Surfboard while
   you are Norrin Radd, it does not draw. (Open question for the rules expert; see below.)
 - **Silver Up** resolves its choice only if the flip to Silver Surfer happened (RRG 1.8 "Then", p. 44).
+- **Silver Up's "you may discard The Silver Surfboard"** is part of the event's effect, made as it resolves (before
+  the flip), not a cost or a choice made in the "when you play" interrupt window: it has no "→" and is not "As an
+  additional cost". So when its effects are canceled (Counterspell), the Surfboard stays in play and nothing else of
+  the card resolves; Silver Up is still played and discarded (RRG 1.8 "Cancel", p. 11).
 
 ## Engine version
 
