@@ -116,16 +116,14 @@ const NAMOR_PLAYER = playersWhere(
 
 /** "The ally you control" (Incited Conflict). */
 const ALLY_YOU_CONTROL = query("ally", { controller: "you" });
-/** Incited Conflict's chosen ally, while it is still in play. */
-const THE_ALLY_IN_PLAY = exists(query("ally", { inSlot: "ally" }));
 /**
  * "… or discard it. If no ally was discarded this way, this card gains surge.": `discard`'s `bind` holds only the cards
  * that discard really put in a discard pile, read with `refMatches(..., { anywhere: true })` as the SDK documents it.
- * The discard is guarded on the ally still being in play: the engine's `discard` of a chosen card that has since gone
- * to a hand discards it from there.
+ * A chosen ally that has left play (back to its hand) is not discarded (RRG 1.8 "In Play and Out of Play", p. 23;
+ * the SDK's discard from play acts only on cards in play, game PR #1210).
  */
 const DISCARD_THE_ALLY = [
-  ifThen(THE_ALLY_IN_PLAY, discard(chosen("ally"), { bind: "gone" })),
+  discard(chosen("ally"), { bind: "gone" }),
   ifThen(not(refMatches(chosen("gone"), query("ally"), { anywhere: true })), surge()),
 ];
 
