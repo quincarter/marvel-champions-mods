@@ -27,8 +27,10 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 
   Restore the originals once `requires.packs` is supported.
 
-- **H.E.R.B.I.E.'s second Action.** "Draw X cards, then discard X cards" prints no bound for X; it is at most the
-  cards left in your deck (Quin, 2026-12-04), so the draw never runs the deck out.
+- **H.E.R.B.I.E.'s second Action (custom ruling, not rules as written).** "Draw X cards, then discard X cards" prints
+  no bound for X, and by the official rules a draw goes on after the deck reshuffles. We play it as: X cannot exceed
+  the number of cards in your deck when the ability is initiated (Quin, 2026-12-04). This follows the author's own
+  description of the card (BoardGameGeek, 2021-11-12) as drawing the rest of your deck and discarding as many.
 
 ## Abilities waiting for the engine
 
