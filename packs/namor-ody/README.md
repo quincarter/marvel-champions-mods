@@ -37,3 +37,7 @@ option of `zone`, game #1176) and Neptune's Trident's Hero Response (`after.youP
 
 `tests/abilities.test.mjs` has a targeted ability test (`abilityTest`) for each scripted ability: run
 `node --test "packs/namor-ody/tests/*.test.mjs"`.
+
+Known engine gap (reported to the SDK; its test is marked `todo`): Lead from the Front's "each character that player
+controls gets …" does not count as targeting Namor, so Arrogance is not heard for it, although the engine counts a
+character named by a group as targeted elsewhere.

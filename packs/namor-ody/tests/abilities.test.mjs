@@ -159,6 +159,141 @@ test("01a Arrogance: not Namor's own event (First Aid), not a support (Med Team)
   assert.equal(handCount(v), 1, "Arrogance is on the hero face");
 });
 
+
+// Arrogance is heard once per resolution of an ability, before its effect (game PR #1204, #1177, RRG 1.8 "Target",
+// p. 42). Base cards: Wong (09002, ally, "Action: Exhaust Wong → choose to either heal 1 damage from your identity or
+// …"), Tenacity (01093, upgrade, "Hero Action: Spend a [physical] resource and discard this card → ready your hero"),
+// Adrenal Stims (04155, upgrade, "Hero Action: … → ready your hero and heal 5 damage from them").
+const WONG = "09002";
+const TENACITY = "01093";
+const ADRENAL_STIMS = "04155";
+
+/** Each hand card's discard and each heal of the identity, in order, from the events. */
+const discardsAndHeals = (t, handCards) =>
+  t.events
+    .filter((e) => (e.type === "cardMoved" && handCards.includes(e.instanceId)) || (e.type === "damageHealed" && e.targetInstanceId === t.identity))
+    .map((e) => (e.type === "cardMoved" ? "discard" : "heal"));
+
+test("01a Arrogance: two separate Actions (Mantis used twice, then Wong) discard one card each, each before its heal", () => {
+  const t = abilityTest(pack);
+  const mantis = t.inPlay(MANTIS);
+  const wong = t.inPlay(WONG);
+  t.setDamage(t.identity, 9);
+  const hand = [t.hand(ENERGY), t.hand(MENTAL), t.hand(PHYSICAL), t.hand(ENERGY)];
+  const toNamor = (x) => (x.options().includes("Namor") ? "Namor" : undefined);
+  useBase(t, mantis, "19002.mantis-action");
+  drive(t, toNamor);
+  assert.equal(handCount(t), 3);
+  t.setExhausted(mantis, false);
+  useBase(t, mantis, "19002.mantis-action");
+  drive(t, toNamor);
+  assert.equal(handCount(t), 2, "a second use of the same Action is a second resolution: a second discard");
+  useBase(t, wong, "09002.wong-action");
+  drive(t, (x) => (x.options().includes("Heal 1 damage from your identity") ? "Heal 1 damage from your identity" : undefined));
+  assert.equal(handCount(t), 1);
+  assert.equal(t.damage(t.identity), 9 - 3 - 3 - 1);
+  assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 3);
+  assert.deepEqual(discardsAndHeals(t, hand), ["discard", "heal", "discard", "heal", "discard", "heal"]);
+});
+
+test("01a Arrogance: an upgrade's Hero Action on your hero is Namor's own (Tenacity; Adrenal Stims readies and heals him: no discard)", () => {
+  for (const code of [TENACITY, ADRENAL_STIMS]) {
+    const t = abilityTest(pack);
+    const upgrade = t.inPlay(code);
+    t.setDamage(t.identity, 8);
+    t.setExhausted(t.identity);
+    const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+    const pay = code === TENACITY ? [t.hand(PHYSICAL)] : [];
+    useBase(t, upgrade, code === TENACITY ? "01093.tenacity-action" : t.legal().map((a) => a.action).find((a) => a.instanceId === upgrade).abilityId, pay);
+    drive(t);
+    assert.equal(t.exhausted(t.identity), false, `${code}: Namor readied`);
+    assert.equal(t.damage(t.identity), code === TENACITY ? 8 : 3);
+    assert.deepEqual(hand.map((id) => t.zoneKind(id)), ["hand", "hand"], `${code}: nothing discarded`);
+  }
+});
+
+
+// Two seats (SDK 1.4.0-pr1204.5 `players`): p2 plays Spider-Man (the first Core precon). Base cards: Morale Boost
+// (29019, "Hero Action: Choose a hero. … that hero gets +1 THW, +1 ATK, and +1 DEF"), Cargo Hold (16170, upgrade, "Hero
+// Action: Exhaust Cargo Hold → heal 1 damage from a friendly character. …"), Lead from the Front (01070, "Hero Action:
+// Choose a player. Each character that player controls gets +1 THW and +1 ATK until the end of the phase").
+const MORALE_BOOST = "29019";
+const CARGO_HOLD = "16170";
+const LEAD_FROM_THE_FRONT = "01070";
+const pickNamor = (x) => (x.options().includes("Namor") ? "Namor" : x.options().includes("p1") ? "p1" : undefined);
+
+test("01a Arrogance (two seats): another player's event (First Aid) on Namor: one discard, before the heal", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as(2);
+  t.setDamage(t.identity, 5);
+  const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+  const aid = p2.hand(FIRST_AID);
+  p2.play(aid, { pay: p2.giveResources(1) });
+  drive(t, pickNamor);
+  assert.equal(t.damage(t.identity), 3);
+  assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 1);
+  assert.deepEqual(discardsAndHeals(t, hand), ["discard", "heal"]);
+  assert.equal(t.zoneKind(aid), "discard");
+});
+
+test("01a Arrogance (two seats): one ability naming Namor in three effects (Morale Boost) discards once; two of them, twice", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as(2);
+  const hand = [t.hand(MENTAL), t.hand(MENTAL), t.hand(MENTAL)];
+  p2.play(p2.hand(MORALE_BOOST), { pay: p2.giveResources(1) });
+  drive(t, pickNamor);
+  assert.equal(handCount(t), 2, "targeted once per resolution");
+  t.setThreat(t.mainScheme, 10);
+  t.basicThwart(t.identity, t.mainScheme);
+  drive(t);
+  assert.equal(t.threat(t.mainScheme), 7, "THW 2 + 1: the boost resolved on Namor");
+  p2.play(p2.hand(MORALE_BOOST), { pay: p2.giveResources(1) });
+  drive(t, pickNamor);
+  assert.equal(handCount(t), 1, "a second Morale Boost is a separate resolution");
+  assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 2);
+});
+
+test("01a Arrogance (two seats): another player's upgrade's Hero Action (Cargo Hold, performed by their hero) on Namor discards", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as(2);
+  t.setDamage(t.identity, 5);
+  const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+  const hold = p2.inPlay(CARGO_HOLD);
+  p2.do({ type: "useAbility", playerId: "p2", cardInstanceId: hold, abilityId: "16170.cargo-hold-action", payment: [] });
+  drive(t, pickNamor);
+  assert.equal(t.damage(t.identity), 4);
+  assert.deepEqual(discardsAndHeals(t, hand), ["discard", "heal"]);
+});
+
+test("01a Arrogance (two seats): another player's support's Action on Namor is no character's (Med Team): no discard", () => {
+  const t = abilityTest(pack, { players: [{}] });
+  const p2 = t.as(2);
+  t.setDamage(t.identity, 5);
+  const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+  const med = p2.inPlay(MED_TEAM);
+  p2.setCounter(med, "medical", 3);
+  p2.do({ type: "useAbility", playerId: "p2", cardInstanceId: med, abilityId: "01080.med-team-action", payment: [] });
+  drive(t, pickNamor);
+  assert.equal(t.damage(t.identity), 3);
+  assert.deepEqual(hand.map((id) => t.zoneKind(id)), ["hand", "hand"]);
+});
+
+// Game PR #1204's targeting contract (`resolve/targeted.ts`) counts a character named by a group ("each hero") as
+// targeted, but Lead from the Front's "each character that player controls" (`modifyStatOf` over a group) announces no
+// target, so Arrogance is not heard although the +1 THW reaches Namor.
+test(
+  "01a Arrogance (two seats): Lead from the Front choosing Namor's player names him in a group: one discard",
+  { todo: "SDK: modifyStatOf over a group raises no targetChosen (#1177 counts group refs as targets)" },
+  () => {
+    const t = abilityTest(pack, { players: [{}] });
+    const p2 = t.as(2);
+    const hand = [t.hand(MENTAL), t.hand(MENTAL)];
+    p2.play(p2.hand(LEAD_FROM_THE_FRONT), { pay: p2.giveResources(2) });
+    drive(t, pickNamor);
+    assert.equal(hand.filter((id) => t.zoneKind(id) === "discard").length, 1);
+  },
+);
+
 // ===========================================================================================================
 // 01b Namor McKenzie: Deep +2 REC, Symbol of Royalty
 // ===========================================================================================================
@@ -281,6 +416,104 @@ test("04 Imperius Rex!: the other option removes 1 threat; not offered for a rec
   u.setDamage(u.identity, 4);
   u.basicRecover();
   assert.ok(!u.options().includes("Imperius Rex!"), "a Hero Interrupt");
+});
+
+
+/** The order of these card moves and deck events: `<id>:<zone>`, `shuffle`, `dealt`. */
+const moveOrder = (t, ids) =>
+  t.events
+    .filter((e) => (e.type === "cardMoved" && ids.includes(e.instanceId)) || e.type === "deckShuffled" || e.type === "encounterCardDealt")
+    .map((e) => (e.type === "cardMoved" ? `${e.instanceId}:${e.to.kind}` : e.type === "deckShuffled" ? "shuffle" : "dealt"));
+
+test("04 Imperius Rex!: one card left: it is added to hand, the deck resets, and nothing of the new deck is discarded", () => {
+  const t = abilityTest(pack);
+  const rex = t.hand("04");
+  setDeck(t, 0);
+  const last = t.deckTop(MED_TEAM);
+  const pile = [t.discard(MENTAL), t.discard(PHYSICAL)];
+  t.basicAttack(t.identity, t.villain);
+  t.answer("Imperius Rex!");
+  drive(t, (x) => (x.options().includes("Deal 1 damage to an enemy") ? "Deal 1 damage to an enemy" : x.options().includes("Rhino") ? "Rhino" : undefined));
+  assert.equal(t.zoneKind(last), "hand");
+  assert.deepEqual(pile.map((id) => t.zoneKind(id)), ["deck", "deck"], "the reset deck keeps both cards");
+  assert.equal(deckCount(t), 2);
+  assert.equal(t.zoneKind(rex), "discard", "the deck reset before Imperius Rex! entered the discard pile");
+  assert.equal(t.eventsOf("encounterCardDealt").length, 1, "one encounter card for the reset");
+  assert.deepEqual(moveOrder(t, [last, rex]), [`${rex}:resolving`, `${last}:hand`, "shuffle", "dealt", `${rex}:discard`]);
+});
+
+test("04 Imperius Rex!: two cards left: the other is discarded, then the deck resets with it; nothing else is discarded", () => {
+  const t = abilityTest(pack);
+  const rex = t.hand("04");
+  setDeck(t, 0);
+  const second = t.deckTop(FIRST_AID);
+  const first = t.deckTop(MED_TEAM);
+  const pile = [t.discard(MENTAL)];
+  t.basicAttack(t.identity, t.villain);
+  t.answer("Imperius Rex!");
+  drive(t, (x) => {
+    if (x.options().includes("Deal 1 damage to an enemy")) return "Deal 1 damage to an enemy";
+    if (x.options().includes("Rhino")) return "Rhino";
+    if (promptKind(x) === "chooseCards") return "First Aid";
+    return undefined;
+  });
+  assert.equal(t.zoneKind(second), "hand", "kept");
+  assert.equal(t.zoneKind(first), "deck", "discarded, then shuffled into the new deck");
+  assert.equal(t.zoneKind(pile[0]), "deck");
+  assert.equal(deckCount(t), 2);
+  assert.equal(t.zoneKind(rex), "discard");
+  assert.equal(t.eventsOf("encounterCardDealt").length, 1);
+  assert.deepEqual(moveOrder(t, [first, second, rex]), [
+    `${rex}:resolving`,
+    `${second}:hand`,
+    `${first}:discard`,
+    "shuffle",
+    "dealt",
+    `${rex}:discard`,
+  ]);
+});
+
+test("04 Imperius Rex!: three or more cards: only the two looked at move; the third stays on top", () => {
+  const t = abilityTest(pack);
+  setDeck(t, 0);
+  const third = t.deckTop(MED_TEAM);
+  const second = t.deckTop(FIRST_AID);
+  const first = t.deckTop(MANTIS);
+  t.hand("04");
+  t.basicAttack(t.identity, t.villain);
+  t.answer("Imperius Rex!");
+  drive(t, (x) => {
+    if (x.options().includes("Deal 1 damage to an enemy")) return "Deal 1 damage to an enemy";
+    if (x.options().includes("Rhino")) return "Rhino";
+    if (promptKind(x) === "chooseCards") return "Mantis";
+    return undefined;
+  });
+  assert.deepEqual([first, second, third].map((id) => t.zoneKind(id)), ["hand", "discard", "deck"]);
+  assert.deepEqual(me(t).deck, [third]);
+  assert.equal(t.eventsOf("encounterCardDealt").length, 0);
+});
+
+test("04 Imperius Rex!: with no threat on any scheme only the damage option is offered; damage a tough card prevents still lets the look resolve", () => {
+  const t = abilityTest(pack);
+  t.hand("04");
+  t.setThreat(t.mainScheme, 0);
+  t.setStatus(t.villain, "tough", 1);
+  const second = t.deckTop(FIRST_AID);
+  const first = t.deckTop(MED_TEAM);
+  t.basicAttack(t.identity, t.villain);
+  t.answer("Imperius Rex!");
+  const kinds = [];
+  drive(t, (x) => {
+    kinds.push(promptKind(x));
+    if (x.options().includes("Rhino")) return "Rhino";
+    if (promptKind(x) === "chooseCards") return "Med Team";
+    return undefined;
+  });
+  assert.ok(!kinds.includes("chooseOption"), "no choice: the threat option is not offered");
+  assert.equal(t.statuses(t.villain).tough, 0, "the 1 damage was prevented by the tough card");
+  assert.equal(t.damage(t.villain), 2, "only the basic attack's damage");
+  assert.equal(t.eventsOf("thenSkipped").length, 0);
+  assert.deepEqual([first, second].map((id) => t.zoneKind(id)), ["hand", "discard"]);
 });
 
 // ===========================================================================================================

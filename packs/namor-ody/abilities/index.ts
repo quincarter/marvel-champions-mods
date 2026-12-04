@@ -192,7 +192,9 @@ export default definePackAbilities({
   // scheme. Then, look at the top 2 cards of your deck. Add one to your hand and discard the other." Modeled on Rapid
   // Growth (13005, "Hero Interrupt: When you use a basic power": `on.basicPowerUsing(YOUR_IDENTITY)`, any of THW, ATK
   // or DEF), Metro P.D. (32171b) for the choice, and Tony Stark A.I. (29011) for the look; the two looked-at cards are
-  // held in one slot so the discard is the other one even with a single card left (Heimdall's look, 06020).
+  // held in one slot so the discard is the other one even with a single card left (Heimdall's look, 06020): with one
+  // card it goes to hand and nothing is discarded, and a deck the kept card empties resets (RRG 1.8 "Player Deck",
+  // p. 33) without its new top card being discarded.
   // "Then" is `andThen` (RRG 1.8 "Then", p. 44).
   "x.namor-ody.04.imperius-rex-interrupt": heroInterrupt(
     on.basicPowerUsing(YOUR_IDENTITY),
