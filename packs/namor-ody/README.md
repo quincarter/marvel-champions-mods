@@ -29,15 +29,11 @@ hand, with each ability commented with the base card it copies.
   Restore the originals once `requires.packs` is supported. The Deep (Permanent, Setup) is also in the deck: the game
   needs every card of the identity's set there, and it starts the game in play.
 
-## Abilities waiting for the engine
+## Mod SDK version
 
-Three abilities stay unscripted until a game release adds what they need:
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR #1204), which added what the last three needed:
+Arrogance (`on.targeted`, game #1177), Atlantis's Alter-Ego Action (the bottom-most cards of a pile, the `bottom`
+option of `zone`, game #1176) and Neptune's Trident's Hero Response (`after.youPaidFor`, game #1175).
 
-| Ability | Needs |
-| --- | --- |
-| Arrogance (Namor, 01a) | a trigger for Namor being targeted by another friendly character's Action (game #1177) |
-| Atlantis (07), Alter-Ego Action | the bottom 4 cards of the discard pile ("bottom-most 4 cards"; game #1176) |
-| Neptune's Trident (09), Hero Response | a window after you pay for an event, and which resources paid for it (game #1175) |
-
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those three left out, the
-headless games pass (8 games, Rhino).
+`tests/abilities.test.mjs` has a targeted ability test (`abilityTest`) for each scripted ability: run
+`node --test "packs/namor-ody/tests/*.test.mjs"`.

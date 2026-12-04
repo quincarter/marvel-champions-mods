@@ -16,16 +16,15 @@
  * The Deep itself is a reference card (the author's bookmark, not in the starter deck); its text defines the keyword
  * and has no effect of its own.
  *
- * Three abilities wait for an engine primitive and are left unscripted (game repo issues):
- *   1. Arrogance (01a), "Forced Interrupt: When Namor is targeted by another friendly character's Action, discard 1
- *      card from your hand": no event for a card being chosen as a target (#1177).
- *   2. Atlantis (07) Alter-Ego Action, "... or shuffle the bottom-most 4 cards from your discard pile into your deck":
- *      no selector for the bottom N cards of a pile (#1176).
- *   3. Neptune's Trident (09) Hero Response, "After you pay for an event using a [energy] resource, ...": no window
- *      after payment, and no read of the resources paid (#1175).
+ * The three abilities that waited for an engine primitive are scripted against mod SDK 1.4.0 (game PR #1204):
+ *   1. Arrogance (01a): `on.targeted` (#1177).
+ *   2. Atlantis (07) Alter-Ego Action: `zone(..., { bottom })` (#1176).
+ *   3. Neptune's Trident (09) Hero Response: `after.youPaidFor(..., { using })` (#1175).
  */
 import {
+  after,
   allOf,
+  alterEgoAction,
   andThen,
   attackAnEnemy,
   attackDamageDealt,
@@ -43,6 +42,7 @@ import {
   deckCountOf,
   definePackAbilities,
   discard,
+  discardFromHand,
   divide,
   draw,
   each,
@@ -50,6 +50,7 @@ import {
   exists,
   firstPlayer,
   forcedResponse,
+  forcedInterrupt,
   forEachPlayer,
   gainsKeyword,
   gainsTrait,
@@ -60,11 +61,15 @@ import {
   heroAction,
   heroInterrupt,
   heroResource,
+  heroResponse,
   ifElse,
   ifThen,
   inForm,
   isHero,
+  made,
   moveCards,
+  not,
+  ofIdentitySetTitled,
   on,
   option,
   packObligation,
@@ -74,6 +79,7 @@ import {
   printedCostOf,
   query,
   ready,
+  refMatches,
   remainingHpOf,
   removeThreatFromAScheme,
   selectCards,
@@ -125,9 +131,17 @@ export default definePackAbilities({
     gets("def", 1, YOUR_IDENTITY, { while: allOf(isHero(), DEEP) }),
   ),
 
-  // Arrogance (x.namor-ody.01a.arrogance) is left unscripted: game #1177 (see the header). Scope settled
-  // 2026-12-04 (rules expert, RRG p. 42-43): any Action performed by another friendly character (allies' Actions,
-  // another player's identity, events and upgrades), not supports.
+  // Arrogance: "Forced Interrupt: When Namor is targeted by another friendly character's Action, discard 1 card from
+  // your hand." Game PR #1204's `on.targeted` (issue #1177), whose doc names this exact shape: `byTiming: "action"`,
+  // `byOther` (performed by a character other than Namor; his own events are performed by him, RRG 1.8 "You, Your",
+  // p. 49) and `byFriendly` (a player's character). Scope settled 2026-12-04 (rules expert, RRG p. 42-43): any Action
+  // performed by another friendly character (allies' Actions, another player's identity, events and upgrades), not
+  // supports, never a basic power. On the hero face, so hero form only. The player picks the card
+  // (`discardFromHand`, as Spiritual Meditation 15019, "Choose and discard 1 card from your hand").
+  "x.namor-ody.01a.arrogance": forcedInterrupt(
+    on.targeted("self", { byTiming: "action", byOther: true, byFriendly: true }),
+    discardFromHand(1, you),
+  ),
 
   // "Deep: Namor McKenzie gets +2 REC." Modeled on Down Time (05033, "Your alter-ego gets +2 REC"): `gets("rec")` on
   // the identity, in alter-ego form (the card names the alter ego), while Deep is active.
@@ -227,7 +241,21 @@ export default definePackAbilities({
   // hand size": `YOUR_HERO`), the amount as "N (M instead if ...)" (`ifElse`).
   "x.namor-ody.07.atlantis-constant": constant(gets("handSize", ifElse(DEEP, 2, 1), YOUR_HERO)),
 
-  // The Alter-Ego Action (x.namor-ody.07.atlantis-action) is left unscripted: game #1176 (see the header).
+  // "Alter-Ego Action: Exhaust Atlantis → choose to either discard the top 4 cards from your deck or shuffle the
+  // bottom-most 4 cards from your discard pile into your deck." The cost as Ankle Wings (God of Thunder 06008,
+  // `exhaustThis`); the choice as Imperius Rex! (Metro P.D. 32171b); the discard as Black Cat (01002, `topOfDeck`);
+  // the bottom-most 4 cards with game PR #1204's `zone(..., { bottom })` (issue #1176; engine `zone-bottom.test.ts`:
+  // the oldest discards, fewer when the pile holds fewer) shuffled in as Atlantis in Peril's `deckShuffle`.
+  "x.namor-ody.07.atlantis-action": alterEgoAction(
+    { cost: exhaustThis },
+    chooseOne(
+      option("Discard the top 4 cards of your deck", moveCards(topOfDeck(4, you), "discard")),
+      option(
+        "Shuffle the bottom-most 4 cards of your discard pile into your deck",
+        moveCards(zone("discard", you, { bottom: 4 }), "deckShuffle"),
+      ),
+    ),
+  ),
 
   // =========================================================================
   // 08 Ankle Wings (upgrade)
@@ -254,7 +282,22 @@ export default definePackAbilities({
     gainsKeyword({ name: "retaliate", value: 1 }, YOUR_IDENTITY, { while: isHero() }),
   ),
 
-  // The Hero Response (x.namor-ody.09.neptunes-trident-response) is left unscripted: game #1175 (see the header).
+  // "Hero Response: After you pay for an event using a [energy] resource, discard the top card of your deck. If it is
+  // a Namor card, add it to your hand." Game PR #1204's `after.youPaidFor(query("event"), { using: "energy" })`
+  // (issue #1175; engine `card-paid-for.test.ts`): after the costs are paid and before the event resolves, so the
+  // discard can switch Deep on for that event; a [wild] counts, an overpaid [energy] or a cost of 0 does not. The
+  // discard and its check as Abomination (10026, "discard the top card of your deck. If ...": the card bound, then
+  // read in the discard pile, `refMatches(..., { anywhere: true })`). "A Namor card" is a card of Namor's
+  // identity-specific set (RRG 1.8 "Identity-Specific Card", p. 23), as Miles Morales's "Spider-Man card" (27030b,
+  // `ofIdentitySetTitled`).
+  "x.namor-ody.09.neptunes-trident-response": heroResponse(
+    after.youPaidFor(query("event"), { using: "energy" }),
+    moveCards(topOfDeck(1, you), "discard", "milled"),
+    ifThen(
+      refMatches(chosen("milled"), query([], ofIdentitySetTitled("Namor")), { anywhere: true }),
+      moveCards(cards(chosen("milled")), "hand"),
+    ),
+  ),
 
   // =========================================================================
   // Nemesis set: 10 Atlantis Attacks, 11 Attuma, 12 Atlantean Traitor, 13 Incited Conflict
@@ -273,6 +316,10 @@ export default definePackAbilities({
   // "[star] Forced Response: After Attuma attacks you, discard cards from the top of your deck equal to damage
   // dealt." Modeled on Bulldozer's Helmet (07049, "After Bulldozer attacks you, discard 1 card from the top of your
   // deck for each point of damage dealt by this attack"). The [star] is the author's marker for his "2★ ATK" (N7).
+  // `attackDamageDealt` is read after the whole attack, for the attacked player only (`againstYou`): an ally's
+  // defense counts the damage dealt to the ally, a defense that leaves 0 discards nothing, and damage a tough status
+  // card prevents still counts as dealt (the SDK's reading, RRG 1.8 "Damage", p. 14, as Bulldozer's Helmet; open
+  // question for the owner, 2026-12-04).
   "x.namor-ody.11.attuma-forced-response": forcedResponse(
     on.enemyAttacks("self", { againstYou: true }),
     moveCards(topOfDeck(attackDamageDealt, you), "discard"),
@@ -292,21 +339,25 @@ export default definePackAbilities({
   // "When Revealed: Either pay the resource cost of the ally you control with the highest remaining hit points or
   // discard it. If no ally was discarded this way, this card gains surge." Modeled on A.I.M. Abductor (50080, "the
   // ally you control with the most remaining hit points"; ties: the first player picks, RRG 1.8 "First Player",
-  // p. 19), Switching Sides (56158, "spend resources equal to that ally's cost" and "If no ally left play this way,
-  // this card gains surge") and Psychological Manipulation (50142, surge with no ally). In a `chooseOne` the spend is
-  // required and is not offered when it cannot be paid (`spendResources`). A paid ally is still in play: surge.
+  // p. 19), Switching Sides (56158, "spend resources equal to that ally's cost", its `STEAL`: `spendResources` with
+  // `times`, then `made`, and a cost of 0 asked as a plain choice) and Psychological Manipulation (50142, surge with
+  // no ally). "Either pay ... or discard it": the spend is offered when it can be paid and may be declined; an
+  // unpaid spend (declined, or more than the player can pay) discards the ally (`ifThen(not(made(...)))`, the
+  // `spendResources` doc's "either spend ... or ..." shape). A cost of 0 takes nothing (RRG 1.8 "Cost", p. 13), so
+  // keeping that ally is a plain option. A paid ally is still in play: surge.
   "x.namor-ody.13.when-revealed": whenRevealed(
     ifThen(
       exists(ALLY_YOU_CONTROL),
       [
         bindTargets("mostHp", superlative("highest", each(ALLY_YOU_CONTROL), remainingHpOf(chosen("candidate")))),
         chooseTarget("ally", { inSlot: "mostHp" }, { chooser: firstPlayer }),
-        chooseOne(
-          option(
-            "Pay its resource cost",
+        ifThen(
+          valueAtMost(printedCostOf(chosen("ally")), 0),
+          chooseOne(option("Pay its resource cost (0)"), option("Discard it", discard(chosen("ally")))),
+          [
             spendResources({ generic: 1 }, "paid", you, { times: printedCostOf(chosen("ally")) }),
-          ),
-          option("Discard it", discard(chosen("ally"))),
+            ifThen(not(made("paid")), discard(chosen("ally"))),
+          ],
         ),
         ifThen(exists(query("ally", { inSlot: "ally" })), surge()),
       ],
