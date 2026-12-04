@@ -27,14 +27,16 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
 
   Restore the originals once `requires.packs` is supported.
 
+- **H.E.R.B.I.E.'s second Action.** "Draw X cards, then discard X cards" prints no bound for X; it is at most the
+  cards left in your deck (Quin, 2026-12-04), so the draw never runs the deck out.
+
 ## Abilities waiting for the engine
 
-Two abilities stay unscripted:
+One ability stays unscripted until a game release adds what it needs:
 
 | Ability | Needs |
 | --- | --- |
 | Flexibility (01a) | a trigger for a card you spend from hand as a resource, or discard from hand (costs and the hand-size discard included) (game #1176) |
-| H.E.R.B.I.E. (03), second Action | an answer from the author: "draw X cards, then discard X cards" prints no bound for X. Any number (drawing past the deck reshuffles it and deals you an encounter card), or at most the cards left in your deck? We recommend the second. |
 
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those two left out, the
+Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With it left out, the
 headless games pass (3 games, Rhino).

@@ -17,10 +17,11 @@
 import {
   action,
   after,
-  alterEgoAction,
   allOf,
+  alterEgoAction,
   anAttackableEnemy,
   andThen,
+  ANY_NUMBER,
   attachCard,
   attack,
   attackAnEnemy,
@@ -28,6 +29,7 @@ import {
   cards,
   changeForm,
   chooseCards,
+  chooseNumber,
   chooseOne,
   chooseOneBy,
   choosePlayer,
@@ -38,8 +40,10 @@ import {
   constant,
   dealDamage,
   dealIndirectDamage,
+  deckCountOf,
   definePackAbilities,
   discardFromHand,
+  discardThis,
   draw,
   each,
   eachPlayer,
@@ -99,7 +103,6 @@ import {
   YOUR_IDENTITY,
   yourIdentity,
   zone,
-  ANY_NUMBER,
 } from "@mc/mod-sdk";
 
 // The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (night-thrasher-dh).
@@ -155,8 +158,16 @@ export default definePackAbilities({
     andThen(draw(varOf("dumped.count"))),
   ),
 
-  // 03 second Action ("Exhaust then discard H.E.R.B.I.E. → draw X cards, then discard X cards from your hand"):
-  // unscripted, X has no printed bound (open question for the author, README).
+  // "Action: Exhaust then discard H.E.R.B.I.E. → draw X cards, then discard X cards from your hand." The card prints no
+  // bound for X; it is at most the cards left in your deck (Quin, 2026-12-04), so the draw never runs the deck out.
+  // Modeled on Beat Cop (10029) for "exhaust and discard [this] →" and Break a Leg (39009) for the chosen number.
+  // "Then": the discard needs the draw to have resolved (`andThen`).
+  "x.mister-fantastic-dh.03.h-e-r-b-i-e-action-2": action(
+    { cost: [exhaustThis, discardThis], while: valueAtLeast(deckCountOf(you), 1) },
+    chooseNumber("x", deckCountOf(you), { min: 1 }),
+    draw(varOf("x.amount")),
+    andThen(discardFromHand(varOf("x.amount"))),
+  ),
 
   // =========================================================================
   // 04 Baxter Building (support)
