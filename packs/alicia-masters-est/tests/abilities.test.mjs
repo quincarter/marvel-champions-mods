@@ -864,3 +864,304 @@ test("10 Family Distraction (review 4799441159): with no event in hand the disca
   assert.equal(t.threat(fd), 3, "no threat placed");
   assert.equal(t.hands.hand.length >= 6, true, "nothing discarded");
 });
+
+// ===========================================================================================================
+// Review follow-ups (PR #99, round 2): two seats (abilityTest `players`, SDK 1.4.0 #1204). p1 plays Alicia Masters,
+// p2 the first free Core precon (Spider-Man, 01001a). Radioactive Man (01129, ATK 1 HP 7): "Forced Response: After
+// Radioactive Man attacks you, discard 1 card at random from your hand"; Black Dwarf (21085, ATK 3 HP 6): "Black
+// Dwarf's attack gain overkill".
+// ===========================================================================================================
+
+const RADIOACTIVE_MAN = "01129";
+const BLACK_DWARF = "21085";
+
+/** Two seats; the identities are given damage headroom so no hero is defeated in the villain phase. */
+function twoSeats(opts = {}) {
+  const t = abilityTest(pack, { ...opts, players: [{ ...(opts.p2 ?? {}) }] });
+  return { t, p2: t.as("p2") };
+}
+
+/**
+ * Runs the villain phase after both turns end. On `attacker`'s attack p1 plays Change of Plans and moves the attack onto
+ * `newTarget`; `defend(labels)` picks the moved attack's defender label ("No defense" when absent). Every other trigger
+ * is declined and every other attack is left undefended. Returns what was seen around the moved attack.
+ */
+function changeOfPlansGame(t, p2, attacker, newTarget, defend = () => "No defense") {
+  const seen = { offered: false, targets: null, defendPrompt: null, before: null };
+  t.endTurn();
+  p2.endTurn();
+  const snap = () => ({
+    p1Hand: t.hands.hand.length,
+    p1Discard: t.hands.discard.length,
+    p2Hand: p2.hands.hand.length,
+    p2Discard: p2.hands.discard.length,
+    p1Damage: t.damage(t.identity),
+    p2Damage: t.damage(p2.identity),
+  });
+  drive(t, (x) => {
+    const kind = promptKind(x);
+    if (kind === "discardDownToHandSize") return null;
+    if (kind === "chooseTriggers") {
+      if (x.prompt.prompt.event?.enemyInstanceId === attacker && /Change of Plans/.test(labels(x))) {
+        seen.offered = true;
+        seen.before = snap();
+        return /Change of Plans/;
+      }
+      return null;
+    }
+    if (kind === "payForCard") return undefined;
+    const moved = x.eventsOf("attackRetargeted").length > 0;
+    if (kind === "chooseTarget" && seen.before && !moved) {
+      seen.targets = x.prompt.options.map((o) => o.ref?.instanceId);
+      return x.prompt.options.find((o) => o.ref?.instanceId === newTarget).optionId;
+    }
+    if (kind === "declareDefender") {
+      const resolvedByAttacker = x.eventsOf("attackResolved").some((e) => e.enemyInstanceId === attacker);
+      if (moved && !resolvedByAttacker) {
+        seen.defendPrompt = { player: String(x.prompt.playerId), labels: x.options() };
+        return defend(x.options());
+      }
+      return "No defense";
+    }
+    return undefined;
+  }, (x) => x.state.step.phase === "player" && x.state.step.kind === "turn");
+  seen.attack = t.eventsOf("attackResolved").find((e) => e.enemyInstanceId === attacker);
+  seen.retarget = t.eventsOf("attackRetargeted")[0];
+  return seen;
+}
+
+test("06 option 1 (review 4801847170, two seats): p2's minion's attack moved onto the villain, undefended", () => {
+  const { t, p2 } = twoSeats();
+  const rm = p2.encounterInPlay(RADIOACTIVE_MAN);
+  assert.equal(t.instance(rm).engagedWith, "p2");
+  t.giveResources(1);
+  const plans = t.hand("06");
+  p2.hand(FIRST_AID);
+  p2.hand(FIRST_AID);
+  const seen = changeOfPlansGame(t, p2, rm, t.villain);
+  assert.equal(seen.offered, true, "p1 may play Change of Plans on another player's minion's attack");
+  assert.equal(t.zoneKind(plans), "discard");
+  assert.ok(!seen.targets.includes(rm), "the attacker is not a new target");
+  assert.ok(!seen.targets.includes(p2.identity), "the attack's current target is not a new target");
+  assert.ok(seen.targets.includes(t.villain) && seen.targets.includes(t.identity), `targets: ${seen.targets}`);
+  assert.deepEqual(
+    { enemy: seen.retarget.enemyInstanceId, target: seen.retarget.targetInstanceId, player: String(seen.retarget.playerId) },
+    { enemy: rm, target: t.villain, player: "p2" },
+    "moved onto the villain; still the attack p2 may defend",
+  );
+  assert.equal(seen.defendPrompt?.player, "p2", "the defend step is p2's");
+  assert.equal(seen.attack.targetInstanceId, t.villain, "the villain was attacked");
+  assert.equal(seen.attack.damageDealt, 1);
+  assert.equal(t.damage(t.villain), 1, "Rhino took the damage");
+  assert.equal(t.damage(p2.identity), seen.before.p2Damage, "Spider-Man took none of it");
+  // Undefended and moved onto an enemy, the attack is against no player: "After Radioactive Man attacks you" hears nobody.
+  assert.equal(p2.hands.hand.length, seen.before.p2Hand, "p2 discarded nothing");
+  assert.equal(p2.hands.discard.length, seen.before.p2Discard);
+  assert.equal(t.hands.hand.length, seen.before.p1Hand - 2, "p1 only spent Change of Plans and its resource");
+  assert.equal(t.hands.discard.length, seen.before.p1Discard + 2);
+});
+
+test("06 option 1 (review 4801847170, two seats): control: unmoved, Radioactive Man's attack makes p2 discard 1", () => {
+  const { t, p2 } = twoSeats();
+  const rm = p2.encounterInPlay(RADIOACTIVE_MAN);
+  p2.hand(FIRST_AID);
+  p2.hand(FIRST_AID);
+  t.endTurn();
+  p2.endTurn();
+  let before = null;
+  drive(t, (x) => {
+    // Radioactive Man's defend step comes after both villain attacks.
+    if (promptKind(x) === "declareDefender" && x.eventsOf("attackResolved").length === 2 && !before)
+      before = { hand: p2.hands.hand.length, discard: p2.hands.discard.length };
+    return promptKind(x) === "chooseTriggers" || promptKind(x) === "discardDownToHandSize" ? null : undefined;
+  }, (x) => x.state.step.phase === "player" && x.state.step.kind === "turn");
+  assert.equal(t.eventsOf("attackResolved").find((e) => e.enemyInstanceId === rm)?.targetInstanceId, p2.identity);
+  assert.equal(p2.hands.hand.length, before.hand - 1, "p2 discarded 1 at random");
+  assert.equal(p2.hands.discard.length, before.discard + 1);
+});
+
+test("06 option 1 (review 4801847170, two seats): moved onto the villain, p2's ally defends: p2 is 'you'", () => {
+  const { t, p2 } = twoSeats();
+  const rm = p2.encounterInPlay(RADIOACTIVE_MAN);
+  const hellcat = p2.inPlay(HELLCAT);
+  t.giveResources(1);
+  t.hand("06");
+  p2.hand(FIRST_AID);
+  p2.hand(FIRST_AID);
+  const seen = changeOfPlansGame(t, p2, rm, t.villain, () => "Hellcat");
+  assert.equal(seen.defendPrompt?.player, "p2");
+  assert.ok(seen.defendPrompt.labels.includes("Hellcat"), `defenders: ${seen.defendPrompt.labels}`);
+  assert.equal(seen.attack.targetInstanceId, hellcat, "a declared defender takes the attack");
+  assert.equal(t.damage(hellcat), 1, "Hellcat took the damage");
+  assert.equal(t.damage(t.villain), 0, "the villain took none");
+  assert.equal(p2.hands.hand.length, seen.before.p2Hand - 1, "the attack is against p2 again: p2 discards 1");
+  assert.equal(p2.hands.discard.length, seen.before.p2Discard + 1);
+  assert.equal(t.hands.hand.length, seen.before.p1Hand - 2, "p1 discarded nothing more");
+});
+
+test("06 option 1 (review 4801847170, two seats): moved onto the villain, Alicia defends: p1 becomes 'you'", () => {
+  const { t, p2 } = twoSeats();
+  const rm = p2.encounterInPlay(RADIOACTIVE_MAN);
+  t.giveResources(1);
+  t.hand("06");
+  t.hand(FIRST_AID);
+  t.hand(FIRST_AID);
+  p2.hand(FIRST_AID);
+  p2.hand(FIRST_AID);
+  const seen = changeOfPlansGame(t, p2, rm, t.villain, () => "Alicia Masters");
+  assert.equal(seen.attack.targetInstanceId, t.identity, "Alicia took the attack");
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(p2.hands.hand.length, seen.before.p2Hand, "p2 discarded nothing");
+  assert.equal(t.hands.hand.length, seen.before.p1Hand - 3, "p1 spent Change of Plans and its resource, then discarded 1");
+  assert.equal(t.hands.discard.length, seen.before.p1Discard + 3);
+});
+
+test("06 option 1 (review 4801847170, two seats): an overkill attack moved onto p1's minion, undefended: excess to the villain", () => {
+  const { t, p2 } = twoSeats();
+  const dwarf = p2.encounterInPlay(BLACK_DWARF);
+  const bomber = engagedMinion(t, HYDRA_BOMBER); // HP 2, engaged with p1
+  t.giveResources(1);
+  t.hand("06");
+  const seen = changeOfPlansGame(t, p2, dwarf, bomber);
+  assert.deepEqual(
+    { target: seen.retarget.targetInstanceId, player: String(seen.retarget.playerId) },
+    { target: bomber, player: "p1" },
+    "the attack is now against the player the minion is engaged with (engine reading, apply-effect.ts retargetAttack)",
+  );
+  assert.equal(seen.defendPrompt?.player, "p1", "so p1 may defend it");
+  assert.equal(seen.attack.targetInstanceId, bomber);
+  assert.equal(seen.attack.damageDealt, 3);
+  assert.equal(t.zoneKind(bomber), "encounterDiscard", "Hydra Bomber (HP 2) was defeated");
+  assert.equal(t.damage(t.villain), 1, "the 1 excess went to the villain (overkill on a minion)");
+  assert.equal(t.damage(t.identity), seen.before.p1Damage, "not to Alicia");
+  assert.equal(t.damage(p2.identity), seen.before.p2Damage, "nor to Spider-Man");
+});
+
+test("06 option 1 (review 4801847170, two seats): an overkill attack moved onto p1's minion, p1's ally defends: excess to Alicia", () => {
+  const { t, p2 } = twoSeats();
+  const dwarf = p2.encounterInPlay(BLACK_DWARF);
+  const bomber = engagedMinion(t, HYDRA_BOMBER);
+  const maria = t.inPlay(MARIA_HILL); // HP 2
+  t.giveResources(1);
+  t.hand("06");
+  const seen = changeOfPlansGame(t, p2, dwarf, bomber, () => "Maria Hill");
+  assert.equal(seen.attack.targetInstanceId, maria);
+  assert.equal(t.zoneKind(maria), "discard", "Maria Hill (HP 2) was defeated");
+  assert.equal(t.damage(t.identity), seen.before.p1Damage + 1, "the 1 excess went to her controller's identity");
+  assert.equal(t.damage(bomber), 0, "the minion took nothing");
+  assert.equal(t.damage(t.villain), 0);
+  assert.equal(t.damage(p2.identity), seen.before.p2Damage);
+});
+
+// --- Bound in a two-player game (review 4801847181) ---------------------------------------------------------
+
+/** Bound attached to `seat`'s identity (surgery, as `bound`). */
+function boundOn(seat) {
+  const b = seat.inPlay("12", { attachTo: seat.identity });
+  seat.update((s) => ({ ...s, instances: { ...s.instances, [b]: { ...s.instances[b], ownerId: null, home: { kind: "activeEncounterDeck" } } } }));
+  return b;
+}
+
+const basicPowers = (seat, t) => ({
+  thwart: seat.rejection({ type: "basicThwart", playerId: seat.player, thwarterInstanceId: seat.identity, schemeInstanceId: t.mainScheme }) === null,
+  attack: seat.rejection({ type: "basicAttack", playerId: seat.player, attackerInstanceId: seat.identity, targetInstanceId: t.villain }) === null,
+});
+
+for (const host of ["p1", "p2"]) {
+  test(`12 constant (review 4801847181, two seats): Bound on ${host}'s identity: only that identity loses thwart, attack, events and defense`, () => {
+    const { t, p2 } = twoSeats();
+    const seats = { p1: t, p2 };
+    const bound = seats[host];
+    const free = host === "p1" ? p2 : t;
+    boundOn(bound);
+    t.setThreat(t.mainScheme, 6);
+    for (const s of [t, p2]) {
+      s.setDamage(s.identity, 2);
+      s.giveResources(1);
+    }
+    const aid1 = t.hand(FIRST_AID);
+    const aid2 = p2.hand(FIRST_AID);
+    const aids = { p1: aid1, p2: aid2 };
+    // Events: on p1's turn p2 may play an Action event, so both are read now.
+    assert.equal(bound.canPlay(aids[host]), false, "the attached identity's player plays no event");
+    assert.equal(free.canPlay(aids[host === "p1" ? "p2" : "p1"]), true, "the other player still plays events");
+    // Basic thwart and attack, each on its own turn.
+    const check = (seat) => {
+      const powers = basicPowers(seat, t);
+      if (seat === bound) assert.deepEqual(powers, { thwart: false, attack: false }, `${host} is Bound`);
+      else {
+        assert.deepEqual(powers, { thwart: true, attack: true }, "the other identity keeps its basic powers");
+        const threat = t.threat(t.mainScheme);
+        seat.basicThwart(seat.identity, t.mainScheme);
+        drive(t);
+        assert.ok(t.threat(t.mainScheme) < threat, "and its basic thwart resolves");
+      }
+    };
+    check(t);
+    t.endTurn();
+    drive(t, (x) => (promptKind(x) === "discardDownToHandSize" ? null : undefined), () => t.activePlayer === "p2");
+    assert.equal(t.activePlayer, "p2");
+    check(p2);
+    // Defense: in the villain phase the Bound identity is never offered as a defender, the other one is.
+    p2.endTurn();
+    const defenders = [];
+    drive(t, (x) => {
+      if (promptKind(x) === "declareDefender") {
+        defenders.push(x.options());
+        return "No defense";
+      }
+      return promptKind(x) === "chooseTriggers" || promptKind(x) === "discardDownToHandSize" ? null : undefined;
+    }, (x) => x.eventsOf("attackResolved").length >= 2);
+    assert.equal(defenders.length, 2, "the villain attacked each player");
+    const boundName = host === "p1" ? "Alicia Masters" : "Spider-Man";
+    const freeName = host === "p1" ? "Spider-Man" : "Alicia Masters";
+    for (const offered of defenders) {
+      assert.ok(!offered.includes(boundName), `the Bound identity is not offered: ${offered}`);
+      assert.ok(offered.includes(freeName), `the other identity is: ${offered}`);
+    }
+  });
+
+  test(`12 constant (review 4801847181, two seats): Bound on ${host}'s identity: only that player cannot recover`, () => {
+    const { t, p2 } = twoSeats({ form: "alterEgo", p2: { form: "alterEgo" } });
+    const seats = { p1: t, p2 };
+    boundOn(seats[host]);
+    for (const s of [t, p2]) s.setDamage(s.identity, 3);
+    assert.equal(t.rejection({ type: "basicRecover", playerId: t.player }) === null, host !== "p1", "p1's recovery");
+    t.endTurn();
+    drive(t, (x) => (promptKind(x) === "discardDownToHandSize" ? null : undefined), () => t.activePlayer === "p2");
+    assert.equal(p2.rejection({ type: "basicRecover", playerId: p2.player }) === null, host !== "p2", "p2's recovery");
+  });
+}
+
+test("12 (review 4801847181, two seats): removing Bound restores every restriction on Alicia; p2 was never limited", () => {
+  const { t, p2 } = twoSeats({ form: "alterEgo" });
+  const b = boundOn(t);
+  t.setThreat(t.mainScheme, 6);
+  t.setDamage(t.identity, 3);
+  t.giveResources(1);
+  const aid = t.hand(FIRST_AID);
+  const hellcat = t.inPlay(HELLCAT);
+  assert.notEqual(t.rejection({ type: "basicRecover", playerId: t.player }), null);
+  assert.equal(t.canPlay(aid), false);
+  t.useAbility(b, "12.bound-action");
+  drive(t);
+  assert.equal(t.zoneKind(hellcat), "discard");
+  assert.equal(t.hostOf(b), null, "Bound left Alicia");
+  assert.equal(t.rejection({ type: "basicRecover", playerId: t.player }), null, "recovery is legal again");
+  assert.equal(t.canPlay(aid), true, "events are legal again");
+  t.changeForm();
+  drive(t);
+  assert.deepEqual(basicPowers(t, t), { thwart: true, attack: true }, "basic thwart and attack are legal again");
+  t.endTurn();
+  drive(t, (x) => (promptKind(x) === "discardDownToHandSize" ? null : undefined), () => t.activePlayer === "p2");
+  p2.endTurn();
+  const defenders = [];
+  drive(t, (x) => {
+    if (promptKind(x) === "declareDefender") {
+      defenders.push(x.options());
+      return "No defense";
+    }
+    return promptKind(x) === "chooseTriggers" || promptKind(x) === "discardDownToHandSize" ? null : undefined;
+  }, (x) => x.eventsOf("attackResolved").length >= 1);
+  assert.ok(defenders[0]?.includes("Alicia Masters"), `Alicia may defend again: ${defenders[0]}`);
+});
