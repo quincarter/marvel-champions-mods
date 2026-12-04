@@ -18,6 +18,15 @@
   "abilities": [
     {
       "id": "x.brainstorm-dh.15b.obligation"
+    },
+    {
+      "id": "x.brainstorm-dh.15b.strained-relationships-constant"
+    },
+    {
+      "id": "x.brainstorm-dh.15b.strained-relationships-forced-response"
+    },
+    {
+      "id": "x.brainstorm-dh.15b.strained-relationships-action"
     }
   ]
 }

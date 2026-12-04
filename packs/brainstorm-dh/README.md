@@ -28,20 +28,15 @@ The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycl
   so nothing is replaced.
 - **The Maker's return.** "When The Maker would enter the encounter discard pile, shuffle him into the encounter deck instead" applies while he is in play: when he is defeated or discarded from play (Quin, 2026-12-04; RRG "In Play and Out of Play"), not when he is discarded from the encounter deck, used as a boost card or removed from the game. Read it as "When The Maker would be discarded from play, shuffle him into the encounter deck instead."
 
-## Abilities waiting for the engine
+## Engine requirements
 
-Six abilities stay unscripted until a game release adds what they need (the header of `abilities/index.ts` has the
-details):
+Every ability is scripted. The pack needs mod SDK 1.4.0 (game PR quincarter/marvel-champions-digital-game#1204), which
+added what the last six needed: Obviate's exhaust trigger (`after.exhausted`, #1166), Broad Theory and Dangerous
+Theory's "only String Theory removes threat" (`onlyAbilityRemovesThreat`, #1168), Brainstorming's Focus keyword
+(`gainsKeyword`, #1169), The Maker's prevention of attacks of 3 or less (`preventsAttackDamageAtMost`, #1170) and
+Strained Relationships' "Spend 3 Focus resources" (`spendWithKeyword`, #1169). Strained Relationships is scripted as
+its three printed parts (Doctor Doom cannot enter play; a Doctor Doom already in play is discarded as it enters play;
+the Alter-Ego Action).
 
-| Ability | Needs |
-| --- | --- |
-| Obviate (01b side) | a trigger for "after you exhaust Valeria Richards" (game #1166) |
-| Broad Theory (08) | threat that only String Theory can remove (game #1168) |
-| Dangerous Theory (09) | threat that only String Theory can remove (game #1168) |
-| Brainstorming (11) | the Focus keyword and its cost reduction (game #1169) |
-| The Maker (12), first Forced Interrupt | preventing an attack of 3 or less damage before his tough card is used (game #1170) |
-| Strained Relationships (15b) | a "spend 3 Focus resources" cost (game #1169) |
-
-Until then the pack doesn't pass `mc-pack validate --publish` and is not submitted. With those seven left out, the
-headless games pass (10 games, Rhino). Mind Games and Mind Manipulation were never revealed in those games, so their
-scripts are unverified.
+`mc-pack validate --publish`, the headless games and the build pass. `tests/abilities.test.mjs` checks each ability
+against its printed text (run `node --test "packs/brainstorm-dh/tests/*.test.mjs"`).

@@ -5,28 +5,22 @@
  *
  * Ability ids are `<card code>.<slug>`. Keywords (Toughness, Victory 0) and "Attach to your identity" are card data.
  *
- * Six abilities wait for engine primitives and are left unscripted (game repo issues, tracked on
- * quincarter/marvel-champions-mods#85):
- *   1. Obviate (01b, alter-ego), "After you exhaust Valeria Richards": no trigger for a card being exhausted (#1166).
- *   2. Broad Theory (08) and 3. Dangerous Theory (09), "Threat can only be removed from this scheme by Brainstorm's
- *      'String Theory' ability": `onlySourceRemovesThreat` filters by card, and Brainstorm's basic thwart comes from
- *      the same card (#1168).
- *   4. Brainstorming (11), "Cards in your hand with the Tactic trait gain Focus": no Focus keyword (#1169).
- *   5. The Maker (12), our erratum B1 "When The Maker would take 3 or less damage from an attack, if he has a tough
- *      status card, prevent all of that damage": the engine uses the tough card before any "would take damage"
- *      interrupt (#1170).
- *   6. Strained Relationships (15b), "Alter-Ego Action: Spend 3 Focus resources → discard this obligation": no Focus
- *      cost (#1169). The obligation is one ability, so its "The Doctor Doom ally cannot enter play" waits with it.
+ * Every ability is scripted. Six of them use builders added in mod SDK 1.4.0 (game PR #1204), so the pack needs that
+ * SDK: Obviate (`after.exhausted`, #1166), Broad Theory and Dangerous Theory (`onlyAbilityRemovesThreat`, #1168),
+ * Brainstorming (`gainsKeyword` Focus, #1169), The Maker's first Forced Interrupt (`preventsAttackDamageAtMost`, #1170)
+ * and Strained Relationships (`spendWithKeyword`, #1169).
  */
 import {
   action,
   after,
   allOf,
+  alterEgoAction,
   anAttackableEnemy,
   andThen,
   attack,
   attackInProgress,
   cancelIt,
+  cannotEnterPlay,
   cards,
   changeForm,
   chooseCards,
@@ -39,11 +33,13 @@ import {
   confuse,
   constant,
   costModifier,
+  coveredByEngineRule,
   dealDamage,
   definePackAbilities,
   discard,
   discardFromHand,
   draw,
+  each,
   eachPlayer,
   encounterCards,
   excludedFromPlayerSideSchemeLimit,
@@ -55,9 +51,11 @@ import {
   forEachPlayer,
   FRIENDLY_CHARACTER,
   fromAnyAspect,
+  gainsKeyword,
   gainTraitUntil,
   giveTough,
   handCountOf,
+  hasStatus,
   heroAction,
   ifElse,
   ifThen,
@@ -68,9 +66,11 @@ import {
   moveCards,
   not,
   on,
+  onlyAbilityRemovesThreat,
   option,
   partOf,
   placeThreat,
+  preventsAttackDamageAtMost,
   putIntoPlay,
   query,
   ready,
@@ -82,6 +82,7 @@ import {
   self,
   shuffleDeck,
   shuffleEncounterDeck,
+  spendWithKeyword,
   statOf,
   stun,
   sum,
@@ -149,7 +150,16 @@ export default definePackAbilities({
     ]),
   ),
 
-  // Obviate (01b side): unscripted, waits for an exhaust trigger (#1166).
+  // Obviate (01b side): "Response: After you exhaust Valeria Richards, give a character a tough status card." The
+  // exhaust trigger of PR #1204 (`after.exhausted("self", { byYou: true })`, engine-only example
+  // `engine-only.exhausted`, #1166): heard after an exhaust cost, a basic power (her recovery) or an effect of yours. It
+  // is printed on the alter-ego face, so it is active only while Valeria Richards is face up. The tough card is Power
+  // Man and Iron Fist's (64024), on any character.
+  "x.brainstorm-dh.01b.obviate": response(
+    after.exhausted("self", { byYou: true }),
+    chooseTarget("character", query("character")),
+    giveTough(chosen("character")),
+  ),
 
   // =========================================================================
   // 02 Doctor Doom (ally)
@@ -284,7 +294,16 @@ export default definePackAbilities({
   // 08 Broad Theory / 09 Dangerous Theory (player side schemes)
   // =========================================================================
 
-  // Victory 0 is data. The threat lock is unscripted (#1168).
+  // Victory 0 is data. "Threat can only be removed from this scheme by Brainstorm's 'String Theory' ability.": the
+  // `onlyAbilityRemovesThreat` constant of PR #1204 (engine-only example `engine-only.only-ability-removes-threat`,
+  // #1168), naming String Theory's ability id, so Brainstorm's basic thwart and her other cards cannot remove it. Modeled
+  // on Focus the Senses (60012, `onlySourceRemovesThreat`).
+  "x.brainstorm-dh.08.broad-theory-constant": constant(
+    onlyAbilityRemovesThreat({ self: true }, "x.brainstorm-dh.01a.string-theory"),
+  ),
+  "x.brainstorm-dh.09.dangerous-theory-constant": constant(
+    onlyAbilityRemovesThreat({ self: true }, "x.brainstorm-dh.01a.string-theory"),
+  ),
   // "While this card is in the Victory display, Brainstorm's 'String Theory' ability removes 1 additional threat" /
   // "deals 1 additional damage": the bonus changes String Theory's own amounts, so it lives in that script (above),
   // the way Baron Mordo's bullet lines live in his forced interrupt (09028, `partOf`).
@@ -317,10 +336,28 @@ export default definePackAbilities({
     ),
   ),
 
-  // 11 Brainstorming: unscripted, waits for the Focus keyword (#1169).
+  // =========================================================================
+  // 11 Brainstorming (upgrade)
+  // =========================================================================
 
-  // 12 The Maker: the first Forced Interrupt (prevent 3 or less attack damage while he has a tough card) waits for
-  // #1170.
+  // "Cards in your hand with the Tactic trait gain Focus. (If you pay for a card using only Focus resources, reduce its
+  // resource cost by 1.)" The Focus keyword of PR #1204 granted to hand cards (`gainsKeyword` with `inHandOf`, engine-only
+  // example `engine-only.focus-in-hand`, #1169); the reminder's cost reduction is the engine's keyword rule.
+  "x.brainstorm-dh.11.brainstorming-constant": constant(gainsKeyword({ name: "focus" }, { trait: TACTIC, inHandOf: you })),
+
+  // =========================================================================
+  // 12 The Maker (minion, nemesis)
+  // =========================================================================
+
+  // First Forced Interrupt, our erratum B1 (Quin, 2026-11-26): "When The Maker would take 3 or less damage from an
+  // attack, if he has a tough status card, prevent all of that damage. (He does not discard the tough status card.)"
+  // The `preventsAttackDamageAtMost` constant of PR #1204 (engine-only example
+  // `engine-only.prevents-attack-damage-at-most`, #1170), read before his tough card would be used, while he has one;
+  // modeled on Abjuration's damage prevention (21082, `preventAllDamageTo`). Damage that is not from an attack, and an
+  // attack of 4 or more, are untouched (the tough card then works as usual).
+  "x.brainstorm-dh.12.the-maker-forced-interrupt": constant(
+    preventsAttackDamageAtMost(3, { while: hasStatus(self, "tough") }),
+  ),
   // Second Forced Interrupt, "When The Maker would enter the encounter discard pile, shuffle him into the encounter
   // deck instead": it applies while he is in play, when he is defeated or discarded from play (Quin, 2026-12-04: a card's
   // abilities are active in play, RRG 1.8 "In Play and Out of Play"), not when he is milled, boosted or discarded after
@@ -381,5 +418,30 @@ export default definePackAbilities({
     ),
   ),
 
-  // 15b Strained Relationships: unscripted, waits for the Focus cost (#1169).
+  // =========================================================================
+  // 15b Strained Relationships (obligation)
+  // =========================================================================
+
+  // "Give to the Valeria Richards player." is card data (the identity's `obligationCardId`); the obligation then stays
+  // in that player's play area (RRG 1.8 "Obligation", p. 30), as Revealed Identity (spider-punisher-tw 17) does.
+  "x.brainstorm-dh.15b.obligation": coveredByEngineRule(),
+  // "The Doctor Doom ally cannot enter play." Teddy Altman (56029b): `constant(rule(cannotEnterPlay(…)))`, by title so
+  // every printing is covered (MC45's Professor X rule, the same `cannotEnterPlay`).
+  "x.brainstorm-dh.15b.strained-relationships-constant": constant(
+    rule(cannotEnterPlay(query("ally", { name: "Doctor Doom" }))),
+  ),
+  // "If he is already in play, discard him.": once, as the obligation enters play, with Sentry's
+  // `forcedResponse(after.entersPlay("self"), …)` (10012) and Doctor Doom as `each` ally of that title (the constant
+  // above keeps him out afterwards).
+  "x.brainstorm-dh.15b.strained-relationships-forced-response": forcedResponse(
+    after.entersPlay("self"),
+    discard(each(query("ally", { name: "Doctor Doom" }))),
+  ),
+  // "Alter-Ego Action: Spend 3 Focus resources → discard this obligation." The `spendWithKeyword` cost of PR #1204
+  // (engine-only example `engine-only.spend-with-keyword`, #1169) on an alter-ego action, as The Golden City (01045)
+  // and Legal Practice (01023), discarding itself as Revealed Identity's action does (spider-punisher-tw 17).
+  "x.brainstorm-dh.15b.strained-relationships-action": alterEgoAction(
+    { cost: spendWithKeyword(3, "focus") },
+    discard(self),
+  ),
 });
