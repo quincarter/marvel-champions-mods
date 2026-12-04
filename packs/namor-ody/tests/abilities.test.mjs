@@ -1003,6 +1003,45 @@ test("13 Incited Conflict: a cost of 0 is paid with nothing: the ally stays and 
   assert.ok(!surged(u));
 });
 
+// Review 4806040158: "If no ally was discarded this way" reads what this card's discard did. No card in the pool makes
+// an ally leave play from inside this payment, so the nested effect is staged by surgery at the spend prompt: the
+// selected ally returns to its owner's hand (as a "return to hand" effect would) before the payment resolves.
+/** At the spend prompt, moves `ally` from play to the hand once; then answers with `pay` (true: every card, false: decline). */
+const leavesDuringPayment = (ally, pay) => {
+  let moved = false;
+  return (x) => {
+    if (promptKind(x) !== "spendResources") return undefined;
+    if (!moved) {
+      moved = true;
+      x.update((s) => ({
+        ...s,
+        players: s.players.map((p) =>
+          p.playerId === x.player ? { ...p, playArea: p.playArea.filter((id) => id !== ally), hand: [...p.hand, ally] } : p,
+        ),
+      }));
+      assert.equal(x.zoneKind(ally), "hand");
+    }
+    return pay ? x.prompt.options.map((o) => o.optionId) : null;
+  };
+};
+
+test("13 Incited Conflict: the cost paid while the ally left play another way: nothing was discarded this way, surge", () => {
+  const t = abilityTest(pack);
+  const luke = t.inPlay(LUKE_CAGE);
+  revealIncited(t, 4, leavesDuringPayment(luke, true));
+  assert.equal(t.zoneKind(luke), "hand");
+  assert.ok(surged(t));
+});
+
+test("13 Incited Conflict: declined after the ally left play another way: it is not discarded (from hand), surge", () => {
+  const t = abilityTest(pack);
+  const luke = t.inPlay(LUKE_CAGE);
+  revealIncited(t, 4, leavesDuringPayment(luke, false));
+  assert.equal(t.zoneKind(luke), "hand");
+  assert.equal(handCount(t), 5, "the 4 resources and Luke Cage");
+  assert.ok(surged(t));
+});
+
 test("13 Incited Conflict: no ally: the card gains surge", () => {
   const t = abilityTest(pack);
   revealIncited(t, 0, () => undefined);

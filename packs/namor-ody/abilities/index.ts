@@ -116,6 +116,10 @@ const NAMOR_PLAYER = playersWhere(
 
 /** "The ally you control" (Incited Conflict). */
 const ALLY_YOU_CONTROL = query("ally", { controller: "you" });
+/** Incited Conflict's chosen ally, while it is still in play. */
+const THE_ALLY_IN_PLAY = exists(query("ally", { inSlot: "ally" }));
+/** "… or discard it. If no ally was discarded this way, this card gains surge.": surge unless the ally was in play and left. */
+const DISCARD_THE_ALLY = ifThen(THE_ALLY_IN_PLAY, [discard(chosen("ally")), ifThen(THE_ALLY_IN_PLAY, surge())], surge());
 
 export default definePackAbilities({
   // =========================================================================
@@ -346,7 +350,13 @@ export default definePackAbilities({
   // no ally). "Either pay ... or discard it": the spend is offered when it can be paid and may be declined; an
   // unpaid spend (declined, or more than the player can pay) discards the ally (`ifThen(not(made(...)))`, the
   // `spendResources` doc's "either spend ... or ..." shape). A cost of 0 takes nothing (RRG 1.8 "Cost", p. 13), so
-  // keeping that ally is a plain option. A paid ally is still in play: surge.
+  // keeping that ally is a plain option.
+  // "If no ally was discarded this way" reads what this card's discard did, not where the ally is afterward (review
+  // 4806040158): a paid cost discards nothing, so the card surges even if the ally left play some other way meanwhile
+  // (a nested ability during the payment); and the discard happens only to an ally still in play (RRG 1.8 "In Play and
+  // Out of Play", p. 23), so an ally already gone is not discarded this way either: surge. The SDK's `discard` binds no
+  // result, so "discarded this way" is the discard of an ally in play that then left play, as Caught Off Guard (01188)
+  // reads its own discard ("If no cards were discarded this way"); one a discard is refused for stays in play: surge.
   "x.namor-ody.13.when-revealed": whenRevealed(
     ifThen(
       exists(ALLY_YOU_CONTROL),
@@ -355,13 +365,12 @@ export default definePackAbilities({
         chooseTarget("ally", { inSlot: "mostHp" }, { chooser: firstPlayer }),
         ifThen(
           valueAtMost(printedCostOf(chosen("ally")), 0),
-          chooseOne(option("Pay its resource cost (0)"), option("Discard it", discard(chosen("ally")))),
+          chooseOne(option("Pay its resource cost (0)", surge()), option("Discard it", DISCARD_THE_ALLY)),
           [
             spendResources({ generic: 1 }, "paid", you, { times: printedCostOf(chosen("ally")) }),
-            ifThen(not(made("paid")), discard(chosen("ally"))),
+            ifThen(not(made("paid")), DISCARD_THE_ALLY, surge()),
           ],
         ),
-        ifThen(exists(query("ally", { inSlot: "ally" })), surge()),
       ],
       surge(),
     ),
