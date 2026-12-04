@@ -15,6 +15,7 @@ ability commented with the base card it copies, and the deck below.
   choose an option they can fulfill (FFG ruling on Sonic Boom, 01123).
 - **Flame counters.** The identity's "An enemy cannot have more than 3 flame counters on them" is its own ability
   (`01a.flame-limit`), so counters past the cap are never placed and Flame On! deals no damage for them.
+  Flame On! answers only flame counters Human Torch's player places ("when you place"), not another player's.
 - **Spark.** Its only effect is a flame counter, so an enemy at 3 flame counters and Hydro-Man are no valid targets
   (RRG 1.8 "Target", p. 42): with no other enemy, Spark's Action cannot be used.
 - **Nova Flame.** "Place up to 3 flame counters" places at least one when it can (owner decision Q16 on "up to N"):

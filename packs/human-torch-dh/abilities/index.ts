@@ -120,10 +120,12 @@ export default definePackAbilities({
   // Flame On!: "Interrupt: When you place a flame counter on an enemy, deal 1 damage to that enemy." One trigger per
   // counter (T1, the owner, 2026-11-25): placing 3 at once deals 1 damage three times, each its own instance (a tough
   // card stops only the first). `on.countersWouldBePlaced` hears `addCounters` with the number that fits under the cap
-  // (Prime Real Estate 1B, 55058: per counter), so no damage past the cap (T5). Only Human Torch's own cards place
-  // flame counters, and the identity is unique, so "you" needs no further filter.
+  // (Prime Real Estate 1B, 55058: per counter), so no damage past the cap (T5). "When *you* place": the event names
+  // the placing player, and `playerIs: "controller"` keeps it to Torch's player: the filter `on.countersPlaced(..., {
+  // by: "you" })` adds, spread onto an interrupt pattern as Lucky Break (40048) does. Another seat's flame counters
+  // (any pack's) do not trigger it (PR #101 review 4806041134).
   "x.human-torch-dh.01a.flame-on": interrupt(
-    on.countersWouldBePlaced(FLAME, query("enemy")),
+    { ...on.countersWouldBePlaced(FLAME, query("enemy")), playerIs: "controller" },
     repeatTimes(eventAmount, dealDamage(1, eventTarget)),
   ),
   // "An enemy cannot have more than 3 flame counters on them." The second sentence of Flame On!, a constant of the

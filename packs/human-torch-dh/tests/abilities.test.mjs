@@ -129,6 +129,44 @@ test("01a Flame On!: it is an Interrupt the player may decline (the counter is s
   assert.equal(t.damage(t.villain), 0);
 });
 
+// Review 4806041134: "When *you* place a flame counter". A second seat (a Core hero) holding a Spark is a stand-in for
+// any other card that places flame counters; the `countersPlaced` event names the placing player (`eventPlayer`).
+function twoSeats() {
+  const t = setup({ players: [{}] });
+  const p2 = t.as("p2");
+  t.endTurn();
+  t.answerAll(undefined, () => t.activePlayer === "p2");
+  assert.equal(t.activePlayer, "p2", "p2's turn");
+  return { t, p2 };
+}
+
+test("01a Flame On! (review 4806041134): p2 places a flame counter: Torch's interrupt is not offered, no damage", () => {
+  const { t, p2 } = twoSeats();
+  const spark = p2.inPlay("06");
+  p2.useAbility(spark, "06.spark-action");
+  pick(p2, t.villain);
+  const offered = [];
+  for (let guard = 0; t.prompt && guard < 20; guard++) {
+    offered.push(...idsOf(t.prompt));
+    t.answerAll(undefined, () => true);
+    if (t.prompt) t.prompt.minSelections === 0 ? t.decline() : t.answer(idsOf(t.prompt)[0]);
+  }
+  assert.equal(offered.some((id) => id.endsWith(`${PREFIX}01a.flame-on`)), false, `not offered: ${offered.join(", ")}`);
+  assert.equal(flame(t, t.villain), 1, "p2's counter is placed");
+  assert.equal(t.damage(t.villain), 0, "no Flame On! damage");
+});
+
+test("01a Flame On! (review 4806041134): at the same two-seat table, Torch placing a flame counter still offers it", () => {
+  const t = setup({ players: [{}] });
+  const spark = t.inPlay("06");
+  t.useAbility(spark, "06.spark-action");
+  pick(t, t.villain);
+  respond(t, "01a.flame-on");
+  settle(t);
+  assert.equal(flame(t, t.villain), 1);
+  assert.equal(t.damage(t.villain), 1);
+});
+
 test("01a Flame On!: 3 counters at once deal 1 damage three times, each its own instance (a tough card stops one)", () => {
   const t = setup();
   t.setStatus(t.villain, "tough", 1);
