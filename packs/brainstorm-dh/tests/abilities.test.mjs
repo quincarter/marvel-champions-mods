@@ -148,6 +148,19 @@ test("Obviate: after you exhaust Valeria Richards (her recovery), give a charact
   assert.equal(t.statuses(t.villain).tough, 1);
 });
 
+test("Obviate: a character already at its tough limit is not offered (review 4801845245)", () => {
+  const t = abilityTest(pack, { form: "alterEgo" });
+  t.setStatus(t.villain, "tough");
+  t.setDamage(t.identity, 2);
+  t.basicRecover();
+  t.answer("Valeria Richards"); // the response
+  assert.deepEqual(t.options(), ["Valeria Richards"]); // Rhino, who has a tough card, is not offered
+  t.answer("Valeria Richards");
+  assert.equal(t.statuses(t.identity).tough, 1);
+  assert.equal(t.statuses(t.villain).tough, 1);
+  assert.equal(t.prompt, null);
+});
+
 test("Obviate: not active in hero form (exhausting Brainstorm does not trigger it)", () => {
   const t = abilityTest(pack);
   t.basicAttack(t.identity, t.villain);
@@ -212,14 +225,30 @@ test("Bolster on an enemy: find the Doctor Doom ally and put him into play", () 
   assert.equal(t.zoneKind(doom), "playArea");
 });
 
-test("Bolster: a character that already has a tough card gets none, and nothing else happens", () => {
+test("Bolster: a character already at its tough limit is not a valid target (review 4801845245)", () => {
   const t = abilityTest(pack);
   t.setStatus(t.villain, "tough");
   const doom = t.deckTop("02");
+  const minion = t.encounterTop(HYDRA_MERCENARY);
   playWith(t, t.hand("03"), t.giveResources(2));
-  t.answer("Rhino");
-  t.answerAll();
-  assert.equal(t.zoneKind(doom), "deck");
+  assert.deepEqual(t.options(), ["Brainstorm"]); // Rhino, who has a tough card, is not offered
+  t.answer("Brainstorm").answer("Hydra Mercenary").answerAll();
+  assert.equal(t.statuses(t.identity).tough, 1);
+  assert.equal(t.statuses(t.villain).tough, 1);
+  assert.equal(t.zoneKind(minion), "playArea");
+  assert.equal(t.zoneKind(doom), "deck"); // the enemy branch never ran
+});
+
+test("Bolster and Inspire need a character that can take a tough card (review 4801845245)", () => {
+  for (const code of ["03", "04"]) {
+    const t = abilityTest(pack);
+    t.setStatus(t.villain, "tough").setStatus(t.identity, "tough");
+    const card = t.hand(code);
+    t.giveResources(2);
+    assert.equal(t.canPlay(card), false, code);
+    t.setStatus(t.villain, "tough", 0);
+    assert.equal(t.canPlay(card), true, code);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -246,6 +275,123 @@ test("Inspire on a friendly character: a side scheme from a player's deck", () =
   t.answer("Search a player's deck for a side scheme");
   t.answerAll();
   assert.equal(t.zoneKind(scheme), "villainArea");
+});
+
+// Review 4801845255: the player side scheme limit (1 in a one-player game), Universal Constant's exemption, the shuffle
+// and an empty search. Another player's deck needs a second seat, which the harness does not have.
+const RHINO_SIDE_SCHEMES = ["01107", "01108", "01109"]; // Breakin' & Takin', Crowd Control, Bomb Scare
+// The Protection deck's player side schemes: Universal Constant, Broad Theory, Dangerous Theory, Specialized Training,
+// Establish Perimeter, Build Support, Superpower Training.
+const PLAYER_SIDE_SCHEMES_IN_DECK = [
+  "x.brainstorm-dh.07",
+  "x.brainstorm-dh.08",
+  "x.brainstorm-dh.09",
+  "43021",
+  "40020",
+  "40027",
+  "40059",
+];
+const shuffledZones = (t) => t.eventsOf("deckShuffled").map((e) => e.zone.kind);
+
+test("Inspire at the player side scheme limit: the first player discards one, which may be the scheme just put into play", () => {
+  for (const discarded of ["new", "old"]) {
+    const t = abilityTest(pack);
+    const broad = t.hand("08");
+    t.play(broad).answerAll();
+    const dangerous = t.deckTop("09");
+    playWith(t, t.hand("04"), t.giveResources(2));
+    t.answer("Brainstorm").answer("Search a player's deck for a side scheme").answer(dangerous);
+    assert.deepEqual(shuffledZones(t), ["deck"]);
+    assert.equal(t.prompt?.prompt.kind, "discardOverPlayerSideSchemeLimit");
+    assert.equal(t.prompt.playerId, t.player);
+    assert.deepEqual(t.options(), ["Broad Theory", "Dangerous Theory"]);
+    const [gone, stays] = discarded === "new" ? [dangerous, broad] : [broad, dangerous];
+    t.answer(gone);
+    assert.equal(t.prompt, null);
+    assert.equal(t.zoneKind(gone), "discard"); // discarded, not defeated: no Victory display
+    assert.equal(t.zoneKind(stays), "villainArea");
+    assert.equal(t.instance(stays).controllerId, t.player);
+  }
+});
+
+test("Inspire: Universal Constant is not counted against the limit, either in play or put into play", () => {
+  const t = abilityTest(pack);
+  const uc = t.hand("07");
+  t.play(uc).answerAll();
+  const broad = t.hand("08");
+  t.play(broad).answerAll();
+  assert.equal(t.prompt, null);
+  const dangerous = t.deckTop("09");
+  playWith(t, t.hand("04"), t.giveResources(2));
+  t.answer("Brainstorm").answer("Search a player's deck for a side scheme").answer(dangerous);
+  assert.deepEqual(t.options(), ["Broad Theory", "Dangerous Theory"]); // Universal Constant is not offered
+  t.answer(broad);
+  assert.equal(t.zoneKind(uc), "villainArea");
+  assert.equal(t.zoneKind(dangerous), "villainArea");
+
+  const u = abilityTest(pack);
+  const broad2 = u.hand("08");
+  u.play(broad2).answerAll();
+  const uc2 = u.deckTop("07");
+  playWith(u, u.hand("04"), u.giveResources(2));
+  u.answer("Brainstorm").answer("Search a player's deck for a side scheme").answer(uc2);
+  assert.equal(u.prompt, null); // no limit discard
+  assert.equal(u.zoneKind(uc2), "villainArea");
+  assert.equal(u.instance(uc2).controllerId, u.player);
+  assert.equal(u.zoneKind(broad2), "villainArea");
+});
+
+test("Inspire: an encounter side scheme is not a player side scheme, so it never meets the limit; the encounter deck is shuffled", () => {
+  const t = abilityTest(pack);
+  const broad = t.hand("08");
+  t.play(broad).answerAll();
+  const scheme = t.encounterTop("01107"); // Breakin' & Takin'
+  playWith(t, t.hand("04"), t.giveResources(2));
+  t.answer("Brainstorm").answer("Search the encounter deck for a side scheme").answer(scheme);
+  assert.equal(t.prompt, null);
+  assert.equal(t.zoneKind(scheme), "villainArea");
+  assert.equal(t.zoneKind(broad), "villainArea");
+  assert.deepEqual(shuffledZones(t), ["encounterDeck"]);
+});
+
+test("Inspire: a searched deck with no side scheme puts nothing into play, consumes no card and is still shuffled", () => {
+  const t = abilityTest(pack);
+  t.update((s) => ({
+    ...s,
+    encounterDecks: Object.fromEntries(
+      Object.entries(s.encounterDecks).map(([id, pile]) => [
+        id,
+        { ...pile, deck: pile.deck.filter((x) => !RHINO_SIDE_SCHEMES.includes(s.instances[x].cardId)) },
+      ]),
+    ),
+  }));
+  const deckSizes = () => Object.values(t.state.encounterDecks).map((pile) => pile.deck.length);
+  const before = deckSizes();
+  const villainArea = [...t.state.villainArea];
+  playWith(t, t.hand("04"), t.giveResources(2));
+  t.answer("Brainstorm").answer("Search the encounter deck for a side scheme");
+  assert.equal(t.prompt, null);
+  assert.equal(t.statuses(t.identity).tough, 1);
+  assert.deepEqual(deckSizes(), before);
+  assert.deepEqual(t.state.villainArea, villainArea);
+  assert.deepEqual(shuffledZones(t), ["encounterDeck"]);
+
+  const u = abilityTest(pack);
+  u.update((s) => ({
+    ...s,
+    players: s.players.map((p) => ({
+      ...p,
+      deck: p.deck.filter((x) => !PLAYER_SIDE_SCHEMES_IN_DECK.includes(s.instances[x].cardId)),
+    })),
+  }));
+  const deckBefore = u.state.players[0].deck.length;
+  const area = [...u.state.villainArea];
+  playWith(u, u.hand("04"), u.giveResources(2));
+  u.answer("Brainstorm").answer("Search a player's deck for a side scheme");
+  assert.equal(u.prompt, null);
+  assert.equal(u.state.players[0].deck.length, deckBefore);
+  assert.deepEqual(u.state.villainArea, area);
+  assert.deepEqual(shuffledZones(u), ["deck"]);
 });
 
 test("Inspire on an enemy: Brainstorm gets +1 THW, +1 ATK and +1 DEF", () => {
@@ -410,6 +556,20 @@ test("Battle Tactics: give a minion a tough card; in alter-ego form, change to h
   // No minion and no hero to ready: "Change to hero form" is the only option, so it resolves without a prompt.
   u.useAbility(bt2, "10.battle-tactics-action");
   assert.equal(u.state.players[0].identity.form, "hero");
+});
+
+test("Battle Tactics: a minion that already has a tough card is not offered the tough option (review 4801845245)", () => {
+  const t = abilityTest(pack);
+  const bt = t.inPlay("10");
+  t.deckTop("03"); // Bolster, Tactic
+  const m = engaged(t, HYDRA_MERCENARY);
+  t.setStatus(m, "tough");
+  t.setExhausted(t.identity);
+  // "Ready your hero" is then the only option, so it resolves without a prompt.
+  t.useAbility(bt, "10.battle-tactics-action");
+  assert.equal(t.prompt, null);
+  assert.equal(t.exhausted(t.identity), false);
+  assert.equal(t.statuses(m).tough, 1);
 });
 
 test("Battle Tactics: a drawn card without the Tactic trait gives no choice; once exhausted it cannot be used", () => {

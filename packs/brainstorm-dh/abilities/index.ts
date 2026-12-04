@@ -20,6 +20,7 @@ import {
   attack,
   attackInProgress,
   cancelIt,
+  canTakeStatus,
   cannotEnterPlay,
   cards,
   changeForm,
@@ -111,13 +112,19 @@ const inVictoryDisplayNamed = (name: string) => valueAtLeast(victoryDisplayCount
 /** "A basic or aspect card": the five aspects plus basic (Mind Games). */
 const BASIC_OR_ASPECT_CARD = { anyAspect: [...fromAnyAspect, "basic"] };
 
+/** "A character" a tough status card can be given to (`canTakeStatus`, RRG 1.8 "Status Cards", p. 41). */
+const TOUGH_TARGET = query("character", canTakeStatus("tough"));
+
 /**
  * "Give a character a tough status card. If it was given to a friendly character, …. If it was given to an enemy, …"
- * (Bolster, Inspire). Power Man and Iron Fist (64024) gives the tough card to any character; `giveTough`'s `bind`
- * reports whether one was actually given (Magic Muscle, 24070), so a character already at its limit triggers neither.
+ * (Bolster, Inspire). Power Man and Iron Fist (64024) gives the tough card to any character. A target is valid only if
+ * the ability can affect it (RRG 1.8 "Target", p. 42; owner decision 2026-10-20), so a character already at its tough
+ * limit is not offered: `TOUGH_TARGET`, as Deadly Contraptions' Disarm and the Archpriestess (both MC65) filter theirs.
+ * `giveTough`'s `bind` still reports whether one was actually given (Magic Muscle, 24070), so a give that is prevented
+ * triggers neither follow-up.
  */
 const giveToughThen = (ifFriendly: Parameters<typeof ifThen>[1], ifEnemy: Parameters<typeof ifThen>[1]) => [
-  chooseTarget("character", query("character")),
+  chooseTarget("character", TOUGH_TARGET),
   giveTough(chosen("character"), { bind: "tough" }),
   ifThen(allOf(varAtLeast("tough.amount"), refMatches(chosen("character"), FRIENDLY_CHARACTER)), ifFriendly),
   ifThen(allOf(varAtLeast("tough.amount"), refMatches(chosen("character"), query("enemy"))), ifEnemy),
@@ -154,10 +161,10 @@ export default definePackAbilities({
   // exhaust trigger of PR #1204 (`after.exhausted("self", { byYou: true })`, engine-only example
   // `engine-only.exhausted`, #1166): heard after an exhaust cost, a basic power (her recovery) or an effect of yours. It
   // is printed on the alter-ego face, so it is active only while Valeria Richards is face up. The tough card is Power
-  // Man and Iron Fist's (64024), on any character.
+  // Man and Iron Fist's (64024), on any character that can take one (`TOUGH_TARGET`, RRG 1.8 "Target", p. 42).
   "x.brainstorm-dh.01b.obviate": response(
     after.exhausted("self", { byYou: true }),
-    chooseTarget("character", query("character")),
+    chooseTarget("character", TOUGH_TARGET),
     giveTough(chosen("character")),
   ),
 
@@ -317,7 +324,8 @@ export default definePackAbilities({
   // "Action: Exhaust Battle Tactics → draw 1 card. If that card has the Tactic trait, choose one: • Give a minion a
   // tough status card. • Change to hero form. • Ready your hero." Cryokinetic Perception (46005): the drawn card's
   // trait read with `refMatches(…, { anywhere: true })`. An option that would change nothing is not offered (RRG 1.8
-  // "Initiating Abilities", p. 24): no minion, already in hero form, or no hero to ready in alter-ego form.
+  // "Initiating Abilities", p. 24): no minion that can take a tough card (RRG 1.8 "Target", p. 42), already in hero
+  // form, or no hero to ready in alter-ego form.
   "x.brainstorm-dh.10.battle-tactics-action": action(
     { cost: exhaustThis },
     draw(1, you, { bind: "drawn" }),
@@ -326,8 +334,8 @@ export default definePackAbilities({
       chooseOne(
         option(
           "Give a minion a tough status card",
-          { when: exists(query("minion")) },
-          chooseTarget("minion", query("minion")),
+          { when: exists(query("minion", canTakeStatus("tough"))) },
+          chooseTarget("minion", query("minion", canTakeStatus("tough"))),
           giveTough(chosen("minion")),
         ),
         option("Change to hero form", { when: isAlterEgo() }, changeForm(you, "hero")),
