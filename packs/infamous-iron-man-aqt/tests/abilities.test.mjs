@@ -924,3 +924,187 @@ test("Road to Redemption: you may flip to alter-ego form", () => {
   }, (s) => s.step.phase === "player");
   assert.equal(t.state.players[0].identity.form, "alterEgo");
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Review follow-ups (PR #100, round 2)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Review 4801847610: one hit (Rhino's undefended ATK 2) prevented by more than one thing. `interrupts` lists the
+ * damage interrupts to use, in order; `forcefield` is the counter-cost label Forcefield pays. The Iron Mage is taken
+ * whenever offered, on as many Tech upgrades as it allows. Stops at the next attack's defend step.
+ */
+function preventedHit(t, { interrupts = [], forcefield } = {}) {
+  const seen = { hitAmount: null, ironMage: [], maxSelections: null };
+  const left = [...interrupts];
+  t.endTurn();
+  let defends = 0;
+  for (let i = 0; i < 40 && t.prompt && t.state.step.phase !== "player"; i++) {
+    const kind = t.prompt.prompt.kind;
+    if (kind === "declareDefender" && ++defends > 1) break; // the next attack: Rhino's is over
+    const event = t.prompt.prompt.event;
+    if (kind === "declareDefender") t.answer("No defense");
+    else if (kind === "chooseTriggers" && event?.kind === "dealDamage" && event.targetInstanceId === t.identity) {
+      seen.hitAmount ??= event.amount;
+      const next = left.find((name) => t.options().includes(name));
+      if (next) {
+        left.splice(left.indexOf(next), 1);
+        t.answer(next);
+      } else t.decline();
+    } else if (kind === "chooseCostCounters") t.answer(forcefield);
+    else if (kind === "chooseTriggers" && t.options().includes("The Iron Mage")) {
+      seen.ironMage.push(event.amount);
+      t.answer("The Iron Mage");
+      seen.maxSelections = t.prompt.maxSelections;
+      // MK-51 Helmet and Magic Gauntlets first, so the counters paid off MK-51 and Forcefield stay readable.
+      const order = ["MK-51 Helmet", "Magic Gauntlets", "MK-51", "Forcefield"];
+      const options = [...t.prompt.options].sort((a, b) => order.indexOf(a.label) - order.indexOf(b.label));
+      t.answer(...options.slice(0, t.prompt.maxSelections).map((o) => o.optionId));
+    } else if (kind === "chooseTriggers") t.decline();
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  seen.windows = t.eventsOf("windowOpened").filter((e) => e.event?.kind === "damageTotalPrevented").map((e) => e.event.amount);
+  return seen;
+}
+
+/** The Iron Mage, MK-51 (1 counter), Forcefield (3 counters), MK-51 Helmet, Magic Gauntlets: four Tech upgrades. */
+function ironMageTable(t) {
+  t.inPlay("08");
+  const mk = t.inPlay("03");
+  const ff = t.inPlay("09");
+  const ups = [t.inPlay("04"), t.inPlay("05")];
+  t.setCounter(mk, "allPurpose", 1);
+  t.setCounter(ff, "allPurpose", 3);
+  return { mk, ff, ups };
+}
+
+test("The Iron Mage (review 4801847610): MK-51 then Forcefield on one hit: one response, X is the combined 2", () => {
+  const t = abilityTest(pack);
+  const { mk, ff, ups } = ironMageTable(t);
+  const seen = preventedHit(t, { interrupts: ["MK-51", "Forcefield"], forcefield: "Remove 1 allPurpose counter" });
+  assert.equal(seen.hitAmount, 2, "Rhino's attack deals 2");
+  assert.deepEqual(seen.windows, [2], "one damage-prevented event for the hit, with the total");
+  assert.deepEqual(seen.ironMage, [2], "offered once, with X = 2 (not 1 for the first part)");
+  assert.equal(seen.maxSelections, 2);
+  assert.equal(t.damage(t.identity), 0);
+  assert.equal(t.counter(mk, "allPurpose"), 0, "MK-51 paid its counter");
+  assert.equal(t.exhausted(ff), true);
+  assert.equal(t.counter(ff, "allPurpose"), 2, "Forcefield paid 1 of its 3");
+  assert.deepEqual(ups.map((u) => total(t, u)), [1, 1], "1 counter on each of 2 Tech upgrades");
+});
+
+test("The Iron Mage (review 4801847610): a tough card pre-empts MK-51 and Forcefield (engine rule): one response, X is 2", () => {
+  // MK-51 and Forcefield answer "would take damage", which a tough status card resolves before and stops entirely
+  // (engine docs/phase7-wave3.md §3.12, RRG 1.8 "Damage" p. 14 and "Tough" p. 44), so "MK-51 then a tough card" on one
+  // hit cannot happen: the tough card alone prevents the 2.
+  const t = abilityTest(pack);
+  const { mk, ff, ups } = ironMageTable(t);
+  t.setStatus(t.identity, "tough");
+  const seen = preventedHit(t, { interrupts: ["MK-51", "Forcefield"], forcefield: "Remove 1 allPurpose counter" });
+  assert.equal(seen.hitAmount, null, "no damage interrupt was offered");
+  assert.equal(t.eventsOf("interruptsPreempted").filter((e) => e.reason === "tough").length, 1);
+  assert.deepEqual(seen.windows, [2]);
+  assert.deepEqual(seen.ironMage, [2], "once, X = 2");
+  assert.equal(t.statuses(t.identity).tough ?? 0, 0, "the tough card was used");
+  assert.equal(t.damage(t.identity), 0);
+  assert.equal(t.counter(mk, "allPurpose"), 1, "MK-51 kept its counter");
+  assert.equal(t.counter(ff, "allPurpose"), 3, "Forcefield kept its counters");
+  assert.equal(t.exhausted(ff), false);
+  assert.deepEqual(ups.map((u) => total(t, u)), [1, 1]);
+});
+
+test("The Iron Mage (review 4801847610): over-prevention: MK-51 1 then Forcefield removing 3 counts 2, not 4", () => {
+  const t = abilityTest(pack);
+  const { ff } = ironMageTable(t);
+  const seen = preventedHit(t, { interrupts: ["MK-51", "Forcefield"], forcefield: "Remove 3 allPurpose counters" });
+  assert.equal(seen.hitAmount, 2);
+  assert.deepEqual(seen.windows, [2], "only the damage that would otherwise be dealt counts");
+  assert.deepEqual(seen.ironMage, [2]);
+  assert.equal(seen.maxSelections, 2);
+  assert.equal(t.damage(t.identity), 0);
+  assert.equal(t.exhausted(ff), true);
+});
+
+test("The Iron Mage (review 4801847610): over-prevention: Forcefield alone removing 3 on a 2-damage hit counts 2", () => {
+  const t = abilityTest(pack);
+  const { ff } = ironMageTable(t);
+  const seen = preventedHit(t, { interrupts: ["Forcefield"], forcefield: "Remove 3 allPurpose counters" });
+  assert.equal(seen.hitAmount, 2);
+  assert.deepEqual(seen.windows, [2]);
+  assert.deepEqual(seen.ironMage, [2], "X = 2, not the 3 counters removed");
+  assert.equal(seen.maxSelections, 2);
+  assert.equal(t.counter(ff, "allPurpose"), 0, "the cost was paid in full");
+  assert.equal(t.damage(t.identity), 0);
+});
+
+/** Counterspell (09030), an encounter attachment on Iron Man: "Forced Interrupt: When you play an event, cancel its effects and discard it. Then, discard this card." */
+function counterspell(t) {
+  const cs = t.inPlay("09030", { attachTo: t.identity });
+  t.update((s) => ({ ...s, instances: { ...s.instances, [cs]: { ...s.instances[cs], ownerId: null, home: { kind: "activeEncounterDeck" } } } }));
+  return cs;
+}
+
+/** A later plain play (Magic Gauntlets, 1 resource): nothing waiting from Magic and Technology may add a counter. */
+function laterPlayAddsNothing(t, upgrades) {
+  const before = upgrades.map((u) => total(t, u));
+  const gauntlets = t.hand("05");
+  t.play(gauntlets, { pay: t.giveResources(1) });
+  t.answerAll();
+  assert.equal(t.zoneKind(gauntlets), "attachment");
+  assert.equal(total(t, gauntlets), 0, "the later upgrade gets no counter");
+  assert.deepEqual(upgrades.map((u) => total(t, u)), before, "nor does any other Tech upgrade");
+}
+
+const delayedFired = (t) => t.eventsOf("lastingEffectEnded").filter((e) => e.reason === "fired").length;
+
+test("Magic and Technology (review 4801847615): the paid event's effects canceled: still played, counters once, nothing left waiting", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  const cs = counterspell(t);
+  const mt = t.hand("10");
+  const blast = t.hand("13"); // Repulsor Blast: 2 damage to an enemy, then 2 counters on a Tech upgrade
+  t.play(blast, { pay: [mt] });
+  untilTrigger(t, "Magic and Technology");
+  t.answer("Magic and Technology");
+  t.answerAll();
+  assert.equal(t.zoneKind(cs), "encounterDiscard", "Counterspell canceled it and was discarded");
+  assert.equal(t.zoneKind(blast), "discard");
+  assert.equal(t.damage(t.villain), 0, "Repulsor Blast's effects were canceled");
+  assert.equal(t.counter(helmet, "allPurpose"), 1, "Magic and Technology's 1 counter only, once (RRG 1.8 'Cancel': still played)");
+  assert.equal(delayedFired(t), 1);
+  assert.deepEqual(t.state.lastingEffects, [], "nothing waits for a later play");
+  laterPlayAddsNothing(t, [helmet]);
+});
+
+test("Magic and Technology (review 4801847615): a card played inside the paid event does not fire it; it fires once, after the paid card", () => {
+  const t = abilityTest(pack);
+  const helmet = t.inPlay("04");
+  const cloak = t.inPlay("06"); // Iron Man gains Aerial, for Aerial Intervention's cost
+  const mt = t.hand("10");
+  const blast = t.hand("13");
+  // Aerial Intervention (42014, cost 0): "Interrupt: When a character would take any amount of damage from an attack,
+  // exhaust an [[Aerial]] character you control → prevent up to 3 of that damage." Played during Repulsor Blast's attack.
+  const aerial = t.hand("42014");
+  t.play(blast, { pay: [mt] });
+  for (let i = 0; i < 20 && t.prompt; i++) {
+    if (t.options().includes("Magic and Technology")) t.answer("Magic and Technology");
+    else if (t.options().includes("Aerial Intervention")) t.answer("Aerial Intervention");
+    else if (t.prompt.prompt.kind === "chooseTarget" && t.options().includes("MK-51 Helmet")) t.answer("MK-51 Helmet");
+    else if (t.options().includes("Cloak of Levitation")) t.answer("Cloak of Levitation");
+    else if (t.prompt.prompt.kind === "chooseTriggers") t.decline();
+    else t.answer(t.prompt.options[0].optionId);
+  }
+  assert.equal(t.zoneKind(aerial), "discard", "Aerial Intervention was played inside Repulsor Blast");
+  assert.equal(t.damage(t.villain), 0, "and prevented its damage");
+  const events = t.events;
+  const nestedPlayed = events.findIndex((e) => e.type === "cardPlayed" && e.instanceId === aerial);
+  const blastCounters = events.findIndex((e) => e.type === "counterAdded" && e.instanceId === helmet && e.amount === 2);
+  const fired = events.findIndex((e) => e.type === "lastingEffectEnded" && e.reason === "fired");
+  assert.ok(nestedPlayed >= 0 && blastCounters > nestedPlayed, "the nested play came before Repulsor Blast's own counters");
+  assert.ok(fired > blastCounters, "Magic and Technology fired after the paid card's last effect, not at the nested play");
+  assert.equal(delayedFired(t), 1, "once");
+  assert.equal(t.counter(helmet, "allPurpose"), 3, "2 from Repulsor Blast, 1 from Magic and Technology");
+  assert.equal(t.counter(cloak, "energy"), 2, "1 from Magic and Technology, 1 from Cloak (a Spell event played)");
+  assert.deepEqual(t.state.lastingEffects, []);
+  laterPlayAddsNothing(t, [helmet, cloak]);
+});
