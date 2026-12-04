@@ -190,6 +190,31 @@ test("01b Great Minds: 2 [mental] with Reed Richards (Mister Fantastic) in play,
   );
 });
 
+test("01b Great Minds: Reed Richards under another player's control counts; another player's own identity does not", () => {
+  // "Reed Richards" is a title (`titled`, as Mister Fantastic's reciprocal Great Minds reads "Sue Storm"): the Mister
+  // Fantastic ally by its subtitle, whoever controls it. p2's Core identity is not Reed Richards.
+  const t = setup({ form: "alterEgo", players: [{ form: "alterEgo" }] });
+  const p2 = t.as("p2");
+  const ally = p2.inPlay("02");
+  assert.deepEqual(t.zone(ally), { kind: "playArea", playerId: "p2" }, "the ally is p2's");
+  const estate = t.hand("03"); // cost 2
+  payWithGreatMinds(t, estate);
+  settle(t);
+  assert.equal(t.zoneKind(estate), "playArea", "2 resources: p2's Mister Fantastic (Reed Richards) is in play");
+
+  const u = setup({ form: "alterEgo", players: [{ form: "alterEgo" }] });
+  assert.ok(
+    u.rejection({
+      type: "playCard",
+      playerId: u.player,
+      cardInstanceId: u.hand("03"),
+      payment: [{ ability: { instanceId: u.identity, abilityId: u.abilityIdOf("01b.great-minds") } }],
+      attachToInstanceId: null,
+    }),
+    "1 resource: p2's identity (alter-ego or hero) is not Reed Richards",
+  );
+});
+
 // -- 01c Invisible Woman (Psionic hero): Invisible Barrier ------------------------------------------------------------
 
 test("01c Invisible Barrier: an enemy with 2+ ATK attacking her takes 1 damage", () => {

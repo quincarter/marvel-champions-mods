@@ -19,7 +19,6 @@ import {
   after,
   allOf,
   ANY_NUMBER,
-  anyOf,
   canTakeStatus,
   discardStatusesCost,
   FRIENDLY_CHARACTER,
@@ -72,7 +71,6 @@ import {
   ifElse,
   ifThen,
   inForm,
-  inPlay,
   interrupt,
   lookAt,
   modifyStat,
@@ -96,6 +94,7 @@ import {
   stun,
   surge,
   theMainScheme,
+  titled,
   valueAtLeast,
   varOf,
   when,
@@ -139,12 +138,14 @@ export default definePackAbilities({
 
   // Great Minds: "Resource: Exhaust Sue Storm → generate a [mental] resource ([mental] [mental] resources instead if
   // Reed Richards is in play). If you paid for a Tech card using resources from this ability, ready Sue Storm. (Limit
-  // once per round.)" Scientist (01001b) for the limit; the amount as Hulkling's (`ifElse` in `generatesAmount`); the
-  // Mister Fantastic ally in her deck is Reed Richards (W1, as Pietro/Wanda Maximoff 14001b/14002, which reads the
-  // ally by its printed name, "Scarlet Witch"). `inPlay` reads the printed name, not the subtitle, so both names are
-  // checked: the ally "Mister Fantastic" (subtitle Reed Richards) and an identity whose face is "Reed Richards".
+  // once per round.)" Scientist (01001b) for the limit; the amount as Hulkling's (`ifElse` in `generatesAmount`).
+  // "Reed Richards" is read as Mister Fantastic's pack reads its reciprocal "Sue Storm" (`x.mister-fantastic-dh.01b`,
+  // M1): `titled`, the character showing that title, whoever controls it: the Mister Fantastic ally (subtitle Reed
+  // Richards; RRG 1.8 "Subtitle", p. 41: an alias the character uses) or a Mister Fantastic identity in alter-ego form.
+  // Not that identity in hero form: a card that names an alter-ego by title names only that side (RRG 1.8 "Identity",
+  // p. 23), and the facedown side is out of play. The ally's subtitle is stored in title case, as titles match exactly.
   "x.invisible-woman-dh.01b.great-minds": resource(
-    generatesAmount("mental", ifElse(anyOf(inPlay("Reed Richards"), inPlay("Mister Fantastic")), 2, 1)),
+    generatesAmount("mental", ifElse(exists(titled("Reed Richards")), 2, 1)),
     { cost: exhaustThis, limit: oncePerRound },
     ifThen(payingFor(query([], { trait: TECH })), ready(yourIdentity)),
   ),
