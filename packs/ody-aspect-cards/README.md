@@ -36,11 +36,9 @@ ability commented with the base card it copies.
 
   The Namor deck switches back to these cards once a pack can require another pack.
 
-## Waiting for the engine
+## Tests
 
-Every ability is scripted. The pack kind is not supported yet: `pack.json` says `"kind": "player-cards"`, and the SDK
-(1.3.0) knows only `hero`, `scenario`, `modular`, `campaign`, `art` and `house-rule`. Until a game release adds a kind (game #1189)
-for a pack of loose player cards (or the pack is given one of those kinds), the pack doesn't pass
-`mc-pack validate --publish` and is not submitted. With the kind set to `modular` in a temporary copy, it validates,
-and a smoke deck (Black Panther's Protection starter deck with these four cards in) passed 10 headless games against
-Rhino, which played all four cards.
+Every ability is scripted. The pack's kind is `player-cards` (game #1189), so `mc-pack test` plays the SDK's own test
+deck for it. `tests/abilities.test.mjs` checks each of the five abilities with the SDK's `abilityTest`
+(`node --test "packs/ody-aspect-cards/tests/*.test.mjs"`), including Captain America and Namora, which the headless
+games may not reach.
