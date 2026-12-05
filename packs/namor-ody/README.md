@@ -43,4 +43,6 @@ Lead from the Front's "each character that player controls gets …" targets onl
 
 Incited Conflict's "If no ally was discarded this way" reads what its own discard did (`discard`'s `bind`, game PR
 #1210): an ally it really put in a discard pile. A paid cost, an ally already gone from play, or a discard another
-card replaces (Front Organization, 50028) is not one, so the card gains surge.
+card replaces (Front Organization, 50028) is not one, so the card gains surge. It counts the cards the discard took (`gone.count`)
+rather than re-reading their type, so a minion controlled as an ally (Mind Control, Alicia's Figurine), a minion again
+once discarded, still counts as an ally discarded this way: no surge.

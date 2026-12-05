@@ -93,6 +93,7 @@ import {
   thwartAScheme,
   topOfDeck,
   valueAtMost,
+  varAtLeast,
   whenRevealed,
   you,
   YOUR_HERO,
@@ -118,13 +119,15 @@ const NAMOR_PLAYER = playersWhere(
 const ALLY_YOU_CONTROL = query("ally", { controller: "you" });
 /**
  * "… or discard it. If no ally was discarded this way, this card gains surge.": `discard`'s `bind` holds only the cards
- * that discard really put in a discard pile, read with `refMatches(..., { anywhere: true })` as the SDK documents it.
+ * that discard really put in a discard pile, and `gone.count` counts them. The chosen card is already an ally you
+ * control, so the count is the test: re-reading the discarded card's type would miss a minion controlled as an ally
+ * (Mind Control 34009, Alicia's Figurine), which is a minion again once discarded (its temporary type ends).
  * A chosen ally that has left play (back to its hand) is not discarded (RRG 1.8 "In Play and Out of Play", p. 23;
  * the SDK's discard from play acts only on cards in play, game PR #1210).
  */
 const DISCARD_THE_ALLY = [
   discard(chosen("ally"), { bind: "gone" }),
-  ifThen(not(refMatches(chosen("gone"), query("ally"), { anywhere: true })), surge()),
+  ifThen(not(varAtLeast("gone.count")), surge()),
 ];
 
 export default definePackAbilities({
@@ -363,9 +366,9 @@ export default definePackAbilities({
   // Out of Play", p. 23), so an ally already gone is not discarded this way either: surge. "Discarded this way" is
   // `discard(..., { bind: "gone" })`, which binds only the cards that discard put in a discard pile (SDK
   // `discardFromPlay.bind`; RRG 1.8 "Discard", p. 16, and "Replacement Effect", p. 37: an ally an "instead" sends
-  // elsewhere, or one that could not leave play, is not one), read as the SDK documents it:
-  // `not(refMatches(chosen("gone"), query("ally"), { anywhere: true }))` (abilityTest "13 Incited Conflict: Front
-  // Organization replaces the ally's discard ...": Front Organization, 50028, replaces it, so the card surges).
+  // elsewhere, or one that could not leave play, is not one), counted as `gone.count` (abilityTest "13 Incited
+  // Conflict: Front Organization replaces the ally's discard ...": Front Organization, 50028, replaces it, so the card
+  // surges; and "... a minion controlled as an ally (Mind Control) ...": no surge).
   "x.namor-ody.13.when-revealed": whenRevealed(
     ifThen(
       exists(ALLY_YOU_CONTROL),

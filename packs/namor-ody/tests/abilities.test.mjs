@@ -1070,6 +1070,26 @@ test("13 Incited Conflict: Front Organization declined: the ally is discarded th
   assert.ok(!surged(t));
 });
 
+const MIND_CONTROL = "34009"; // Legion upgrade: "Take control of attached minion and treat it as a CONTROLLED ally"
+
+/**
+ * A minion turned into an ally (Mind Control 34009, the same rule as Alicia's Figurine) is the ally Incited Conflict
+ * discards. Once discarded it is a minion again (its temporary type ends as it leaves play), so "no ally was discarded
+ * this way" must count what the discard took (`gone.count`), not read the discarded card's type afterward.
+ */
+test("13 Incited Conflict: a minion controlled as an ally (Mind Control) is discarded this way: no surge", () => {
+  const t = abilityTest(pack);
+  const merc = t.encounterInPlay(HYDRA_MERCENARY);
+  const mind = t.hand(MIND_CONTROL);
+  t.play(mind, { attachTo: merc, pay: t.giveResources(2) });
+  assert.equal(t.hostOf(mind), merc, "Mind Control attached");
+  // A minion has no printed cost: "Pay its resource cost (0)" is offered too; discard it instead.
+  revealIncited(t, 0, (x) => (x.options().includes(DISCARD_IT) ? DISCARD_IT : undefined));
+  assert.equal(t.zoneKind(merc), "encounterDiscard", "the converted minion was discarded (to its owner's discard pile)");
+  assert.notEqual(t.zoneKind(mind), "playArea", "Mind Control left with it");
+  assert.ok(!surged(t), "an ally was discarded this way, so no surge");
+});
+
 test("13 Incited Conflict: no ally: the card gains surge", () => {
   const t = abilityTest(pack);
   revealIncited(t, 0, () => undefined);
