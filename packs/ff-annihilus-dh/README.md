@@ -80,3 +80,9 @@ rulings (not confirmed by the author):
   as it is not revealed).
 - **Campaign setup** (Eradica) is scripted under campaign mode only, as the booklet lists it with the campaign setup.
   The campaign box must not repeat it.
+
+## Pictures
+
+`art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
+`art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
+the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
