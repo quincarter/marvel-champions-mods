@@ -63,3 +63,9 @@ as placed and moved damage as dealt, but does not extend that to other counters.
   no Exit is without a counter, so it applies. Scripted that way.
 - **Campaign setup** (Stave and 1 counter per Exit) is scripted under campaign mode only, as the booklet lists it with
   the campaign setup. The campaign box must not repeat it.
+
+## Pictures
+
+`art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
+`art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
+the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
