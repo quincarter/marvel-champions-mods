@@ -1007,7 +1007,7 @@ test("45 Rescue Franklin! When Revealed: the set-aside Franklin Richards ally is
   const scheme = inVillainArea(t, "45")[0];
   const franklin = t.instancesOf(FRANKLIN);
   assert.equal(franklin.length, 1, "one Franklin Richards ally");
-  assert.deepEqual(t.zone(franklin[0]), { kind: "tucked", under: scheme });
+  assert.deepEqual(t.zone(franklin[0]), { kind: "tucked", hostInstanceId: scheme });
   assert.ok(!t.state.encounterSetAside.includes(franklin[0]), "no longer set aside");
 });
 

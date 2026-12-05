@@ -3,5 +3,8 @@
   "name": "Possession",
   "packCodes": [
     "ff-doctor-doom-dh"
+  ],
+  "setAsideCardIds": [
+    "x.ff-campaign-cards-dh.40"
   ]
 }
