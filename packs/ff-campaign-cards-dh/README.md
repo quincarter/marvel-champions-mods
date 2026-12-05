@@ -85,33 +85,32 @@ of the pack without them, with a smoke deck (the Core Spider-Man Justice precon 
 sides and Franklin), passed `npx --no-install mc-pack validate .` and 10 games of `npx --no-install mc-pack test .`
 against Rhino; the copy was then deleted.
 
-### Open rules questions
+### Rules readings
 
-- **Franklin Richards' resource icon**: the picture shows a faint star that cannot be read. (a) No icon; (b) a
-  [wild] icon. Default: (a), empty, until someone checks the printed card.
-- **Franklin Richards' frame**: he is printed in `ff-doctor-doom-dh`'s Possession set (1/7), so his back is likely an
-  encounter back. (a) A player card with an encounter back; (b) a basic player card. Default: (b), basic with a player
-  back, as the campaign gives him to a player. His home set waits on #1220 and #1222.
-- **Franklin Richards' trait** "Fantastic 4.": (a) FANTASTIC FOUR, the trait the FF cards use; (b) a separate trait
-  "FANTASTIC 4". Default: (a).
-- **Namor, "After Namor defeats an enemy"**: an ally deals damage only by attacking here, so it is his attack's
-  defeat. (a) Excess damage from his attack only; (b) any defeat he causes (owner ruling 2026-12-05 for "after X
-  defeats"). Both are the same for this card today. Scripted: his attacks.
-- **Namor's When Defeated in a one-player game**, "the next player's deck": (a) there is no next player, so the effect
-  does nothing and Namor stays in your discard pile (the engine's reading: a player is not their own next player);
-  (b) you are the next player, so he is shuffled into your own deck. Default: (a), as scripted. Namor stays owned by
-  the player who brought him.
-- **Enhanced Equipment, "Reduce the damage dealt by each minion"**: (a) the damage of their attacks; (b) any damage
-  they deal (a When Revealed, too). Default: (a), as scripted.
-- **"Each minion engaged with that player"** (Enhanced Equipment, Enhanced Security): (a) whichever minions are engaged
-  with that player at the time, so a minion engaged later is included; (b) the minions engaged when the ability
-  resolves. Default: (a), as scripted.
-- **Enhanced Security with no minion to engage**: (a) the -1 SCH still applies to the minions already engaged with
-  that player; (b) nothing happens. Default: (a), as scripted.
-- **Fix H.E.R.B.I.E.'s "combined resource cost"**: (a) of the attached upgrades and allies; (b) of every attached card,
-  events too. Default: (a), as scripted (an event attached here adds nothing).
-- **The cards attached to an obligation when it flips**: (a) they are discarded, as the engine does now (the flipped
-  card is a new player card); (b) they stay attached. Default: (a).
+The project owner settled these on 2026-12-05, as custom-content rulings (not confirmed by the author):
+
+- **Franklin Richards' resource icon and frame** (provisional until the original artwork is confirmed): the picture
+  shows a faint star that cannot be read, so he has no resource icon; and although he is printed in
+  `ff-doctor-doom-dh`'s Possession set (1/7), he is a basic player card with a player back, as the campaign gives him
+  to a player. His home set waits on #1220 and #1222.
+- **Franklin Richards' trait** "Fantastic 4.": FANTASTIC FOUR, the trait the FF cards use.
+- **Namor, "After Namor defeats an enemy"**: any defeat he directly causes, not only his attack's (as Octopus
+  Warrior's "defeats an ally" in `ff-namor-dh`), drawing 1 card per point of that defeat's excess damage. No
+  difference for this card today: an ally deals damage only by attacking.
+- **Namor's When Defeated in a one-player game**, "the next player's deck": there is no next player, so the effect
+  does nothing and Namor stays in your discard pile (a player is not their own next player). Namor stays owned by the
+  player who brought him.
+- **Enhanced Equipment, "Reduce the damage dealt by each minion"**: all the damage they deal, attack or not (a When
+  Revealed too), as the printed text does not restrict it to attacks. The engine reduces only their attacks' damage
+  until game issue #1231 lands (`reduceDamageTaken` has no `fromSource`).
+- **"Each minion engaged with that player"** (Enhanced Equipment, Enhanced Security): whichever minions are engaged
+  with that player at the time, so a minion engaged later is included.
+- **Enhanced Security with no minion to engage**: the -1 SCH still applies to the minions already engaged with that
+  player.
+- **Fix H.E.R.B.I.E.'s "combined resource cost"**: of the attached upgrades and allies; an event attached here adds
+  nothing.
+- **The cards attached to an obligation when it flips**: they are discarded (RRG 1.8 "Flip": a card that changes card
+  type discards its attachments).
 - **Cosmic Control Rod, "Your hero gets +1 THW and +1 ATK"**: read as your identity, as Moxie does; in alter-ego form
   it changes nothing until you change form.
 

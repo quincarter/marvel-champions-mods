@@ -33,13 +33,14 @@ import {
   dealtEncounterCards,
   dealtEncounterCount,
   defeatedWithoutThreat,
+  defeatedWithExcessDamage,
+  defeatExcessDamage,
   defeatingPlayer,
   definePackAbilities,
   discardThis,
   draw,
   engage,
   eventPlayer,
-  eventResult,
   exhaustThis,
   exhaustYourHero,
   exists,
@@ -124,16 +125,16 @@ export default definePackAbilities({
 
   // "[star] Namor's ATK cannot exceed 4." Not scripted (game issue #1229): README, "Abilities waiting for the engine".
 
-  // "Hero Response: After Namor defeats an enemy, draw 1 card for each point of excess damage dealt." Modeled on
-  // Moment of Triumph (12030): "After you attack and defeat an enemy, heal 1 damage ... for each point of excess damage
-  // dealt to that enemy by that attack" (`on.attacks(..., { defeats })`, `eventResult("excessDealt")`), for Namor
-  // himself (`"self"`, as Ghost Rider's "After Ghost Rider attacks" in ff-player-cards-dh). An ally deals damage only by
-  // attacking, so "defeats" is his attack's defeat (the owner's 2026-12-05 reading counts any defeat he causes; he has
-  // no other). `excessDamage`: with no excess there is nothing to draw, so it is not offered (the owner's 2026-12-05
+  // "Hero Response: After Namor defeats an enemy, draw 1 card for each point of excess damage dealt." Any defeat Namor
+  // directly causes counts, not only his attack's (owner ruling 2026-12-05, as Octopus Warrior's "defeats an ally" in
+  // ff-namor-dh: the raw `characterDefeated` pattern with Namor as its source). The excess is the defeat's own
+  // (`defeatExcessDamage`, Shifting Apparition `sm` 27091), the value overkill would spill (RRG 1.8 "Overkill", p. 31).
+  // With no excess there is nothing to draw, so it is not offered (`defeatedWithExcessDamage`; the owner's 2026-12-05
   // ruling: an optional ability that cannot change the game state is not offered).
   [`${PREFIX}.34.namor-response`]: heroResponse(
-    on.attacks("self", { defeats: true, excessDamage: true }),
-    draw(eventResult("excessDealt")),
+    { on: "characterDefeated", targetIs: query("enemy"), sourceIs: { self: true } },
+    { while: defeatedWithExcessDamage },
+    draw(defeatExcessDamage),
   ),
 
   // "When Defeated: Shuffle Namor into the next player's deck." Modeled on Spot (31036) and Elektra's nemesis cards
@@ -235,7 +236,9 @@ export default definePackAbilities({
   // by each minion engaged with that player by 1 until the end of the round." Modeled on Helicarrier (01092, "Exhaust
   // → choose a player") as a first player action, and Thumbelina's reduction (40182, `reducesAttackDamageTaken` with
   // `onlyAttacker`) applied until the end of the round (`applyRuleUntil`, Light It Up in ff-player-cards-dh), for the
-  // minions engaged with that player (`engagedWithPlayer`, read live as `modifyStatOf`'s "each ..." is).
+  // minions engaged with that player (`engagedWithPlayer`, read live as `modifyStatOf`'s "each ..." is). The owner
+  // ruled (2026-12-05) that all their damage is reduced, attack or not; `reduceDamageTaken` can name only an attacker,
+  // so their non-attack damage is not reduced until game issue #1231 (a `fromSource` filter) lands.
   [`${PREFIX}.37b.enhanced-equipment-action`]: firstPlayerAction(
     { cost: exhaustThis },
     choosePlayer("player"),
