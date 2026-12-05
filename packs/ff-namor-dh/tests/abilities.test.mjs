@@ -319,11 +319,11 @@ test("07 Imperius Rex!: Namor activates: 1 additional boost card, then (not Deep
   const t = start({ form: "alterEgo" });
   t.encounterInPlay("07");
   const before = t.threat(t.mainScheme);
-  // The interrupt resolves before the activation deals its boost cards: its discard takes the top 2, then the 2 boost
-  // cards (War Sharks, 1 icon each) are dealt, then the fifth card is dealt to the player.
-  const top = stack(t, PIRANHA, PIRANHA, SHARKS, SHARKS, PIRANHA, PIRANHA);
+  // The owner's order (2026-12-05): the additional boost card (War Sharks, 1 icon) first, then the next 2 discarded
+  // (Piranha Guards, no icon), then the activation's own boost card (War Sharks), then the fifth card is dealt.
+  const top = stack(t, SHARKS, PIRANHA, PIRANHA, SHARKS, PIRANHA, PIRANHA);
   villainPhase(t);
-  // Acceleration 1 + SCH 1 + 2 boost cards of 1 icon each.
+  // Acceleration 1 + SCH 1 + 2 boost cards of 1 icon each (the discard first would leave a Piranha Guards boost: 1).
   assert.equal(t.threat(t.mainScheme) - before, 1 + 1 + 2);
   assert.deepEqual(top.map((id) => t.zoneKind(id)), ["encounterDiscard", "encounterDiscard", "encounterDiscard", "encounterDiscard", "playArea", "encounterDeck"]);
 });

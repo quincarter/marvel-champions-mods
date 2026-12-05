@@ -58,18 +58,21 @@ any test: `abilityTest` starts a standalone Standard game only.
 
 Approved scenario rulings (project owner, 2026-12-04) applied: #1 (a Deep line on an encounter card resolves once when
 the card is revealed while Deep) and #4 (the campaign's Piranha Guards are engaged with the players, as evenly as
-possible, starting with the first player). These readings are ours, each with the other reading:
+possible, starting with the first player). The project owner settled the readings below on 2026-12-05, as
+custom-content rulings (not confirmed by the author):
 
 - **"Deep: Surge."** (Furious Strike): (a) checked as the card is revealed, before its own discards, by ruling #1; (b)
   checked when its reveal ends, so its own "discard 2 cards from the top of the encounter deck" could make it surge.
-  Scripted: (a).
+  Ruled (a).
 - **Imperius Rex!**, "give him 1 additional boost card. Then, unless Namor is Deep, discard the top 2 cards": the
-  interrupt resolves before the activation deals its boost cards, so the 2 discarded are the top cards and the boost
-  cards come after them (the engine's order for a "when … activates" interrupt). Deep is checked at the interrupt.
+  printed "Then" sets the order. The additional boost card is dealt first (given to Namor as a facedown boost card,
+  flipped with the activation), then the top 2 are discarded unless Namor is Deep, then the activation deals its own
+  boost card. Deep is checked at the interrupt.
 - **Wrath of the Sea**, "your hero takes X indirect damage": (a) indirect damage to you, assigned among the characters
-  you control (RRG 1.8 "Indirect Damage"); (b) all of it to the hero. Scripted: (a). Player cards print no boost icons,
+  you control (RRG 1.8 "Indirect Damage"); (b) all of it to the hero. Ruled (a). Player cards print no boost icons,
   so only the encounter cards discarded count toward X.
-- **Octopus Warrior**, "After Octopus Warrior defeats an ally": an ally its attack defeats (the defending ally).
+- **Octopus Warrior**, "After Octopus Warrior defeats an ally": any ally Octopus Warrior defeats, not only by an
+  attack (unlike Crossbones, its text names no attack).
 - **Recommended modular**: the main scheme prints Experimental Weapons; the booklet's campaign page lists Weapon Master.
   The scenario recommends the printed one; the campaign box should use the booklet's.
 - **Ankle Wings**: the picture and source text print "Deep: This card gains [amplify]" (the review's C5 says [boost]);

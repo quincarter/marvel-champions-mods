@@ -38,6 +38,7 @@ import {
   gainsKeyword,
   gainsKeywordX,
   gets,
+  giveBoostCard,
   giveBoostCardsCost,
   giveTough,
   heal,
@@ -217,11 +218,15 @@ export default definePackAbilities({
   // card").
   "x.ff-namor-dh.07.deep-hinder": constant(gainsKeywordX("hinder", perHero(1), SELF, { while: DEEP })),
   // "Forced Interrupt: When Namor activates, give him 1 additional boost card. Then, unless Namor is Deep, discard the
-  // top 2 cards of the encounter deck." Modeled on Hysteria (02020, `modifyAttack({ extraBoostCards: 1 })`) on
-  // Critical Mass's `when.enemyActivates` (`ff-mole-man-dh` 19); the "Then" as Taskmaster's discard under `ifThen`.
+  // top 2 cards of the encounter deck." The printed "Then" orders it (the project owner, 2026-12-05): the additional
+  // boost card is dealt first, then (unless Deep) the top 2 are discarded, then the activation deals its own boost
+  // card. So the additional card is given now, as Hired Gun's "give the villain 1 facedown boost card" (02007,
+  // `giveBoostCard`), which the activation flips before and in addition to its own (RRG 1.8 "Boost, Boost Icon"), not
+  // Hysteria's `modifyAttack({ extraBoostCards: 1 })`, which is dealt with the activation's own card. At Critical
+  // Mass's `when.enemyActivates` (`ff-mole-man-dh` 19); the "Then" as Taskmaster's discard under `ifThen`.
   "x.ff-namor-dh.07.forced-interrupt": forcedInterrupt(
     when.enemyActivates(NAMOR),
-    modifyAttack({ extraBoostCards: 1 }),
+    giveBoostCard(theVillain), // Namor, the villain (`when.enemyActivates(NAMOR)`): the builder takes a card, not a query
     ifThen(NOT_DEEP, discardEncounterCards(2)),
   ),
   // "[star] Boost: Reveal this card." Modeled on Sound the Alarms (16140): `boost(revealCard(self, firstPlayer))`.
@@ -307,11 +312,13 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Forced Response: After Octopus Warrior defeats an ally, discard the top 8 cards of the encounter deck unless there
-  // are 15 or fewer cards remaining in the encounter deck." Modeled on Crossbones (54028): "After Crossbones attacks
-  // and defeats an ally" as `on.defeated(query("ally"), { byAttackFrom })`; the discard as Taskmaster's. "Unless …"
-  // keeps it from triggering (`while`).
+  // are 15 or fewer cards remaining in the encounter deck." Any ally Octopus Warrior defeats counts, not only by an
+  // attack (the project owner, 2026-12-05: unlike Crossbones, 54028, "After Crossbones attacks and defeats an ally",
+  // its text names no attack). So Crossbones's `on.defeated(query("ally"), { byAttackFrom })` without its
+  // `fromAttack`: the defeat's source is Octopus Warrior (`sourceIs`, the pattern Regroup's defeat reads). The discard
+  // as Taskmaster's. "Unless …" keeps it from triggering (`while`).
   "x.ff-namor-dh.15.forced-response": forcedResponse(
-    on.defeated(query("ally"), { byAttackFrom: SELF }),
+    { on: "characterDefeated", targetIs: query("ally"), sourceIs: SELF },
     { while: NOT_DEEP },
     discardEncounterCards(8),
   ),
