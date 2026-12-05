@@ -10,16 +10,15 @@
  * Flame counters: a counter type on enemies. Human Torch's identity (`human-torch-dh`) caps them at 3 per enemy with
  * its own constant; Weenie Roast prints its own cap ("to a maximum of 3", `addCounters` `upTo`).
  *
- * Four abilities wait for an engine primitive and are left unscripted (README, "Abilities waiting for the engine"):
- *   1. Human Torch (02), "Hero Action (attack): Exhaust Human Torch -> deal 1 damage to the villain": an attack made by
- *      the ally himself needs `attack`'s `attacker` option (DSL feature `effect:attack.attacker`), which the pinned
- *      SDK 1.3.0 lacks; it waits for the SDK bump that carries it.
- *   2. Mister Fantastic (04), "After you spend a card with a printed [mental] resource on an event ... return that
- *      card to your hand": no pattern names the card spent from hand as the event's card (game #1176).
- *   3. Afterburn (14), "After you play an Aerial or Fire event that damages an enemy": no pattern ties an event's
- *      damage (its attack's damage included) to the event played (game #1202).
- *   4. Force Majeure (20), "After you remove any amount of threat from 2 or more schemes with a single event": no
- *      result counts the schemes one event removed threat from (game #1203).
+ * One ability waits for an engine primitive and is left unscripted (README, "Abilities waiting for the engine"):
+ *   Human Torch (02), "Hero Action (attack): Exhaust Human Torch -> deal 1 damage to the villain": an attack made by
+ *   the ally himself needs `attack`'s `attacker` option (DSL feature `effect:attack.attacker`). The engine resolves it,
+ *   but the SDK (1.4.0-pr1210.2) does not list the feature as supported, so `mc-pack validate` refuses a pack that
+ *   uses it; it waits for an SDK that lists it.
+ *
+ * Afterburn (14) and Force Majeure (20) use the played-event results of game #1202 and #1203. Mister Fantastic (04)
+ * hears the payment (`resourcesSpent`, see its comment): game #1176's per-card `on.cardSpentFromHand` cannot tell
+ * whether the card paid for is an event.
  */
 import {
   addCounters,
@@ -43,6 +42,7 @@ import {
   constant,
   countersOn,
   damageOn,
+  damageThisCardCost,
   dealDamage,
   definePackAbilities,
   discardStatusCost,
@@ -51,10 +51,12 @@ import {
   each,
   eachTimeUntil,
   enemyActivates,
+  eventSource,
   eventTarget,
   excludedFromAllyLimit,
   exhaustThis,
   exists,
+  forEachCard,
   FRIENDLY_CHARACTER,
   gainTraitUntil,
   giveStatus,
@@ -72,6 +74,7 @@ import {
   on,
   option,
   paidWith,
+  playedDamagedEnemies,
   playOnlyIf,
   query,
   ready,
@@ -106,6 +109,7 @@ const GENIUS = trait("Genius");
 const ATTACK = trait("Attack");
 const SUPERPOWER = trait("Superpower");
 const DEFENSE = trait("Defense");
+const AERIAL = trait("Aerial");
 
 const FLAME = "flame";
 
@@ -120,7 +124,7 @@ export default definePackAbilities({
   "x.ff-player-cards-dh.01.brainstorm-constant": constant(excludedFromAllyLimit(query("ally", { self: true }))),
 
   // Human Torch (02): unscripted, see the header (an attack made by an ally's own ability needs `attack`'s
-  // `attacker` option, which the pinned SDK 1.3.0 lacks).
+  // `attacker` option, DSL feature `effect:attack.attacker`, which SDK 1.4.0-pr1210.2 does not support yet).
 
   // Invisible Woman (03): "Response: After Invisible Woman enters play, give a friendly character a tough status
   // card." Modeled on Polaris (32012): "Response: After Polaris enters play, give an X-Men character a tough status
@@ -131,7 +135,29 @@ export default definePackAbilities({
     giveTough(chosen("friend")),
   ),
 
-  // Mister Fantastic (04): unscripted, see the header (game #1176).
+  // Mister Fantastic (04): "Hero Response: After you spend a card with a printed [mental] resource on an event, deal 1
+  // damage to Mister Fantastic → return that card to your hand." Modeled on Ms. Marvel (28002): "Hero Response: After
+  // you play an event, exhaust Ms. Marvel and deal 1 damage to her → return that event to your hand"
+  // (`damageThisCardCost(1)`, a card back to your hand), and on Mister Fantastic's Flexibility (`mister-fantastic-dh`,
+  // game #1176: a card in play hearing another card spent from hand). "On an event" names the card paid for, which
+  // `on.cardSpentFromHand` does not read, so the trigger is the payment itself: `resourcesSpent`, as
+  // `on.youSpendThis({ toPlay: query("event", ...) })` is for Defensive Energy (32018, "When you spend this card to
+  // play a Defense event": `targetIs` the event being played, `eventIs.purpose: "playCard"`), heard from any card you
+  // spent (`sourceIs`) with a printed [mental] resource (Black Cat 01002's `printedResource: "mental"`). "That card"
+  // is that spent card, in your discard pile (`eventSource`); if one payment spent two such cards, you pick one
+  // (README, open question).
+  "x.ff-player-cards-dh.04.mister-fantastic-response": heroResponse(
+    {
+      on: "resourcesSpent",
+      playerIs: "controller",
+      targetIs: query("event"),
+      eventIs: { purpose: "playCard" },
+      sourceIs: query([], { printedResource: "mental" }),
+    },
+    { cost: damageThisCardCost(1) },
+    chooseCards("spent", cards(eventSource, query([], { printedResource: "mental" })), { min: 1, max: 1 }),
+    moveCards(cards(chosen("spent")), "hand"),
+  ),
 
   // Powerhouse (05): as Brainstorm (01). Modeled on Stinger (12014).
   "x.ff-player-cards-dh.05.powerhouse-constant": constant(excludedFromAllyLimit(query("ally", { self: true }))),
@@ -229,7 +255,26 @@ export default definePackAbilities({
     dealDamage(countersOn(host, FLAME), host),
   ),
 
-  // Afterburn (14): unscripted, see the header.
+  // Afterburn (14): "Max 1 per player" is data. "Hero Response (attack): After you play an Aerial or Fire event that
+  // damages an enemy, place 1 flame counter on that enemy. If they have 3 or more flame counters on them, remove each
+  // flame counter and deal 3 damage to them." Modeled on the SDK's own example of game #1202 (`engine-only.played-
+  // event-damaged`: `on.youPlayedEventThat(..., { damagesEnemy: true })`, each damaged enemy in `playedDamagedEnemies`,
+  // this card's text verbatim), with Counter-Punch's (01077) "(attack)" label and its damage as an attack on that
+  // enemy (`attack(n, eventSource)`), and Ghost Rider (26) above for the flame counters (Boom Boom 32090,
+  // `removeEachCounterFrom`).
+  "x.ff-player-cards-dh.14.afterburn-response": heroResponse(
+    on.youPlayedEventThat(query("event", { anyTrait: [AERIAL, FIRE] }), { damagesEnemy: true }),
+    { label: "attack" },
+    forEachCard(
+      "enemy",
+      playedDamagedEnemies,
+      addCounters(FLAME, 1, chosen("enemy")),
+      ifThen(valueAtLeast(countersOn(chosen("enemy"), FLAME), 3), [
+        removeEachCounterFrom(chosen("enemy"), FLAME),
+        attack(3, chosen("enemy")),
+      ]),
+    ),
+  ),
 
   // Incinerate (15): "Hero Action (attack): Remove a card in your hand from the game → deal 2 damage to the villain
   // and each minion engaged with you." Modeled on Beat 'Em Up (14032): "Deal 1 damage to the villain and each minion
@@ -324,8 +369,18 @@ export default definePackAbilities({
   // Justice (20-22, 28)
   // =========================================================================
 
-  // Force Majeure (20): unscripted, see the header. Its "Play only if your identity has the Psionic trait. Max 1 per
-  // player." is data.
+  // Force Majeure (20): "Play only if your identity has the Psionic trait. Max 1 per player." is data. "Hero Response:
+  // After you remove any amount of threat from 2 or more schemes with a single event, exhaust Force Majeure → give a
+  // Justice (yellow) ally you control a tough status card." Modeled on the SDK's own example of game #1203
+  // (`engine-only.played-event-schemes`: `on.youPlayedEventThat(query("event"), { threatRemovedFromAtLeast: 2 })`
+  // with `exhaustThis`), and on Polaris (32012, "give an X-Men character a tough status card": a chosen character),
+  // the ally picked by its aspect as Deadpool Corps Ship's 'Pool ally (44049, `query("ally", { aspect: "pool" })`).
+  "x.ff-player-cards-dh.20.force-majeure-response": heroResponse(
+    on.youPlayedEventThat(query("event"), { threatRemovedFromAtLeast: 2 }),
+    { cost: exhaustThis },
+    chooseTarget("ally", query("ally", { controller: "you", aspect: "justice" })),
+    giveTough(chosen("ally")),
+  ),
 
   // Double Duty (21): "Hero Response (thwart): After you change form, remove 1 threat from each scheme in play."
   // Modeled on Lay Down the Law (12031): "Hero Response (thwart): After you change form, remove 3 threat from a

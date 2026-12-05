@@ -35,17 +35,25 @@ cards in their place. They will switch back to these cards once a pack can requi
 
 ## Abilities waiting for the engine
 
-Four abilities stay unscripted until a game release adds what they need:
+One ability stays unscripted until an SDK release supports what it needs:
 
 | Ability | Needs |
 | --- | --- |
-| Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`, missing from the pinned SDK 1.3.0) |
-| Mister Fantastic (04), Hero Response | a trigger for a card spent from your hand that names that card, so it can return to your hand (game #1176) |
-| Afterburn (14), Hero Response (attack) | a trigger for "an event you play damages an enemy", its attack's damage included (game #1202) |
-| Force Majeure (20), Hero Response | a result counting the schemes one event removed threat from (game #1203) |
+| Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`). The engine resolves it, but SDK 1.4.0-pr1210.2 does not list the feature as supported, so `mc-pack validate` refuses it (`uses DSL feature "effect:attack.attacker", which this game version lacks`) |
 
-The pack's kind, `player-cards`, is also not one (game #1189) the pinned SDK knows (it accepts `hero`, `scenario`, `modular`,
-`campaign`, `art` and `house-rule`). Until a game release adds both, the pack doesn't pass
-`mc-pack validate --publish` and is not submitted. With those four abilities left out and the kind set to `hero` in a
-temporary copy, the headless games pass (3 games per deck, Rhino) with four test decks for Captain Marvel, one per
-aspect.
+Afterburn (14) and Force Majeure (20) are scripted with the played-event triggers added for game #1202 and #1203,
+and Mister Fantastic (04) with the payment's own trigger (see the open question below). `tests/abilities.test.mjs`
+checks the three with the SDK's `abilityTest`. Until Human Torch is scripted, the pack doesn't pass
+`mc-pack validate --publish` and is not submitted. With that one ability left out in a temporary copy, the pack
+validates and `mc-pack test` passes (the SDK's own test deck for a `player-cards` pack, She-Hulk Aggression with the
+pack's cards, 5 games against Rhino).
+
+## Open rules questions
+
+- **Mister Fantastic (04)**, "After you spend a card with a printed [mental] resource on an event ... return that
+  card": if one payment for an event spends two such cards, (a) the response triggers once and returns one of them
+  (your pick), or (b) it triggers once per card. Scripted as (a), on the payment (`resourcesSpent`), since the per-card
+  trigger (`on.cardSpentFromHand`, game #1176) cannot tell whether the card paid for is an event. Recommended default:
+  (a).
+- **Wolverine (28)**, "After Wolverine enters play from your hand": read as played from your hand.
+- **Lend a Hand (25)**, "After you add a card to your hand": a drawn card counts (RRG 1.8 "Draw").
