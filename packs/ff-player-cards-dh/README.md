@@ -33,20 +33,12 @@ The Mister Fantastic, Invisible Woman, Human Torch and The Thing packs (mods PRs
 these cards in their starter decks. A pack can't require another pack yet, so for now those decks use base-game
 cards in their place. They will switch back to these cards once a pack can require another pack.
 
-## Abilities waiting for the engine
+## Abilities
 
-One ability stays unscripted until an SDK release supports what it needs:
-
-| Ability | Needs |
-| --- | --- |
-| Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`). The engine resolves it, but SDK 1.4.0-pr1210.3 does not list the feature as supported, so `mc-pack validate` refuses it (`uses DSL feature "effect:attack.attacker", which this game version lacks`) |
-
-Afterburn (14) and Force Majeure (20) are scripted with the played-event triggers added for game #1202 and #1203,
-and Mister Fantastic (04) with the payment's own trigger (see the open question below). `tests/abilities.test.mjs`
-checks the three with the SDK's `abilityTest`. Until Human Torch is scripted, the pack doesn't pass
-`mc-pack validate --publish` and is not submitted. With that one ability left out in a temporary copy, the pack
-validates and `mc-pack test` passes (the SDK's own test deck for a `player-cards` pack, She-Hulk Aggression with the
-pack's cards, 5 games against Rhino).
+Every ability is scripted. Human Torch (02)'s attack is made by the ally himself (`attack`'s `attacker`, game
+#1211). Afterburn (14) and Force Majeure (20) use the played-event triggers added for game #1202 and #1203, and
+Mister Fantastic (04) the payment's own trigger (see the open question below). `tests/abilities.test.mjs` checks
+them with the SDK's `abilityTest`.
 
 ## Open rules questions
 

@@ -59,15 +59,25 @@ const pay = (t, card, ...cards) =>
     attachToInstanceId: null,
   });
 
-test("the only unscripted ability is Human Torch (02)'s attack, and the three new scripts are present", () => {
+test("every ability is scripted", () => {
   const declared = pack.cards.flatMap((c) => (c.abilities ?? []).map((a) => a.id));
-  assert.deepEqual(
-    declared.filter((id) => !abilities[id]),
-    [`${PREFIX}02.human-torch-action`],
-  );
-  for (const slug of ["04.mister-fantastic-response", "14.afterburn-response", "20.force-majeure-response"]) {
-    assert.ok(abilities[`${PREFIX}${slug}`], slug);
-  }
+  assert.deepEqual(declared.filter((id) => !abilities[id]), []);
+});
+
+// -- 02 Human Torch -------------------------------------------------------------------------------------------------
+
+test("02 Human Torch: exhaust him to make an attack of his own: 1 damage to the villain, the ally is the attacker", () => {
+  const t = abilityTest(pack);
+  const torch = t.inPlay("02");
+  t.useAbility(torch, "02.human-torch-action");
+  t.answerAll();
+  assert.equal(t.exhausted(torch), true, "Human Torch exhausted");
+  assert.equal(t.damage(t.villain), 1, "1 damage to the villain");
+  const hits = t.events
+    .filter((e) => e.type === "triggerEvent" && e.phase === "resolved" && e.event.kind === "attack" && e.event.amount > 0)
+    .map((e) => [e.event.attackerInstanceId, e.event.targetInstanceId, e.event.amount]);
+  assert.deepEqual(hits, [[torch, t.villain, 1]], "the ally attacks the villain for 1");
+  assert.equal(t.canUse(torch, "02.human-torch-action"), false, "not again while exhausted");
 });
 
 // -- 04 Mister Fantastic --------------------------------------------------------------------------------------------

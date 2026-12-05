@@ -10,12 +10,6 @@
  * Flame counters: a counter type on enemies. Human Torch's identity (`human-torch-dh`) caps them at 3 per enemy with
  * its own constant; Weenie Roast prints its own cap ("to a maximum of 3", `addCounters` `upTo`).
  *
- * One ability waits for an engine primitive and is left unscripted (README, "Abilities waiting for the engine"):
- *   Human Torch (02), "Hero Action (attack): Exhaust Human Torch -> deal 1 damage to the villain": an attack made by
- *   the ally himself needs `attack`'s `attacker` option (DSL feature `effect:attack.attacker`). The engine resolves it,
- *   but the SDK (1.4.0-pr1210.3) does not list the feature as supported, so `mc-pack validate` refuses a pack that
- *   uses it; it waits for an SDK that lists it.
- *
  * Afterburn (14) and Force Majeure (20) use the played-event results of game #1202 and #1203. Mister Fantastic (04)
  * hears the payment (`resourcesSpent`, see its comment): game #1176's per-card `on.cardSpentFromHand` cannot tell
  * whether the card paid for is an event.
@@ -123,8 +117,13 @@ export default definePackAbilities({
   // Modeled on Stinger (12014): the same two sentences, the first as data, the second this constant.
   "x.ff-player-cards-dh.01.brainstorm-constant": constant(excludedFromAllyLimit(query("ally", { self: true }))),
 
-  // Human Torch (02): unscripted, see the header (an attack made by an ally's own ability needs `attack`'s
-  // `attacker` option, DSL feature `effect:attack.attacker`, which SDK 1.4.0-pr1210.3 does not support yet).
+  // Human Torch (02): "Hero Action (attack): Exhaust Human Torch → deal 1 damage to the villain." The ally makes
+  // the attack (`attack`'s `attacker: self`). Modeled on the SDK's own example of this card's shape
+  // (`engine-only.ally-attack`, game #1211).
+  "x.ff-player-cards-dh.02.human-torch-action": heroAction(
+    { cost: exhaustThis, label: ["attack"] },
+    attack(1, theVillain, { attacker: self }),
+  ),
 
   // Invisible Woman (03): "Response: After Invisible Woman enters play, give a friendly character a tough status
   // card." Modeled on Polaris (32012): "Response: After Polaris enters play, give an X-Men character a tough status
