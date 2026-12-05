@@ -15,6 +15,7 @@
   "unlock": "open",
   "cover": "cover.webp",
   "pictures": { "villain": { "x.ff-annihilus-dh.01": "art/villain.webp" }, "villain-wins": { "x.ff-annihilus-dh.01": "art/villain-wins.webp" }, "villain-loses": { "x.ff-annihilus-dh.01": "art/villain-loses.webp" } },
+  "pictureCredits": { "villain-wins": { "x.ff-annihilus-dh.01": "Fantastic Four Foes Vol 1 2 Textless (Marvel Comics)" }, "villain-loses": { "x.ff-annihilus-dh.01": "Fantastic Four Foes Vol 1 6 Textless (Marvel Comics)" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",
