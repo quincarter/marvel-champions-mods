@@ -90,3 +90,9 @@ below are ours, as custom-content readings (not confirmed by the author):
 - **Welcome Your Doom**, "After your hero readies on your turn": each player's hero readied during that player's own
   turn; the readying at the end of the round does not count.
 - **Vaultbreaker**, "If no damage was dealt this way": no Vibranium Vault in play, or the damage prevented.
+
+## Pictures
+
+`art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
+`art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
+the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
