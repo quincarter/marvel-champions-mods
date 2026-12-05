@@ -73,6 +73,7 @@ test("02 Human Torch: exhaust him to make an attack of his own: 1 damage to the 
   t.answerAll();
   assert.equal(t.exhausted(torch), true, "Human Torch exhausted");
   assert.equal(t.damage(t.villain), 1, "1 damage to the villain");
+  assert.equal(t.damage(torch), 1, "the ability is his attack: 1 consequential damage to Human Torch");
   const hits = t.events
     .filter((e) => e.type === "triggerEvent" && e.phase === "resolved" && e.event.kind === "attack" && e.event.amount > 0)
     .map((e) => [e.event.attackerInstanceId, e.event.targetInstanceId, e.event.amount]);
