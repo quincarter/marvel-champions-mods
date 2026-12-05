@@ -691,6 +691,18 @@ test("23 The Omega Room is optional: declined, the card stays dealt and is revea
   assert.equal(t.zoneKind(card), "playArea", "revealed (a Hydra Mercenary minion)");
 });
 
+test("23 The Omega Room: not offered with no facedown encounter card in front of you (owner ruling 2026-12-05)", () => {
+  const t = start({ form: "hero" });
+  breakRod(t);
+  stack(t, FILLER, FILLER, FILLER, FILLER);
+  let offered = false;
+  villainPhase(t, (x) => {
+    if (x.options().includes("The Omega Room")) offered = true;
+    return undefined;
+  });
+  assert.equal(offered, false);
+});
+
 // ===========================================================================================================
 // Baxter Building modular set: 24 Stolen Displacer Unit, 25 Stolen Proto Spectrolyzer, 26 Stolen Unstable Molecules
 // ===========================================================================================================
@@ -843,6 +855,17 @@ test("28 Hacked Security Drone When Revealed: both named types discarded: it is 
   assert.equal(inst(t, drone).controllerId, t.player);
   assert.equal(t.counter(drone, "hacked"), 1);
   assert.ok(t.instancesOf("01083").some((id) => t.zoneKind(id) === "discard"), "the top 4 cards were discarded");
+});
+
+test("28 Hacked Security Drone: one type named twice never meets the check: it stays an enemy (owner ruling 2026-12-05)", () => {
+  const t = start({ form: "alterEgo" });
+  deckTopUndrawn(t, "01083", "01005", "01005", "01005");
+  const [, drone] = stack(t, FILLER, "28", FILLER);
+  const named = nameTypes("Event", "Event");
+  villainPhase(t, named);
+  assert.equal(named.count(), 2);
+  assert.equal(inst(t, drone).controllerId, null);
+  assert.equal(t.counter(drone, "hacked"), 0);
 });
 
 test("28 Hacked Security Drone: an ally that cannot defend; after it attacks it is discarded", () => {

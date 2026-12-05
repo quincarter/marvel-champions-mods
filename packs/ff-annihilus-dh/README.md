@@ -50,24 +50,27 @@ Stage I and V and Expert are tested by state surgery (difficulty and last stage)
 ### Rules readings
 
 The approved scenario rulings (project owner, 2026-12-04) do not cover these Annihilus cards; the review's findings
-C1-C17 are applied as written. These readings are ours, each with the other reading:
+C1-C17 are applied as written. The project owner settled the readings below on 2026-12-05, as custom-content
+rulings (not confirmed by the author):
 
 - **Admiral Salo**, "starting hit points are equal to Annihilus' stage number": (a) his hit points follow the stage
-  while he is in play; (b) fixed when he enters play. Scripted: (a), the way the SDK writes a star value (review C9,
+  while he is in play; (b) fixed when he enters play. Ruled (a), the way the SDK writes a star value (review C9,
   Collector 16080). The card file prints 1 hit point because the validator refuses 0.
-- **Hacked Security Drone**, "Name 2 card types": (a) any two, the same type twice allowed; (b) two different types.
-  Scripted: (a) (the engine cannot require them to differ). It stays an ally through a "hacked" counter on itself,
+- **Hacked Security Drone**, "Name 2 card types": two different types (a custom clarification: one type named twice
+  would skip the second requirement). The prompt cannot leave out a type already named, so each check asks for a
+  discarded card of one named type and not of the other: one type named twice never meets it. It stays an ally through a "hacked" counter on itself,
   as its condition only lasts while the When Revealed resolves (review C15: cannot defend, discarded to the encounter
   discard pile).
 - **Muster Forces**, "1 threat for each facedown encounter card in play": (a) the facedown cards dealt to players;
-  (b) those and the villain's facedown boost cards. Scripted: (a).
-- **The Omega Room** is offered at every activation against you, with no facedown card too (choose none). The chosen
+  (b) those and the villain's facedown boost cards. Ruled (a).
+- **The Omega Room** is offered at an activation against you only while you have a facedown encounter card in front
+  of you (with none it cannot change the game state). The chosen
   cards go to the encounter set-aside area and are given from there, facedown (the engine gives a named boost card
   only from out of play).
 - **Annihilus V**, "After you damage Annihilus": (a) damage from your identity, events, resources and upgrades;
-  (b) your allies too. Scripted: (a), as Mole Man's Visor in ff-mole-man-dh.
+  (b) your allies too. Ruled (a), as Mole Man's Visor in ff-mole-man-dh.
 - **Evolved Carapace**, "After Annihilus is stunned or confused": the response is offered when the status card lands
-  and he is then stunned or confused (steady holds two).
+  and Annihilus is then actually stunned or confused (steady holds two).
 - **Compromised Baxter Building**, "After an attachment is revealed": from anywhere (Takin' & Breakin' reveals one
   from the discard pile); the first player chooses.
 - **Takin' & Breakin'** reveals the attachment for the first player.

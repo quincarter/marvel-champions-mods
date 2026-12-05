@@ -42,6 +42,7 @@ import {
   dealEncounterCard,
   dealIndirectDamage,
   dealtEncounterCards,
+  dealtEncounterCount,
   definePackAbilities,
   discard,
   discardEncounterCards,
@@ -76,6 +77,7 @@ import {
   moveCards,
   not,
   ofChosenCardType,
+  notOfChosenCardType,
   on,
   option,
   perHero,
@@ -424,8 +426,12 @@ export default definePackAbilities({
   // front of you to keep or give to him as facedown boost cards." Modeled on Intelligence (50051, `dealtEncounterCards`)
   // and Master of Magnetism's "give it to Magneto as a facedown boost card" (32151, `giveBoostCard(theVillain, { card
   // })`), at Songbird's activation timing (50143, `when.enemyActivates`). Review C10: optional, the player picks.
+  // Offered only while you have a facedown encounter card in front of you (the project owner, 2026-12-05: with none,
+  // it cannot change the game state); the count is Star-Lord's "each facedown encounter card in front of you"
+  // (`dealtEncounterCount`).
   "x.ff-annihilus-dh.23.interrupt": interrupt(
     when.enemyActivates(query("villain"), { againstYou: true }),
+    { while: valueAtLeast(dealtEncounterCount(you), 1) },
     chooseCards("omega", dealtEncounterCards(you), { min: 0, max: 99 }),
     // The engine gives a named boost card only from an out-of-play zone (BOOST_SOURCE_ZONES, which does not hold the
     // dealt-encounter area), so the chosen cards step through the encounter set-aside area first (as the Rod's
@@ -508,14 +514,24 @@ export default definePackAbilities({
   // `moveCards(topOfDeck(n), "discard", bind)`), and Black Cat (60169, `constant(treatSelfAsAlly(…))` +
   // `takeControl(self)`). Black Cat's condition is threat on itself; the Drone's ("the named types were discarded")
   // lasts only while the ability resolves, so it is kept as a "hacked" counter on the Drone (README).
+  // The two named types must differ (the project owner, 2026-12-05, a custom clarification: naming one type twice would
+  // skip the second requirement). `chooseCardType` cannot leave out a type already named, so each check asks for a
+  // discarded card of one named type and not of the other: a card has one type, so with two different types this is
+  // the printed check, and with one type named twice no card matches and the Drone stays an enemy.
   "x.ff-annihilus-dh.28.when-revealed": whenRevealed(
     chooseCardType("named1"),
     chooseCardType("named2"),
     moveCards(topOfDeck(4), "discard", "hackMill"),
     ifThen(
       allOf(
-        valueAtLeast(countAmong(chosen("hackMill"), ofChosenCardType("named1")), 1),
-        valueAtLeast(countAmong(chosen("hackMill"), ofChosenCardType("named2")), 1),
+        valueAtLeast(
+          countAmong(chosen("hackMill"), { ...ofChosenCardType("named1"), ...notOfChosenCardType("named2") }),
+          1,
+        ),
+        valueAtLeast(
+          countAmong(chosen("hackMill"), { ...ofChosenCardType("named2"), ...notOfChosenCardType("named1") }),
+          1,
+        ),
       ),
       [addCounters("hacked", 1, self), takeControl(self)],
     ),
