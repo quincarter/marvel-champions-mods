@@ -77,3 +77,9 @@ custom-content rulings (not confirmed by the author):
   The scenario recommends the printed one; the campaign box should use the booklet's.
 - **Ankle Wings**: the picture and source text print "Deep: This card gains [amplify]" (the review's C5 says [boost]);
   the printed text is kept. Its printed [acceleration] icon counts while it is in play.
+
+## Pictures
+
+`art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
+`art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
+the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
