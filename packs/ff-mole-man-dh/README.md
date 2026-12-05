@@ -34,14 +34,15 @@ environment record with its back as `flipSide`. The pictures (`cards/<lang>/`, 9
 
 ## Abilities and tests
 
-42 of 43 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
+All 43 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232: Subterranean Packbeast's lasting +1 ATK
+and +1 SCH is `modifyStat(..., "whileInPlay")`, game issue #1213). `tests/abilities.test.mjs` tests each scripted
 ability in the Mole Man scenario with the SDK's `abilityTest`: `node --test "packs/ff-mole-man-dh/tests/*.test.mjs"`.
+Until a released SDK has #1232, run them on an SDK built from that PR's head.
 
 ### Abilities waiting for the engine
 
 | Card | Ability | Why it waits | Closest builder |
 | --- | --- | --- | --- |
-| Subterranean Packbeast (17) | "[star] When Revealed: Dig 3. Put each Moloid Digger minion discarded this way into play engaged with you. If no minions were put into play this way, Subterranean Packbeast gets +1 ATK and +1 SCH." | No lasting "gets +N [stat]" that holds while the card stays in play: `modifyStat`'s durations end at the end of a phase, round, turn or event. Searched `gets`, `modifyStat`, `applyRuleUntil`, `LastingDuration`. Game issue #1213. | `modifyStat(...)` until `"endOfRound"`; `putIntoPlay` for the Diggers |
 | Giganto (13) | "This card cannot enter play unless it is revealed." (card text, no ability id) | No rule stops a card entering play by any means but a reveal: `cannotEnterPlay` also stops reveals. Today Giganto only enters play by a reveal in this scenario. Game issue #1214. | `rule({ kind: "cannotEnterPlay" })` |
 
 ### Rules readings
@@ -68,4 +69,5 @@ as placed and moved damage as dealt, but does not extend that to other counters.
 
 `art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
 `art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
-the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
+the base game's slot names; the game shows a pack's own scenes from game PR #1232 (issue #1226), with the
+one-line credits in `pack.json` `pictureCredits` under each scene. Full credits: `CREDITS.md`.

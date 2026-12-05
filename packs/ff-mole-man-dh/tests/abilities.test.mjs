@@ -552,6 +552,41 @@ function dealInVillainPhase(t, code, under = 6, pick) {
   return [card, rest];
 }
 
+test("17 Subterranean Packbeast When Revealed: dig 3; each Moloid Diggers dug enters play engaged with you", () => {
+  const t = start();
+  const [, beast, , diggers, , other] = stack(t, FILLER, "17", FILLER, "14", FILLER, FILLER, ...Array(6).fill(FILLER));
+  villainPhase(t);
+  assert.equal(t.zoneKind(beast), "playArea", "Packbeast revealed");
+  assert.equal(t.zoneKind(diggers), "playArea", "the Moloid Diggers dug entered play");
+  assert.equal(t.instance(diggers).engagedWith, t.player, "engaged with you");
+  assert.ok(!dug(t, other), "dig 3 only");
+});
+
+/** The lasting +N stat grants on a card (`modifyStat`), as [stat, amount, duration]. */
+const grantsOn = (t, id) =>
+  t.state.lastingEffects
+    .filter((e) => e.kind === "statModifier" && e.targets.includes(id))
+    .map((e) => [e.stat, e.amount.value, e.duration.kind])
+    .sort();
+
+test("17 Subterranean Packbeast: with no minion put into play it gets +1 ATK and +1 SCH while it stays in play (game #1213)", () => {
+  const t = start();
+  const [, beast] = stack(t, FILLER, "17", FILLER, FILLER, FILLER, ...Array(6).fill(FILLER));
+  villainPhase(t);
+  assert.equal(t.zoneKind(beast), "playArea");
+  assert.deepEqual(grantsOn(t, beast), [["atk", 1, "whileInPlay"], ["sch", 1, "whileInPlay"]]);
+  t.setDamage(beast, 99);
+  t.basicAttack(t.identity, beast);
+  drive(t);
+  assert.notEqual(t.zoneKind(beast), "playArea", "defeated");
+  assert.deepEqual(grantsOn(t, beast), [], "the grant ended as it left play");
+  // A Moloid Diggers dug and put into play: no bonus.
+  const u = start();
+  const [, beast2] = stack(u, FILLER, "17", "14", FILLER, FILLER, ...Array(6).fill(FILLER));
+  villainPhase(u);
+  assert.deepEqual(grantsOn(u, beast2), []);
+});
+
 test("14 Moloid Diggers When Revealed: dig X = Subterranean minions in play (itself + 1 engaged)", () => {
   const t = start();
   engaged(t, "16");

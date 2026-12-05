@@ -14,6 +14,7 @@
   "unlock": "open",
   "cover": "cover.webp",
   "pictures": { "villain": { "x.ff-mole-man-dh.01": "art/villain.webp" }, "villain-wins": { "x.ff-mole-man-dh.01": "art/villain-wins.webp" }, "villain-loses": { "x.ff-mole-man-dh.01": "art/villain-loses.webp" } },
+  "pictureCredits": { "villain-wins": { "x.ff-mole-man-dh.01": "DesignHacker's Fantastic Four campaign booklet, p. 5" }, "villain-loses": { "x.ff-mole-man-dh.01": "Harvey Elder (Earth-616) and Moloids from Wolverine Vol 2 157 0001 (Marvel Comics)" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",

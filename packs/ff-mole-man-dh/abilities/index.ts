@@ -27,6 +27,11 @@ import {
   attacksGainKeywords,
   bindTargets,
   boost,
+  cards,
+  modifyStat,
+  putIntoPlay,
+  selectCards,
+  varAtLeast,
   chooseOne,
   chooseTarget,
   chosen,
@@ -380,7 +385,21 @@ export default definePackAbilities({
   // "[star] Boost: Dig 2." As Cover of Darkness's boost.
   "x.ff-mole-man-dh.16.boost": boost(dig(2)),
 
-  // 17 Subterranean Packbeast: "[star] When Revealed: …" is unscripted (README, "Abilities waiting for the engine").
+  // 17 Subterranean Packbeast: "[star] When Revealed: Dig 3. Put each Moloid Digger minion discarded this way into play
+  // engaged with you. If no minions were put into play this way, Subterranean Packbeast gets +1 ATK and +1 SCH."
+  // The dig as everywhere here (`dig`, bound); "each ... discarded this way into play engaged with you" as Overrun
+  // (`gob` 02028: `selectCards` of the bound discards, then `putIntoPlay` for that player); "if no minions were put into
+  // play" from `putIntoPlay`'s `<bind>.count`; the lasting +1 ATK / +1 SCH as `modifyStat(..., "whileInPlay")`, the
+  // SDK's own example of this card (game #1213).
+  "x.ff-mole-man-dh.17.when-revealed": whenRevealed(
+    dig(3, "packbeastDig"),
+    selectCards("packbeastDiggers", cards(chosen("packbeastDig"), query("minion", { name: "Moloid Diggers" }))),
+    putIntoPlay(chosen("packbeastDiggers"), DIGGER, { bind: "packbeastEntered" }),
+    ifThen(not(varAtLeast("packbeastEntered.count")), [
+      modifyStat("atk", 1, self, "whileInPlay"),
+      modifyStat("sch", 1, self, "whileInPlay"),
+    ]),
+  ),
 
   // =========================================================================
   // 18 Tricephalous (minion)
