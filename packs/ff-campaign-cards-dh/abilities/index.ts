@@ -122,7 +122,7 @@ export default definePackAbilities({
   // 34 Namor (ally)
   // =========================================================================
 
-  // "[star] Namor's ATK cannot exceed 4." Not scripted: README, "Abilities waiting for the engine".
+  // "[star] Namor's ATK cannot exceed 4." Not scripted (game issue #1229): README, "Abilities waiting for the engine".
 
   // "Hero Response: After Namor defeats an enemy, draw 1 card for each point of excess damage dealt." Modeled on
   // Moment of Triumph (12030): "After you attack and defeat an enemy, heal 1 damage ... for each point of excess damage
@@ -219,7 +219,7 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Alter-Ego Response: After you spend X [mental] resources on an upgrade, place X item counters here." Not
-  // scripted: README, "Abilities waiting for the engine".
+  // scripted (game issue #1230): README, "Abilities waiting for the engine".
 
   // "Forced Response: After 5[per_hero] item counters have been placed here, flip this card." Modeled on Phoenix
   // Force's "After a power counter is placed here" (34002b, `on.countersPlaced`) with the count as a `while`
