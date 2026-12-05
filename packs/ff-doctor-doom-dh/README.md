@@ -69,7 +69,7 @@ The approved scenario rulings (project owner, 2026-12-04) settle two of these ca
 environment type (it takes damage and is attacked, but is no minion: no guard, no "each minion", never engaged), and
 #8 a City environment's printed icon counts while it is in play. The Mole Man readings and the owner rulings of
 2026-12-05 are reused where the shape recurs (an encounter card's "you" is the player its event names). The readings
-below are ours, as custom-content readings (not confirmed by the author):
+below were settled by the project owner on 2026-12-05, as custom-content rulings (not confirmed by the author):
 
 - **"You" on Doctor Doom (I-IV)**: the player whose card dealt the damage, else the first player (Mole Man's Visor).
   "Your hero" on Doctor Doom IV is that player's identity, in hero form only.
@@ -78,10 +78,15 @@ below are ours, as custom-content readings (not confirmed by the author):
   minions. "You" is the player who defeated it.
 - **Protection Spell**, "remove that much threat from here instead": all the damage is replaced, even when less threat
   is here (Sonic Bubble).
-- **Limitless Arsenal B**, "After you discard an attachment from Doctor Doom": any of his attachments discarded to the
-  encounter discard pile, by any player. The engine forgets an attachment's host once it has left play, so the threat
-  is placed as it goes (an interrupt to its leaving), the same threat at a slightly earlier moment.
-- **Space Invaders B**, "a defending ally is defeated": an ally defeated by an enemy's attack.
+- **Limitless Arsenal B**, "After you discard an attachment from Doctor Doom": a player-caused discard only, a player
+  using the attachment's own Hero Action or a player card's effect; an encounter effect's discard does not count (owner
+  ruling 2026-12-05). The engine cannot yet tell an encounter card's own Hero Action from an encounter effect (game
+  issue #1228), so the script excludes only a leaving no card effect made; an encounter effect that discards an
+  attachment from Doom (none in this scenario's own cards) still counts until #1228. The engine forgets an attachment's
+  host once it has left play, so the threat is placed as it goes (an interrupt to its leaving).
+- **Space Invaders B**, "a defending ally is defeated": an ally defeated by an enemy's attack it was defending
+  against. An undefended attack made directly against an ally does not count (owner ruling 2026-12-05, RRG 1.8
+  "Defend").
 - **Disarm: X**, "When 4 cards are attached here with printed costs of ...": exactly four cards, their costs matching
   the printed list as a multiset (London 1, 2, 2, 3 is not met by 1, 1, 2, 3). The attached cards go to their owners'
   discard piles when the City leaves (booklet Q&A, review D5).
@@ -89,7 +94,8 @@ below are ours, as custom-content readings (not confirmed by the author):
 - **Vibranium Vault** has 10 hit points, not per hero (the card prints no [per_hero]).
 - **Welcome Your Doom**, "After your hero readies on your turn": each player's hero readied during that player's own
   turn; the readying at the end of the round does not count.
-- **Vaultbreaker**, "If no damage was dealt this way": no Vibranium Vault in play, or the damage prevented.
+- **Vaultbreaker**, "If no damage was dealt this way": no Vibranium Vault in play. Prevented damage is still dealt
+  (RRG 1.8 "Prevent", p. 35), so a tough Vault does not confuse anyone (owner ruling 2026-12-05).
 
 ## Pictures
 

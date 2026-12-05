@@ -46,6 +46,7 @@ import {
   dealIndirectDamage,
   definePackAbilities,
   defeatingPlayer,
+  defendingCharacter,
   discard,
   discardEncounterCards,
   discardEncounterUntil,
@@ -364,10 +365,13 @@ export default definePackAbilities({
     placeThreat(perHero(2), theMainScheme),
   ),
   // Space Invaders B "Forced Interrupt: When a defending ally is defeated, place 1[per_hero] threat here." Modeled on
-  // Regroup (`trors` 19032, `on.defeated(query("ally"), { byAttackFrom })`): an ally defeated by an enemy's attack is the
-  // ally that defended it.
+  // Regroup (`trors` 19032, `on.defeated(query("ally"), { byAttackFrom })`) for an ally defeated by an enemy's attack,
+  // gated on the attack having an ally as its defending character (Energy Projectiles' boost, 07027,
+  // `defendingCharacter`): a defended attack's damage goes to its defender, so that ally is the one defeated. An
+  // undefended attack made directly against an ally does not count (owner ruling 2026-12-05, RRG 1.8 "Defend").
   "x.ff-doctor-doom-dh.05p.forced-interrupt": forcedInterrupt(
     on.defeated(query("ally"), { byAttackFrom: query("enemy") }),
+    { while: refMatches(defendingCharacter, query("ally")) },
     placeThreat(perHero(1), theMainScheme),
   ),
   // Big House Breakout! B "Forced Interrupt: When a Masters of Evil or Brute minion enters play, place 1[per_hero]
@@ -381,9 +385,18 @@ export default definePackAbilities({
   // with a query) for an attachment of the villain leaving play for the encounter discard pile. Reading (README): the
   // engine's leaves-play event does not keep the card's host once it has left, so "from Doctor Doom" is read while the
   // attachment is still on him, in the interrupt window of its discard (`cardLeavesPlay` heard before the move); the
-  // threat is the same, placed as the card goes.
+  // threat is the same, placed as the card goes. "You discard" is a player's doing (owner ruling 2026-12-05): a player
+  // card's effect, or Doom's attachments' own "Hero Action: Spend ... → discard this card", which a player uses; an
+  // encounter effect's discard does not count. The engine cannot tell those two encounter-card discards apart yet:
+  // `cardLeavesPlay` carries no source card, and an encounter card's own Hero Action counts as an encounter card
+  // effect (`by: "encounterCard"`, no `discardedBy`); game issue #1228. So only the leavings that no card effect made
+  // (a game rule, a cost) are excluded here (`eventIs.by`, as Front Organization `aos` 50028); an encounter effect
+  // that discards an attachment from Doom (none in this scenario's own cards) still counts until #1228.
   "x.ff-doctor-doom-dh.05t.forced-response": forcedInterrupt(
-    on.leavesPlay(query("attachment", { host: theVillain }), { to: "encounterDiscard" }),
+    {
+      ...on.leavesPlay(query("attachment", { host: theVillain }), { to: "encounterDiscard" }),
+      eventIs: { to: "encounterDiscard", by: ["playerCard", "encounterCard"] },
+    },
     placeThreat(perHero(2), theMainScheme),
   ),
 
@@ -665,10 +678,16 @@ export default definePackAbilities({
   ),
   // Vaultbreaker: "[star] Forced Response: After Vaultbreaker activates against you, deal 1 damage to the Vibranium Vault
   // environment. If no damage was dealt this way, you and Vaultbreaker are confused." The trigger as Doctor Octopus
-  // (`sm` 27158, `on.enemyActivates("self", { againstYou })`); "no damage dealt" read from `dealDamage`'s bind.
+  // (`sm` 27158, `on.enemyActivates("self", { againstYou })`). "No damage was dealt": prevented damage is still dealt
+  // (RRG 1.8 "Prevent", p. 35; owner ruling 2026-12-05), so 1 damage to a Vault in play is always dealt and the
+  // confusion comes only with no Vault. Checked before the damage, so a Vault the damage defeats does not count as
+  // missing.
   "x.ff-doctor-doom-dh.52.forced-response": forcedResponse(
     on.enemyActivates("self", { againstYou: true }),
-    dealDamage(1, each(query("environment", { name: VAULT })), { bind: "vaultbreaker" }),
-    ifThen(not(varAtLeast("vaultbreaker.amount")), [confuse(yourIdentity), confuse(self)]),
+    ifThen(
+      exists(query("environment", { name: VAULT })),
+      dealDamage(1, each(query("environment", { name: VAULT }))),
+      [confuse(yourIdentity), confuse(self)],
+    ),
   ),
 });

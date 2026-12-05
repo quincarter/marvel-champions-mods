@@ -1161,6 +1161,24 @@ test("52 Vaultbreaker Forced Response: after it activates against you, 1 damage 
   villainPhase(u, noDefense);
   assert.equal(u.statuses(u.identity).confused, 1);
   assert.equal(u.statuses(ub).confused, 1);
+  // Prevented damage is still dealt (owner ruling 2026-12-05): a tough Vault takes none, and nobody is confused.
+  const w = start();
+  const { vault: wv } = heist(w);
+  w.setStatus(w.villain, "stunned");
+  w.setDamage(wv, 0);
+  w.setStatus(wv, "tough");
+  const wb = w.encounterInPlay("52");
+  stack(w, FILLER, FILLER, FILLER, FILLER);
+  let wfirst = true;
+  villainPhase(w, (x) => {
+    if (promptKind(x) !== "declareDefender") return undefined;
+    if (wfirst) { wfirst = false; return x.options().find((o) => o.includes("Spider-Man")); }
+    return "No defense";
+  });
+  assert.equal(w.damage(wv), 0, "the tough status card prevented it");
+  assert.equal(w.statuses(wv).tough ?? 0, 0, "and was discarded");
+  assert.equal(w.statuses(wb).confused ?? 0, 0, "Vaultbreaker not confused");
+  assert.equal(w.statuses(w.identity).confused ?? 0, 0, "you not confused");
 });
 
 // ===========================================================================================================
