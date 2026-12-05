@@ -69,6 +69,8 @@ import {
   whenRevealed,
   you,
   yourIdentity,
+  anyOf,
+  not,
 } from "@champions-digital-game/mod-sdk";
 
 type EffectSpec = ReturnType<typeof discard>;
@@ -129,10 +131,20 @@ const powerSurge = () =>
  * "Hero Action: Spend [..] resources → discard this card." Modeled on Laser Rifle (`trors` 04072): `heroAction({ cost:
  * spend(...) }, discard)`. The booklet's Q&A (p. 9) asks for an actual [wild] where one is printed: the engine's `spend`
  * already pays a `wild` slot only with a wild resource (RRG 1.8 p. 48). A typed slot may still be paid with a wild, as
- * the text does not say "printed". A Stabilized power ("... attachments cannot be discarded") leaves the cost payable
- * and the discard without effect (review C8).
+ * the text does not say "printed". A power that cannot be discarded (its Stabilizing side scheme or its Stabilized
+ * environment is in play) does not offer the action (the project owner, 2026-12-05, replacing review C8: RRG 1.8
+ * "Target" and "Cost", an ability with no valid target cannot be initiated, and the attachment is no target for its
+ * own discard). The engine has no "can be discarded" check, so the action is held by a `while` on those two cards
+ * being out of play, as the Stabilizing schemes (15-18) and the Stabilized environments (28-31) are the only cards
+ * that stop a power's discard.
  */
-const discardForResources = (resources: Parameters<typeof spend>[0]) => heroAction({ cost: spend(resources) }, discard(self));
+const stabilizedPower = (label: string) =>
+  anyOf(
+    exists(query("sideScheme", { name: `${label} Stabilizing` })),
+    exists(query("environment", { name: `Stabilized: ${label}` })),
+  );
+const discardForResources = (resources: Parameters<typeof spend>[0], label: string) =>
+  heroAction({ cost: spend(resources), while: not(stabilizedPower(label)) }, discard(self));
 
 /** "[star] Boost: Reveal this card." Modeled on Slammed (`mut_gen` 32029): `boost(revealCard(self, you))`. */
 const revealThisBoost = () => boost(revealCard(self, RESOLVER));
@@ -209,13 +221,13 @@ export default definePackAbilities({
       attack: "current",
     },
   ),
-  "x.ff-super-skrull-dh.07.hero-action": discardForResources({ mental: 1, physical: 1 }),
+  "x.ff-super-skrull-dh.07.hero-action": discardForResources({ mental: 1, physical: 1 }, "Invisibility"),
 
   // Built to Clobber: "[star] Forced Interrupt: When Super-Skrull attacks, that attack gains overkill." Modeled on
   // Laser Rifle (`trors` 04072, "When attached villain attacks, the attack gains ranged" as a constant keyword on the
   // host) and Biomorphing (`aoa` 45107, "Apocalypse's attacks gain overkill").
   "x.ff-super-skrull-dh.08.forced-interrupt": constant(gainsKeyword({ name: "overkill" }, HOST_VILLAIN)),
-  "x.ff-super-skrull-dh.08.hero-action": discardForResources({ energy: 1, physical: 1 }),
+  "x.ff-super-skrull-dh.08.hero-action": discardForResources({ energy: 1, physical: 1 }, "Stone"),
   "x.ff-super-skrull-dh.08.boost": revealThisBoost(),
 
   // Fantastic Flexibility: "[star] Forced Interrupt: When Super-Skrull schemes, place 1 additional threat on each side
@@ -225,7 +237,7 @@ export default definePackAbilities({
     on.enemySchemes("host"),
     placeThreat(1, each(query("sideScheme"))),
   ),
-  "x.ff-super-skrull-dh.09.hero-action": discardForResources({ energy: 1, mental: 1 }),
+  "x.ff-super-skrull-dh.09.hero-action": discardForResources({ energy: 1, mental: 1 }, "Shapeshifting"),
   "x.ff-super-skrull-dh.09.boost": revealThisBoost(),
 
   // Flame Thrower: "[star] Forced Response: After Super-Skrull damages your hero, discard a card from your hand or take
@@ -239,12 +251,12 @@ export default definePackAbilities({
       option("Take 1 additional damage", takeDamage(1)),
     ),
   ),
-  "x.ff-super-skrull-dh.10.hero-action": discardForResources({ mental: 2 }),
+  "x.ff-super-skrull-dh.10.hero-action": discardForResources({ mental: 2 }, "Fire"),
 
   // Vanishing Veneer: "Treat each minion as if they have the guard keyword." Modeled on Biomorphing (`aoa` 45107):
   // `constant(gainsKeyword(...))`, here guard on each minion.
   "x.ff-super-skrull-dh.11.constant": constant(gainsKeyword({ name: "guard" }, query("minion"))),
-  "x.ff-super-skrull-dh.11.hero-action": discardForResources({ energy: 2 }),
+  "x.ff-super-skrull-dh.11.hero-action": discardForResources({ energy: 2 }, "Invisibility"),
   "x.ff-super-skrull-dh.11.boost": revealThisBoost(),
 
   // Hard Hide: "Forced Response: After your turn ends, give Super-Skrull a tough status card. If Super-Skrull is already
@@ -255,20 +267,20 @@ export default definePackAbilities({
     { on: "turnEnding" },
     ifThen(hasStatus(theVillain, "tough"), heal(1, theVillain), giveTough(theVillain)),
   ),
-  "x.ff-super-skrull-dh.12.hero-action": discardForResources({ energy: 1, wild: 1 }),
+  "x.ff-super-skrull-dh.12.hero-action": discardForResources({ energy: 1, wild: 1 }, "Stone"),
   "x.ff-super-skrull-dh.12.boost": revealThisBoost(),
 
   // Adaptive Agility: "Forced Interrupt: When Super-Skrull would take damage, reduce that damage by 1." Modeled on
   // Intangible (`synthezoid` 57046b): `forcedInterrupt(when.damage("host"), preventDamage(1))`.
   "x.ff-super-skrull-dh.13.forced-interrupt": forcedInterrupt(on.damage("host"), preventDamage(1)),
-  "x.ff-super-skrull-dh.13.hero-action": discardForResources({ physical: 1, wild: 1 }),
+  "x.ff-super-skrull-dh.13.hero-action": discardForResources({ physical: 1, wild: 1 }, "Shapeshifting"),
   "x.ff-super-skrull-dh.13.boost": revealThisBoost(),
 
   // Scorching Skin: "Super-Skrull gains retaliate 1." (our erratum C1, approved 2026-12-02: a constant, the printed
   // "Forced Interrupt" had no trigger). Modeled on Energy Shield (`trors` 04073): `gainsKeyword(retaliate 1)` on the
   // host.
   "x.ff-super-skrull-dh.14.constant": constant(gainsKeyword({ name: "retaliate", value: 1 }, HOST_VILLAIN)),
-  "x.ff-super-skrull-dh.14.hero-action": discardForResources({ mental: 1, wild: 1 }),
+  "x.ff-super-skrull-dh.14.hero-action": discardForResources({ mental: 1, wild: 1 }, "Fire"),
   "x.ff-super-skrull-dh.14.boost": revealThisBoost(),
 
   // =========================================================================

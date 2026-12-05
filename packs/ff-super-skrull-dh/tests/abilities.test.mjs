@@ -556,11 +556,12 @@ for (const [env, side, trait, att, other, pay, otherPay] of [
   ["30", "16", "Stone", "08", "07", [ENERGY, PHYSICAL], [MENTAL, PHYSICAL]],
   ["31", "18", "Fire", "10", "07", [MENTAL, MENTAL], [MENTAL, PHYSICAL]],
 ]) {
-  test(`${env} Stabilized: ${trait}: a ${trait} attachment cannot be discarded (its Hero Action discards nothing)`, () => {
+  test(`${env} Stabilized: ${trait}: a ${trait} attachment cannot be discarded, so its Hero Action is not offered (owner ruling 2026-12-05)`, () => {
     const t = start({ form: "hero" });
     toVillainArea(t, env);
     const a = attachToVillain(t, att);
-    useHeroAction(t, a, ...pay);
+    for (const c of pay) t.hand(c);
+    assert.equal(t.canUse(a, `x.ff-super-skrull-dh.${att}.hero-action`), false, "no valid target: not offered");
     assert.equal(t.hostOf(a), t.villain, "still attached");
   });
   test(`${env} Stabilized: ${trait}: another power's attachment can still be discarded`, () => {
@@ -574,7 +575,8 @@ for (const [env, side, trait, att, other, pay, otherPay] of [
     const t = start({ form: "hero" });
     toVillainArea(t, side);
     const a = attachToVillain(t, att);
-    useHeroAction(t, a, ...pay);
+    for (const c of pay) t.hand(c);
+    assert.equal(t.canUse(a, `x.ff-super-skrull-dh.${att}.hero-action`), false, "not offered");
     assert.equal(t.hostOf(a), t.villain);
     const b = attachToVillain(t, other);
     useHeroAction(t, b, ...otherPay);

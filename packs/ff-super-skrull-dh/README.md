@@ -25,7 +25,8 @@ base card it copies. Our erratum C1 (Scorching Skin, a constant "Super-Skrull ga
   empty deck reveals nothing.
 - **Modular set.** The scenario recommends the official Experimental Weapons, as Enraged Escapee 1A prints (review
   C4). The campaign booklet uses DesignHacker's Baxter Building instead, which ships in `ff-annihilus-dh`: a pack
-  cannot require another pack yet, so with `ff-annihilus-dh` installed a player can pick it as the modular set.
+  cannot require another pack yet (game issue #1222), so Experimental Weapons is the recommendation for now, and with
+  `ff-annihilus-dh` installed a player can pick Baxter Building, the booklet's intended modular set.
 - **The Super-Skrull encounter set** is offered as a modular set at other scenarios too: a pack set cannot be marked
   scenario-only yet (game issue #1220).
 - **Campaign setup.** In campaign mode the main scheme's setup also runs the booklet's line "Discard cards from the
@@ -52,12 +53,12 @@ campaign setup line is not tested: `abilityTest` cannot start a game in campaign
 ### Rules readings
 
 The approved scenario rulings (project owner, 2026-12-04) settle two of these cards: #5 Preak with no clone counter
-makes no attack, and #6 the Stabilized Powers deck is shuffled. The other readings are ours, each with the other
-reading:
+makes no attack, and #6 the Stabilized Powers deck is shuffled. The project owner settled the readings below on
+2026-12-05, as custom-content rulings (not confirmed by the author):
 
 - **"If an [X] attachment is discarded this way, reveal it"** (the Stabilizing side schemes, Praxagora, Skrull
   Aerialist) with two matching attachments among the discarded cards: (a) reveal the first one discarded; (b) reveal
-  each. Scripted: (a), as "it" names one card (Mob Mentality's "the first minion discarded this way").
+  each. Ruled (a), as "it" names one card (Mob Mentality's "the first minion discarded this way").
 - **Hard Hide**, "After your turn ends": every player's turn (an encounter card's "you" is the player whose turn
   ended), as Mojo's "After your turn ends".
 - **Force Fields**, "only your hero can defend": no other character, another player's hero included (Taunt's "Other
@@ -65,8 +66,9 @@ reading:
 - **Built to Clobber**, "[star] Forced Interrupt: When Super-Skrull attacks, that attack gains overkill": his attacks
   have overkill while it is attached (Laser Rifle's and Biomorphing's shape).
 - **Hero Actions** "Spend [..] resources": a printed [wild] needs a wild resource (booklet Q&A); a typed slot may be paid
-  with a wild, as the text does not say "printed". A power that "cannot be discarded" keeps its Hero Action usable,
-  with no effect (review C8).
+  with a wild, as the text does not say "printed". A power that cannot be discarded (its Stabilizing side scheme or
+  Stabilized environment is in play) does not offer its Hero Action: it has no valid target, as the attachment cannot
+  be affected by its own discard (RRG 1.8 "Target" and "Cost"; this replaces review C8).
 - **Preak**, "attacks once for each clone counter here": each attack he would make (his activation's, or one a card
   makes him do) is replaced by one attack per counter against the same player.
 - **Campaign setup** (discard until an attachment, reveal it) is scripted under campaign mode only, as the booklet lists
