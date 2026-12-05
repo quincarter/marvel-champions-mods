@@ -47,7 +47,7 @@ campaign setup line is not tested: `abilityTest` cannot start a game in campaign
 
 | Card | Ability | Why it waits | Closest builder |
 | --- | --- | --- | --- |
-| Invisible Suckerpunch (24) | "When Revealed: Deal 3 damage to your identity. If you would be defeated this way, you may discard your hand and exhaust your identity instead." | No effect replaces the defeat caused by its own damage: a defeat interrupt (`when.defeated(...)` with `instead`) lives on a card in play, and the treachery is not; `dealDamage` has no "if this would defeat" option. Searched `dealDamage`, `takeDamage`, `when.defeated`, `instead`, `eachTimeUntil`, `setRemainingHitPoints`. A new game issue is needed. | `takeDamage(3)`; "I Got Better" (35006) `interrupt(when.defeated(...), { would: true }, instead(...))` |
+| Invisible Suckerpunch (24) | "When Revealed: Deal 3 damage to your identity. If you would be defeated this way, you may discard your hand and exhaust your identity instead." | No effect replaces the defeat caused by its own damage: a defeat interrupt (`when.defeated(...)` with `instead`) lives on a card in play, and the treachery is not; `dealDamage` has no "if this would defeat" option. Searched `dealDamage`, `takeDamage`, `when.defeated`, `instead`, `eachTimeUntil`, `setRemainingHitPoints`. Game issue #1221. | `takeDamage(3)`; "I Got Better" (35006) `interrupt(when.defeated(...), { would: true }, instead(...))` |
 
 ### Rules readings
 
