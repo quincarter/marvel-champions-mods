@@ -39,7 +39,7 @@ One ability stays unscripted until an SDK release supports what it needs:
 
 | Ability | Needs |
 | --- | --- |
-| Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`). The engine resolves it, but SDK 1.4.0-pr1210.2 does not list the feature as supported, so `mc-pack validate` refuses it (`uses DSL feature "effect:attack.attacker", which this game version lacks`) |
+| Human Torch (02), Hero Action (attack) | an attack made by the ally himself (`attack`'s `attacker` option, DSL feature `effect:attack.attacker`). The engine resolves it, but SDK 1.4.0-pr1210.3 does not list the feature as supported, so `mc-pack validate` refuses it (`uses DSL feature "effect:attack.attacker", which this game version lacks`) |
 
 Afterburn (14) and Force Majeure (20) are scripted with the played-event triggers added for game #1202 and #1203,
 and Mister Fantastic (04) with the payment's own trigger (see the open question below). `tests/abilities.test.mjs`
