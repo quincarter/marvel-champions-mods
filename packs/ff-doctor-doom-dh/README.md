@@ -40,8 +40,8 @@ commented with the base card it copies.
 - **Doom Mode** is the scenario's expert setup variant: Welcome Your Doom is revealed and Doctor Doom III and IV are
   used instead of II and III.
 - **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is card 40 of the FF campaign cards pack,
-  which this pack requires (`requires.packs`, game issue #1222). The scenario sets it aside (`setAsideCardIds`, game issue #1238;
-  Possession lists it too, for a scenario that uses Possession as a modular set), Rescue Franklin! tucks it
+  which this pack requires (`requires.packs`, game issue #1222). The Possession set sets it aside (its own `setAsideCardIds`, game issue #1238:
+  set aside at setup while Possession waits for Go To Hell, kept out when the set is shuffled in), Rescue Franklin! tucks it
   and the defeating player takes it.
 - **Not shipped.** The hand-off's per-copy art variants (`card-variants/`, the Doombots, Eldritch Shield, Energy
   Inversion Spell, Eldritch Bolts, Deadlines, Global Attack, Demon Guards, Demon Enforcer, Break In and Vaultbreaker):
