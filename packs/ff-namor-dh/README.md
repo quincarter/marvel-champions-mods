@@ -37,7 +37,7 @@ commented with the base card it copies. The review findings of `_handoff/RULINGS
   keeps its one picture.
 - **Atlantean Wilds as a modular.** A pack encounter set cannot be marked scenario-only (`campaignSpecific` is not
   open to packs), so the game also offers Atlantean Wilds as a modular set at other scenarios. Its cards work there
-  (the smoke games play it at Rhino).
+  (the smoke games play it at Rhino). Game issue #1220.
 
 ## Abilities and tests
 
