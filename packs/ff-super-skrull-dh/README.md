@@ -73,3 +73,9 @@ makes no attack, and #6 the Stabilized Powers deck is shuffled. The project owne
   makes him do) is replaced by one attack per counter against the same player.
 - **Campaign setup** (discard until an attachment, reveal it) is scripted under campaign mode only, as the booklet lists
   it with the campaign setup (approved for Mole Man). The campaign box must not repeat it.
+
+## Pictures
+
+`art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
+`art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
+the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
