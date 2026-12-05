@@ -39,17 +39,17 @@ commented with the base card it copies.
   face that sorts after its front from being dealt as a card of its own. Flipping Vibranium Stores shows it.
 - **Doom Mode** is the scenario's expert setup variant: Welcome Your Doom is revealed and Doctor Doom III and IV are
   used instead of II and III.
-- **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is not in the hand-off: it ships with a
-  later FF pack, and a pack cannot need another pack yet (game issue #1222). Rescue Franklin!'s When Revealed and When
-  Defeated wait for it (below). The scheme itself, Demon Guards, Demon Enforcer and Haazareth Three play as printed.
+- **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is card 40 of the FF campaign cards pack,
+  which this pack requires (`requires.packs`, game issue #1222): the scenario sets it aside, Rescue Franklin! tucks it
+  and the defeating player takes it. Setting aside a required pack's card waits for game issue #1238 (below).
 - **Not shipped.** The hand-off's per-copy art variants (`card-variants/`, the Doombots, Eldritch Shield, Energy
   Inversion Spell, Eldritch Bolts, Deadlines, Global Attack, Demon Guards, Demon Enforcer, Break In and Vaultbreaker):
   the SDK has no per-copy art, so each card keeps its main picture.
 
 ## Abilities and tests
 
-89 of 93 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
-ability in the Doctor Doom scenario with the SDK's `abilityTest` (two seats where the text names a player), 74 tests:
+91 of 93 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
+ability in the Doctor Doom scenario with the SDK's `abilityTest` (two seats where the text names a player), 77 tests:
 `node --test "packs/ff-doctor-doom-dh/tests/*.test.mjs"`. The nine schemes and the cards of their modular sets are
 tested by state surgery (the scheme's stage, the card on top of the encounter deck). Doom Mode's setup (reveal Welcome
 Your Doom, Doctor Doom III and IV) is data the tests do not start; Welcome Your Doom's abilities are tested in play.
@@ -60,8 +60,7 @@ Your Doom, Doctor Doom III and IV) is data the tests do not start; Welcome Your 
 | --- | --- | --- | --- |
 | New York Villainy B (10b) | "The minion with the most remaining hit points engaged with each player gains villainous." | No query picks one card for each player by remaining hit points. `highestBy` / `lowestBy` (`TargetQuery.rankedBy`, game issue #1181, closed) rank one card in play by ATK, THW, DEF, REC or SCH only; `remainingHpCompare` compares with a fixed number. Searched `rankedBy`, `highestBy`, `superlative`, `remainingHpCompare`, `forEachPlayer`, `engagedWithPlayer`. Game issue #1223. | `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))` |
 | Reflection Spell (27) | "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a tough status card, deal 1 damage to each friendly character in play instead." | A tough card given to a character that already has one is not given (one of each status), and the engine opens no window for it, so there is nothing to interrupt. Searched the `statusGiven` event (emitted only when the card is placed), `giveTough`, `hasStatus`, `instead`. Game issue #1224. | Eldritch Shield's "If he is already tough, ... instead" as `ifElse(hasStatus(...))` inside the card that gives the tough card |
-| Rescue Franklin! (45) | "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." | The Franklin Richards ally is not in this pack, and a pack cannot need another pack yet (game issue #1222). | `tuckCards` |
-| Rescue Franklin! (45) | "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." | As above (#1222). | `moveCards(..., "hand")` with `defeatingPlayer` |
+| Rescue Franklin! (45) | "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." and "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." | Scripted, but the scenario can't set aside the ally yet: `setAsideCardIds` takes only cards of the scenario's own sets, and the ally is a player card of the required FF campaign cards pack (game issue #1238). Its three tests fail on that setup check alone. | `tuckCards(encounterSetAside(...), self)`, `grantOwnedCards(tuckedUnder(self), "hand", defeatingPlayer)` |
 
 ### Rules readings
 

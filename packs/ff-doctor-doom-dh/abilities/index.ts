@@ -53,6 +53,7 @@ import {
   duringTurnOf,
   each,
   eachPlayer,
+  encounterSetAside,
   endGame,
   enemyActivates,
   enemyAttack,
@@ -74,6 +75,7 @@ import {
   increaseDamageTaken,
   gets,
   giveTough,
+  grantOwnedCards,
   heal,
   heroAction,
   host,
@@ -113,6 +115,8 @@ import {
   theMainScheme,
   theVillain,
   topOfDeck,
+  tuckCards,
+  tuckedUnder,
   valueAtLeast,
   varAtLeast,
   varOf,
@@ -137,6 +141,8 @@ const BRUTE = trait("Brute");
 const PORTAL = trait("Portal");
 const CITY = trait("City");
 const DISARM_CODE = trait("Disarm Code");
+/** The Franklin Richards ally, card 40 of the FF campaign cards pack this pack requires. */
+const FRANKLIN = "Franklin Richards";
 const THWART = trait("Thwart");
 
 const PORTAL_DECK = "Portal";
@@ -314,9 +320,13 @@ export default definePackAbilities({
   ),
   // B "When Completed: If the Rescue Franklin! side scheme is still in play, remove it and the Franklin Richards ally
   // from the game. Then, put the set-aside Demoralized environment into play." The Franklin Richards ally is a card of
-  // the FF campaign cards pack (#1222): it is tucked under Rescue Franklin! when it is here, and leaves with it.
+  // the FF campaign cards pack (`requires.packs`, #1222), tucked under Rescue Franklin! (45): it is removed first, then
+  // the scheme, so it never goes to a discard pile when its host leaves play.
   "x.ff-doctor-doom-dh.05h.when-completed": whenCompleted(
-    ifThen(exists(query("sideScheme", { name: "Rescue Franklin!" })), moveCards(cards(named("Rescue Franklin!")), "removedFromGame")),
+    ifThen(exists(query("sideScheme", { name: "Rescue Franklin!" })), [
+      moveCards(tuckedUnder(named("Rescue Franklin!")), "removedFromGame"),
+      moveCards(cards(named("Rescue Franklin!")), "removedFromGame"),
+    ]),
     putSetAsideIntoPlay("environment", "Demoralized"),
   ),
 
@@ -618,10 +628,18 @@ export default definePackAbilities({
   // =========================================================================
   // 45-48 Possession
   // =========================================================================
-  // Rescue Franklin!: NOT SCRIPTED: "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." and
-  // "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." The Franklin Richards
-  // ally is not a card of this pack (it ships with a later FF pack), and a pack cannot need another pack yet (game
-  // issue #1222). Closest: `tuckCards` and `moveCards(..., "hand")` with `defeatingPlayer`.
+  // Rescue Franklin!: "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." The ally is card 40
+  // of the FF campaign cards pack (`requires.packs`, game issue #1222), set aside by the scenario (`setAsideCardIds`).
+  // The tuck is modeled on Marked for Death (`trors` 04028: `tuckCards(..., self)`), the set-aside card on Kang's
+  // Wrath's `encounterSetAside` (11013b). Revealed as a boost, or in another scenario, with no Franklin set aside, it
+  // tucks nothing.
+  "x.ff-doctor-doom-dh.45.when-revealed": whenRevealed(tuckCards(encounterSetAside(query("ally", { name: FRANKLIN })), self)),
+  // "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." The set-aside ally has
+  // no owner, so it goes to that player as theirs, as Save the Shawarma Place gives its unowned copies (`mts` 21182a:
+  // `grantOwnedCards`); the tucked card is read as Marked for Death's When Defeated reads it (`tuckedUnder(self)`).
+  "x.ff-doctor-doom-dh.45.when-defeated": whenDefeated(
+    grantOwnedCards(tuckedUnder(self, { filter: query("ally", { name: FRANKLIN }) }), "hand", defeatingPlayer),
+  ),
   "x.ff-doctor-doom-dh.45.boost": revealThisBoost(),
   // Demon Enforcer: "[star] Demon Enforcer's attacks gain piercing." Modeled on Powered Gauntlets (`cw` 56065).
   "x.ff-doctor-doom-dh.47.constant": constant(attacksGainKeywords(["piercing"], { attacker: { self: true } })),

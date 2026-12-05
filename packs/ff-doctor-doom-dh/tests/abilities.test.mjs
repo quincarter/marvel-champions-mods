@@ -14,6 +14,12 @@ const importModule = (p) =>
     interopDefault: false,
   }).import(p);
 const pack = assemblePack(await loadPackSource(fileURLToPath(new URL("../", import.meta.url)), { importModule }));
+// The pack this one requires (pack.json `requires.packs`), from the sibling folder packs/ff-campaign-cards-dh/, where
+// mc-pack looks for it too: the Franklin Richards ally (its card 40) that Rescue Franklin! tucks.
+const campaignCards = assemblePack(
+  await loadPackSource(fileURLToPath(new URL("../../ff-campaign-cards-dh/", import.meta.url)), { importModule }),
+);
+const FRANKLIN = "x.ff-campaign-cards-dh.40";
 // One test (or more) per scripted ability, against the printed text, in the Doctor Doom scenario itself (Standard:
 // Doctor Doom I-II; 1A puts Leyline Network into play and builds the Portal deck). Run with
 // `node --test "packs/ff-doctor-doom-dh/tests/*.test.mjs"`.
@@ -37,7 +43,7 @@ const PREFIX = "x.ff-doctor-doom-dh.";
 const PORTALS = ["15", "16", "17", "18", "19", "20", "21", "22", "23"];
 const TWO = { players: [{}] };
 
-const start = (opts = {}) => abilityTest(pack, { scenario: SCENARIO, ...opts });
+const start = (opts = {}) => abilityTest(pack, { scenario: SCENARIO, extraPacks: [campaignCards], ...opts });
 const promptKind = (t) => t.prompt?.prompt.kind;
 const deck = (t) => t.state.encounterDecks.e1.deck;
 const discarded = (t) => t.state.encounterDecks.e1.discard;
@@ -995,6 +1001,34 @@ test("44 Global Attack: discard until an environment or attachment, and reveal i
 // ===========================================================================================================
 // 45-48 Possession
 // ===========================================================================================================
+
+test("45 Rescue Franklin! When Revealed: the set-aside Franklin Richards ally is tucked under it", () => {
+  const t = afterPortal("17");
+  const scheme = inVillainArea(t, "45")[0];
+  const franklin = t.instancesOf(FRANKLIN);
+  assert.equal(franklin.length, 1, "one Franklin Richards ally");
+  assert.deepEqual(t.zone(franklin[0]), { kind: "tucked", under: scheme });
+  assert.ok(!t.state.encounterSetAside.includes(franklin[0]), "no longer set aside");
+});
+
+test("45 Rescue Franklin! When Defeated: the defeating player adds the tucked ally to their hand", () => {
+  const t = afterPortal("17");
+  const scheme = inVillainArea(t, "45")[0];
+  const [franklin] = t.instancesOf(FRANKLIN);
+  t.setThreat(scheme, 1);
+  t.basicThwart(t.identity, scheme);
+  drive(t);
+  assert.equal(t.zoneKind(scheme), "victoryDisplay", "Victory 0: to the victory display");
+  assert.equal(t.zoneKind(franklin), "hand");
+  assert.ok(t.hands.hand.includes(franklin), "in the defeating player's hand");
+});
+
+test("05h with Franklin still tucked: Rescue Franklin! and the ally are both removed from the game", () => {
+  const t = afterPortal("17");
+  const [franklin] = t.instancesOf(FRANKLIN);
+  revealPortal(t, "21");
+  assert.equal(t.zoneKind(franklin), "removedFromGame");
+});
 
 test("45 Rescue Franklin! Boost: Reveal this card", () => {
   const t = start();
