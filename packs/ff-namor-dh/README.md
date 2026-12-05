@@ -1,0 +1,76 @@
+# FF Campaign 1: Namor (`ff-namor-dh`)
+
+A fan-made scenario pack by DesignHacker (sealed; Hitch template, Spanish by Francisco Merchán): scenario 1 of his
+Fantastic Four campaign. It has Namor (I, II, III), The Briny Deep main scheme, the Namor encounter set (with Atlantis,
+Ankle Wings and Neptune's Trident), the Atlantean Wilds encounter set (War Sharks, Piranha Guards, Octopus Warrior,
+Giganto), The Deep reminder environment, and DesignHacker's alternate art for the 8 core Standard and Expert encounter
+cards (01186-01193; a player opts in). The recommended modular set is the official Experimental Weapons (The Rise of
+Red Skull), as the main scheme prints it. See `CREDITS.md` and `PERMISSION.md`.
+Tracking issue: quincarter/marvel-champions-mods#91.
+
+## How it was made
+
+The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-12-02). Its
+`_handoff/cards.source.json` (marvelsdb markup, English and Spanish) was converted to `cards/*.json`: Namor's three
+stages are one villain record, the main scheme is one record (1A as its A side), and the Atlantean Wilds cards are their
+own encounter set (`ff-namor-dh-atlantean-wilds`, numbered 1-8 in it), which the scenario uses beside the Namor set.
+The pictures (`cards/<lang>/`, WebP; the villain stages renamed 01, 01b, 01c), `alt-art/`, `pack.json`, `CREDITS.md`,
+`PERMISSION.md` and `cover.webp` were copied as given. Then `abilities/index.ts` was written by hand, with each ability
+commented with the base card it copies. The review findings of `_handoff/RULINGS_REVIEW.md` (C1-C5) are applied.
+
+- **Deep.** "While there are 15 or fewer cards remaining in the encounter deck, Namor is Deep" (1B, booklet p. 2,
+  review C3). Every Deep ability reads one predicate, the encounter deck's count (game #1199), so no marker card is
+  needed: the count is exact after any shuffle. On a treachery or side scheme the Deep line resolves as the card is
+  revealed, if Namor is Deep then (approved scenario ruling #1); on a card in play it holds while Namor is Deep.
+- **The Deep** (17) is the hand-off's digital stand-in for the printed Deep marker (review C4): an environment with
+  Setup and Permanent that shows the rule in play. Its text and 1B's are the rule the Deep abilities read, so both are
+  engine-rule ids.
+- **Summon** (the booklet keyword, review C1) finds Neptune's Trident in or out of play when Namor (II) is revealed; a
+  Trident already on Namor stays there.
+- **Campaign setup.** In campaign mode the main scheme's setup also follows the booklet (scenario 1, "Campaign
+  instructions"): Atlantis is put into play, the top 4 cards of the encounter deck are discarded (8 in Expert), and the
+  Piranha Guards discarded this way are put into play engaged with the players, one each in player order starting with
+  the first player (approved scenario ruling #4). Outside a campaign none of this happens and Atlantis is a card of the
+  encounter deck (approved Mole Man reading: campaign-only setup runs only in campaign mode). The rest of the campaign
+  (the Namor ally and hero pack rewards, the campaign log, expert hit points) belongs to the campaign box, a later pack.
+- **Not shipped.** The hand-off's per-copy art variants (`card-variants/`): the SDK has no per-copy art, so each card
+  keeps its one picture.
+- **Atlantean Wilds as a modular.** A pack encounter set cannot be marked scenario-only (`campaignSpecific` is not
+  open to packs), so the game also offers Atlantean Wilds as a modular set at other scenarios. Its cards work there
+  (the smoke games play it at Rhino).
+
+## Abilities and tests
+
+29 of 31 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted ability
+in the Namor scenario with the SDK's `abilityTest` (49 tests, two of them with two seats):
+`node --test "packs/ff-namor-dh/tests/*.test.mjs"`. Namor is made Deep by cutting the encounter deck to 15 cards or
+fewer, and the boundary is tested (15 cards is Deep, 16 is not). The campaign branch of the 1A setup is not reached by
+any test: `abilityTest` starts a standalone Standard game only.
+
+### Abilities waiting for the engine
+
+| Card | Ability | Why it waits | Closest builder |
+| --- | --- | --- | --- |
+| Atlantis (10) | "Hero Action: Each hero discards 2 cards from hand → discard this card." | No cost makes every player discard: `eachPlayerCost` takes only `exhaustIdentity` and `damage`, and `discardFromHandCost` is the user's own hand. Searched `eachPlayerCost`, `AbilityCost.eachPlayer`, `discardFromHandCost`, `mergeCosts`, find-precedent "each player discards … →". A new game issue is needed. | `heroAction({ cost: discardFromHandCost(2, 2) }, discard(self))` (one player only) |
+| Neptune's Trident (12) | "Forced Interrupt: When Namor attacks with 3 or more boost cards, discard Neptune's Trident → that attack gains ranged." | No value counts an enemy's boost cards: `TargetQuery.boostCard` is never enumerated by a count, and `boostIconsOn`, `countBoostIcons`, `adjustBoostCount` count icons, not cards. Searched values.ts, spec.ts `boostCard`, `boostCards`, find-precedent "attacks with 3 or more boost cards". The campaign survey's P2, never filed: a new game issue is needed. | `forcedInterrupt(when.enemyAttacks(NAMOR), { cost: discard self }, attacksGainKeywords(["ranged"]))` with a boost-card count in `while` |
+
+### Rules readings
+
+Approved scenario rulings (project owner, 2026-12-04) applied: #1 (a Deep line on an encounter card resolves once when
+the card is revealed while Deep) and #4 (the campaign's Piranha Guards are engaged with the players, as evenly as
+possible, starting with the first player). These readings are ours, each with the other reading:
+
+- **"Deep: Surge."** (Furious Strike): (a) checked as the card is revealed, before its own discards, by ruling #1; (b)
+  checked when its reveal ends, so its own "discard 2 cards from the top of the encounter deck" could make it surge.
+  Scripted: (a).
+- **Imperius Rex!**, "give him 1 additional boost card. Then, unless Namor is Deep, discard the top 2 cards": the
+  interrupt resolves before the activation deals its boost cards, so the 2 discarded are the top cards and the boost
+  cards come after them (the engine's order for a "when … activates" interrupt). Deep is checked at the interrupt.
+- **Wrath of the Sea**, "your hero takes X indirect damage": (a) indirect damage to you, assigned among the characters
+  you control (RRG 1.8 "Indirect Damage"); (b) all of it to the hero. Scripted: (a). Player cards print no boost icons,
+  so only the encounter cards discarded count toward X.
+- **Octopus Warrior**, "After Octopus Warrior defeats an ally": an ally its attack defeats (the defending ally).
+- **Recommended modular**: the main scheme prints Experimental Weapons; the booklet's campaign page lists Weapon Master.
+  The scenario recommends the printed one; the campaign box should use the booklet's.
+- **Ankle Wings**: the picture and source text print "Deep: This card gains [amplify]" (the review's C5 says [boost]);
+  the printed text is kept. Its printed [acceleration] icon counts while it is in play.
