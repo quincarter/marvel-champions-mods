@@ -15,6 +15,7 @@
   "unlock": "open",
   "cover": "cover.webp",
   "pictures": { "villain": { "x.ff-super-skrull-dh.01": "art/villain.webp" }, "villain-wins": { "x.ff-super-skrull-dh.01": "art/villain-wins.webp" }, "villain-loses": { "x.ff-super-skrull-dh.01": "art/villain-loses.webp" } },
+  "pictureCredits": { "villain-wins": { "x.ff-super-skrull-dh.01": "DesignHacker's Fantastic Four campaign booklet, p. 9" }, "villain-loses": { "x.ff-super-skrull-dh.01": "Kl'rt (Earth-616), Peter Parker (Earth-616), and Jonathan Storm (Earth-616) from Marvel Team-Up Vol 1 61 001 (Marvel Comics)" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",

@@ -78,4 +78,5 @@ makes no attack, and #6 the Stabilized Powers deck is shuffled. The project owne
 
 `art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
 `art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
-the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
+the base game's slot names; the game shows a pack's own scenes from game PR #1232 (issue #1226), with the
+one-line credits in `pack.json` `pictureCredits` under each scene. Full credits: `CREDITS.md`.
