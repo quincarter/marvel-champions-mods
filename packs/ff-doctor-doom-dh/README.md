@@ -1,0 +1,92 @@
+# FF Campaign 5: Doctor Doom (`ff-doctor-doom-dh`)
+
+A fan-made scenario pack by DesignHacker (sealed; Hitch template, Spanish by Francisco Merchán): scenario 5, the
+finale of his Fantastic Four campaign. It has Doctor Doom (I, II, III and IV), the Mystic Portals main scheme with the
+nine schemes its Portals advance to, Leyline Network and the nine Portal environments, Demoralized, the rest of the
+Doctor Doom encounter set, Doom Mode (Welcome Your Doom), and four encounter sets of its own: Doombot Factory, Nuclear
+Threat, Possession and Vibranium Heist. It also has DesignHacker's alternate art for the 8 core Standard and Expert
+encounter cards (01186-01193; a player opts in). See `CREDITS.md` and `PERMISSION.md`. Tracking issue:
+quincarter/marvel-champions-mods#91.
+
+## How it was made
+
+The source is batch 3 of the curated hand-off ("lote 3", the Fantastic Four cycle, 2026-12-02). Its
+`_handoff/cards.source.json` (marvelsdb markup, English and Spanish) was converted to `cards/*.json`. Doctor Doom's
+four stages are one villain record (III and IV are the two sides of one card). Mystic Portals 1A/1B and the nine
+set-aside schemes (Latverian Industriousness to Limitless Arsenal, A and B) are one main scheme record with ten named
+stages. The pictures (`cards/<lang>/`, 900 px WebP) were renamed to the SDK's stage lettering: villain 01, 01b, 01c,
+01d; main scheme 05a-05t (05a/05b Mystic Portals 1A/1B, then 05c/05d for 06a/06b and so on to 05s/05t for 14a/14b).
+Each stage's `printedCardId` keeps its printed number (06a-14a). `alt-art/`, `pack.json`, `CREDITS.md`, `PERMISSION.md`
+and `cover.webp` were copied as given; the description was rewritten (it counted the main scheme sides as cards and
+did not say that Franklin Richards is missing). Then `abilities/index.ts` was written by hand, with each ability
+commented with the base card it copies.
+
+- **The Portal deck.** The scenario sets aside the nine Portal environments, Leyline Network and Demoralized
+  (`setAsideCardIds`) and declares the Portal deck (`separateDecks`, game issue #1191: no discard pile, stays empty once
+  used up). Mystic Portals 1A's setup puts Leyline Network into play and builds the deck from the nine Portals,
+  shuffled. Each Portal's When Revealed advances the main scheme to its named stage (game issue #1192); completing one
+  of those stages is no loss (`completionToCardText`), and Leyline Network reveals the next Portal. The players lose
+  when 4 Portal environments (Leyline Network included) are in play, and win by defeating Doctor Doom.
+- **Modular sets.** Each of the nine schemes has its modular set bound to it (`mainSchemeModularSets`, game issue
+  #1193): Doombot Factory, Vibranium Heist, Possession and Nuclear Threat always; the other five schemes offer the
+  three official sets they print, with the booklet's picks as the recommended choice (Running Interference, Hydra
+  Assault, Armies of Titan, Sinister Syndicate, and Experimental Weapons with Weapon Master). Each scheme's A side
+  shuffles its set into the encounter deck. The scenario takes no other modular set (`modularSetCount: 0`).
+- **This pack's four encounter sets** are offered as modular sets at other scenarios too: a pack set cannot be marked
+  scenario-only yet (game issue #1220).
+- **Vibranium-Infused Armor (50b)** has no encounter set (`encounterSetIds: []`). It is the back of Vibranium Stores;
+  with the Vibranium Heist set bound to Wakanda Infiltration, the engine otherwise shuffles the Armor in as a card of
+  its own. Flipping Vibranium Stores still shows it.
+- **Doom Mode** is the scenario's expert setup variant: Welcome Your Doom is revealed and Doctor Doom III and IV are
+  used instead of II and III.
+- **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is not in the hand-off: it ships with a
+  later FF pack, and a pack cannot need another pack yet (game issue #1222). Rescue Franklin!'s When Revealed and When
+  Defeated wait for it (below). The scheme itself, Demon Guards, Demon Enforcer and Haazareth Three play as printed.
+- **Not shipped.** The hand-off's per-copy art variants (`card-variants/`, the Doombots, Eldritch Shield, Energy
+  Inversion Spell, Eldritch Bolts, Deadlines, Global Attack, Demon Guards, Demon Enforcer, Break In and Vaultbreaker):
+  the SDK has no per-copy art, so each card keeps its main picture.
+
+## Abilities and tests
+
+89 of 93 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
+ability in the Doctor Doom scenario with the SDK's `abilityTest` (two seats where the text names a player), 74 tests:
+`node --test "packs/ff-doctor-doom-dh/tests/*.test.mjs"`. The nine schemes and the cards of their modular sets are
+tested by state surgery (the scheme's stage, the card on top of the encounter deck). Doom Mode's setup (reveal Welcome
+Your Doom, Doctor Doom III and IV) is data the tests do not start; Welcome Your Doom's abilities are tested in play.
+
+### Abilities waiting for the engine
+
+| Card | Ability | Why it waits | Closest builder |
+| --- | --- | --- | --- |
+| New York Villainy B (10b) | "The minion with the most remaining hit points engaged with each player gains villainous." | No query picks one card for each player by remaining hit points. `highestBy` / `lowestBy` (`TargetQuery.rankedBy`, game issue #1181, closed) rank one card in play by ATK, THW, DEF, REC or SCH only; `remainingHpCompare` compares with a fixed number. Searched `rankedBy`, `highestBy`, `superlative`, `remainingHpCompare`, `forEachPlayer`, `engagedWithPlayer`. | `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))` |
+| Reflection Spell (27) | "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a tough status card, deal 1 damage to each friendly character in play instead." | A tough card given to a character that already has one is not given (one of each status), and the engine opens no window for it, so there is nothing to interrupt. Searched the `statusGiven` event (emitted only when the card is placed), `giveTough`, `hasStatus`, `instead`. | Eldritch Shield's "If he is already tough, ... instead" as `ifElse(hasStatus(...))` inside the card that gives the tough card |
+| Rescue Franklin! (45) | "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." | The Franklin Richards ally is not in this pack, and a pack cannot need another pack yet (game issue #1222). | `tuckCards` |
+| Rescue Franklin! (45) | "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." | As above (#1222). | `moveCards(..., "hand")` with `defeatingPlayer` |
+
+### Rules readings
+
+The approved scenario rulings (project owner, 2026-12-04) settle two of these cards: #7 Vibranium Vault keeps its
+environment type (it takes damage and is attacked, but is no minion: no guard, no "each minion", never engaged), and
+#8 a City environment's printed icon counts while it is in play. The Mole Man readings and the owner rulings of
+2026-12-05 are reused where the shape recurs (an encounter card's "you" is the player its event names). The readings
+below are ours, as custom-content readings (not confirmed by the author):
+
+- **"You" on Doctor Doom (I-IV)**: the player whose card dealt the damage, else the first player (Mole Man's Visor).
+  "Your hero" on Doctor Doom IV is that player's identity, in hero form only.
+- **Hydra Base**, "After you defeat a Hydra minion ... put the first minion discarded into play engaged with you":
+  (a) the first Hydra minion discarded; (b) the first minion of any kind. Read (a), as the sentence before names Hydra
+  minions. "You" is the player who defeated it.
+- **Protection Spell**, "remove that much threat from here instead": all the damage is replaced, even when less threat
+  is here (Sonic Bubble).
+- **Limitless Arsenal B**, "After you discard an attachment from Doctor Doom": any of his attachments discarded to the
+  encounter discard pile, by any player. The engine forgets an attachment's host once it has left play, so the threat
+  is placed as it goes (an interrupt to its leaving), the same threat at a slightly earlier moment.
+- **Space Invaders B**, "a defending ally is defeated": an ally defeated by an enemy's attack.
+- **Disarm: X**, "When 4 cards are attached here with printed costs of ...": exactly four cards, their costs matching
+  the printed list as a multiset (London 1, 2, 2, 3 is not met by 1, 1, 2, 3). The attached cards go to their owners'
+  discard piles when the City leaves (booklet Q&A, review D5).
+- **Doombot Multiplication**, "After step 1 of the villain phase": it also fires in the round it is revealed in step 1.
+- **Vibranium Vault** has 10 hit points, not per hero (the card prints no [per_hero]).
+- **Welcome Your Doom**, "After your hero readies on your turn": each player's hero readied during that player's own
+  turn; the readying at the end of the round does not count.
+- **Vaultbreaker**, "If no damage was dealt this way": no Vibranium Vault in play, or the damage prevented.
