@@ -36,7 +36,7 @@ commented with the base card it copies.
   scenario-only yet (game issue #1220).
 - **Vibranium-Infused Armor (50b)** has no encounter set (`encounterSetIds: []`). It is the back of Vibranium Stores;
   with the Vibranium Heist set bound to Wakanda Infiltration, the engine otherwise shuffles the Armor in as a card of
-  its own. Flipping Vibranium Stores still shows it.
+  its own (game issue #1225). Flipping Vibranium Stores still shows it.
 - **Doom Mode** is the scenario's expert setup variant: Welcome Your Doom is revealed and Doctor Doom III and IV are
   used instead of II and III.
 - **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is not in the hand-off: it ships with a
@@ -58,8 +58,8 @@ Your Doom, Doctor Doom III and IV) is data the tests do not start; Welcome Your 
 
 | Card | Ability | Why it waits | Closest builder |
 | --- | --- | --- | --- |
-| New York Villainy B (10b) | "The minion with the most remaining hit points engaged with each player gains villainous." | No query picks one card for each player by remaining hit points. `highestBy` / `lowestBy` (`TargetQuery.rankedBy`, game issue #1181, closed) rank one card in play by ATK, THW, DEF, REC or SCH only; `remainingHpCompare` compares with a fixed number. Searched `rankedBy`, `highestBy`, `superlative`, `remainingHpCompare`, `forEachPlayer`, `engagedWithPlayer`. | `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))` |
-| Reflection Spell (27) | "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a tough status card, deal 1 damage to each friendly character in play instead." | A tough card given to a character that already has one is not given (one of each status), and the engine opens no window for it, so there is nothing to interrupt. Searched the `statusGiven` event (emitted only when the card is placed), `giveTough`, `hasStatus`, `instead`. | Eldritch Shield's "If he is already tough, ... instead" as `ifElse(hasStatus(...))` inside the card that gives the tough card |
+| New York Villainy B (10b) | "The minion with the most remaining hit points engaged with each player gains villainous." | No query picks one card for each player by remaining hit points. `highestBy` / `lowestBy` (`TargetQuery.rankedBy`, game issue #1181, closed) rank one card in play by ATK, THW, DEF, REC or SCH only; `remainingHpCompare` compares with a fixed number. Searched `rankedBy`, `highestBy`, `superlative`, `remainingHpCompare`, `forEachPlayer`, `engagedWithPlayer`. Game issue #1223. | `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))` |
+| Reflection Spell (27) | "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a tough status card, deal 1 damage to each friendly character in play instead." | A tough card given to a character that already has one is not given (one of each status), and the engine opens no window for it, so there is nothing to interrupt. Searched the `statusGiven` event (emitted only when the card is placed), `giveTough`, `hasStatus`, `instead`. Game issue #1224. | Eldritch Shield's "If he is already tough, ... instead" as `ifElse(hasStatus(...))` inside the card that gives the tough card |
 | Rescue Franklin! (45) | "When Revealed: Tuck the set-aside Franklin Richards ally under this scheme." | The Franklin Richards ally is not in this pack, and a pack cannot need another pack yet (game issue #1222). | `tuckCards` |
 | Rescue Franklin! (45) | "When Defeated: The defeating player adds the tucked Franklin Richards ally to their hand." | As above (#1222). | `moveCards(..., "hand")` with `defeatingPlayer` |
 
