@@ -41,10 +41,14 @@ ability in the Mole Man scenario with the SDK's `abilityTest`: `node --test "pac
 
 | Card | Ability | Why it waits | Closest builder |
 | --- | --- | --- | --- |
-| Subterranean Packbeast (17) | "[star] When Revealed: Dig 3. Put each Moloid Digger minion discarded this way into play engaged with you. If no minions were put into play this way, Subterranean Packbeast gets +1 ATK and +1 SCH." | No lasting "gets +N [stat]" that holds while the card stays in play: `modifyStat`'s durations end at the end of a phase, round, turn or event. Searched `gets`, `modifyStat`, `applyRuleUntil`, `LastingDuration`. A new game issue is needed. | `modifyStat(...)` until `"endOfRound"`; `putIntoPlay` for the Diggers |
-| Giganto (13) | "This card cannot enter play unless it is revealed." (card text, no ability id) | No rule stops a card entering play by any means but a reveal: `cannotEnterPlay` also stops reveals. Today Giganto only enters play by a reveal in this scenario. A new game issue is needed. | `rule({ kind: "cannotEnterPlay" })` |
+| Subterranean Packbeast (17) | "[star] When Revealed: Dig 3. Put each Moloid Digger minion discarded this way into play engaged with you. If no minions were put into play this way, Subterranean Packbeast gets +1 ATK and +1 SCH." | No lasting "gets +N [stat]" that holds while the card stays in play: `modifyStat`'s durations end at the end of a phase, round, turn or event. Searched `gets`, `modifyStat`, `applyRuleUntil`, `LastingDuration`. Game issue #1213. | `modifyStat(...)` until `"endOfRound"`; `putIntoPlay` for the Diggers |
+| Giganto (13) | "This card cannot enter play unless it is revealed." (card text, no ability id) | No rule stops a card entering play by any means but a reveal: `cannotEnterPlay` also stops reveals. Today Giganto only enters play by a reveal in this scenario. Game issue #1214. | `rule({ kind: "cannotEnterPlay" })` |
 
-### Rules readings (open questions, with the default scripted)
+### Rules readings
+
+All six readings below were approved by the project owner on 2026-12-05, as custom-content rulings (the
+scenario booklet could not be checked against an author ruling). For the move reading: RRG 1.8 treats moved threat
+as placed and moved damage as dealt, but does not extend that to other counters.
 
 - **Mole Man's Visor**, "After you move 2 or more Moloid counters from a copy of Subterranean Exit this turn": (a) 2
   or more in one use of Monster Isle's action; (b) a running total over the turn. Scripted: (a).
