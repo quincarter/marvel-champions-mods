@@ -14,6 +14,7 @@
   "unlock": "open",
   "cover": "cover.webp",
   "pictures": { "villain": { "x.ff-namor-dh.01": "art/villain.webp" }, "villain-wins": { "x.ff-namor-dh.01": "art/villain-wins.webp" }, "villain-loses": { "x.ff-namor-dh.01": "art/villain-loses.webp" } },
+  "pictureCredits": { "villain-wins": { "x.ff-namor-dh.01": "Namor Vol 1 6 Textless (Marvel Comics)" }, "villain-loses": { "x.ff-namor-dh.01": "DesignHacker's Fantastic Four campaign booklet, p. 4" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",
