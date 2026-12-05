@@ -15,6 +15,7 @@
   "unlock": "open",
   "cover": "cover.webp",
   "pictures": { "villain": { "x.ff-doctor-doom-dh.01": "art/villain.webp" }, "villain-wins": { "x.ff-doctor-doom-dh.01": "art/villain-wins.webp" }, "villain-loses": { "x.ff-doctor-doom-dh.01": "art/villain-loses.webp" } },
+  "pictureCredits": { "villain-wins": { "x.ff-doctor-doom-dh.01": "One World Under Doom Vol 1 1 Exclusive Giang Virgin Variant (Marvel Comics)" }, "villain-loses": { "x.ff-doctor-doom-dh.01": "DesignHacker's Fantastic Four campaign booklet, p. 12" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",

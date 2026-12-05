@@ -34,9 +34,9 @@ commented with the base card it copies.
   shuffles its set into the encounter deck. The scenario takes no other modular set (`modularSetCount: 0`).
 - **This pack's four encounter sets** are offered as modular sets at other scenarios too: a pack set cannot be marked
   scenario-only yet (game issue #1220).
-- **Vibranium-Infused Armor (50b)** has no encounter set (`encounterSetIds: []`). It is the back of Vibranium Stores;
-  with the Vibranium Heist set bound to Wakanda Infiltration, the engine otherwise shuffles the Armor in as a card of
-  its own (game issue #1225). Flipping Vibranium Stores still shows it.
+- **Vibranium-Infused Armor (50b)** is the back of Vibranium Stores: the set is on the front only and both records name
+  each other in `otherFaceId`, the shape the SDK's pack docs ask for. Game PR #1232 (issue #1225) also stops a back
+  face that sorts after its front from being dealt as a card of its own. Flipping Vibranium Stores shows it.
 - **Doom Mode** is the scenario's expert setup variant: Welcome Your Doom is revealed and Doctor Doom III and IV are
   used instead of II and III.
 - **Franklin Richards.** Possession's ally (tucked under Rescue Franklin!) is not in the hand-off: it ships with a
@@ -101,4 +101,5 @@ below were settled by the project owner on 2026-12-05, as custom-content rulings
 
 `art/villain.webp` is the scenario's villain picture (`pack.json` `pictures.villain`). The Game Over scenes
 `art/villain-wins.webp` and `art/villain-loses.webp` are listed under `pictures` as `villain-wins` and `villain-loses`,
-the base game's slot names; the game shows a pack's own scenes once game issue #1226 lands. Credits: `CREDITS.md`.
+the base game's slot names; the game shows a pack's own scenes from game PR #1232 (issue #1226), with the
+one-line credits in `pack.json` `pictureCredits` under each scene. Full credits: `CREDITS.md`.
