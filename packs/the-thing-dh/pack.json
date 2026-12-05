@@ -13,6 +13,7 @@
   ],
   "unlock": "open",
   "cover": "cover.webp",
+  "pictures": { "hero": { "x.the-thing-dh.01a": "art/hero.webp" } },
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
     "app": ">=0.54.0",
