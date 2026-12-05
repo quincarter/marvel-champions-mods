@@ -45,7 +45,7 @@ them with the SDK's `abilityTest`.
 - **Mister Fantastic (04)**, "After you spend a card with a printed [mental] resource on an event ... return that
   card": if one payment for an event spends two such cards, (a) the response triggers once and returns one of them
   (your pick), or (b) it triggers once per card. Scripted as (a), on the payment (`resourcesSpent`), since the per-card
-  trigger (`on.cardSpentFromHand`, game #1176) cannot tell whether the card paid for is an event. Recommended default:
-  (a).
+  trigger (`on.cardSpentFromHand`, game #1176) cannot tell whether the card paid for is an event. Settled as (a)
+  by the project owner (2026-12-05, a custom ruling): one trigger per event paid for, returning one card of your choice.
 - **Wolverine (28)**, "After Wolverine enters play from your hand": read as played from your hand.
 - **Lend a Hand (25)**, "After you add a card to your hand": a drawn card counts (RRG 1.8 "Draw").
