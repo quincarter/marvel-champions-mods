@@ -15,7 +15,7 @@
   "cover": "cover.webp",
   "license": "Fan-made, non-commercial; see CREDITS.md",
   "requires": {
-    "app": ">=0.54.0",
+    "app": ">=1.5.0",
     "packs": [
       "ff-namor-dh",
       "ff-mole-man-dh",

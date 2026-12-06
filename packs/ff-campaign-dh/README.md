@@ -14,8 +14,8 @@ quincarter/marvel-champions-mods#91.
   heroes, Mister Fantastic, Invisible Woman, Human Torch and The Thing (project owner, 2026-12-06: a campaign box
   holds two to four heroes; the other batch 3 heroes stay standalone).
 
-`includes` is game PR "Mod Store box sets" (branch `feature/ff-campaign-saga-box-set`): until a game release has it,
-`mc-pack validate` does not know the field.
+`includes` is game PR quincarter/marvel-champions-digital-game#1267 ("Mod Store box sets"), so the box needs the game release
+that ships it (`requires.app` ">=1.5.0"; until then `mc-pack validate` does not know the field).
 
 ## How it was made
 
