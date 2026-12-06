@@ -799,6 +799,45 @@ test("26 Stolen Unstable Molecules: revealed, it attaches to the enemy with the 
   assert.equal(t.damage(t.villain), 6, "2 - 2");
 });
 
+test("25 Stolen Proto Spectrolyzer Forced Interrupt: the villain activates: it is given 1 more boost card, and the facedown card with the fewest icons goes", () => {
+  // The interrupt comes before the activation deals its own boost card, so at that point the villain holds only the card
+  // the Spectrolyzer gave (the SDK's own example for this card, game #1216): that card is discarded unturned, and the
+  // attack keeps the next card as its own boost card. Annihilus I attacks for 1.
+  for (const [order, expected] of [[["15", "16"], 1 + 2], [["16", "15"], 1 + 3]]) {
+    const t = start({ form: "hero" });
+    const spec = attachToVillain(t, "25");
+    breakRod(t);
+    const [given, own] = stack(t, ...order, FILLER, FILLER, FILLER);
+    const hp = t.damage(t.identity);
+    villainPhase(t);
+    assert.equal(t.damage(t.identity) - hp, expected, `${order}: ATK 1 + the own boost card's icons`);
+    assert.equal(t.zoneKind(given), "encounterDiscard", "the given card is discarded");
+    assert.equal(t.zoneKind(own), "encounterDiscard", "the own boost card, flipped and discarded");
+    assert.equal(t.hostOf(spec), t.villain, "the Spectrolyzer stays");
+  }
+});
+
+test("26 Stolen Unstable Molecules Hero Action: your hero is given a tough, then a stunned and a confused status card; it is discarded", () => {
+  const t = start({ form: "hero" });
+  const mol = attachToVillain(t, "26");
+  assert.ok(t.canUse(mol, "26.hero-action"));
+  t.useAbility(mol, "26.hero-action");
+  drive(t);
+  const s = t.statuses(t.identity);
+  assert.deepEqual([s.tough, s.stunned, s.confused], [1, 1, 1]);
+  assert.equal(t.zoneKind(mol), "encounterDiscard");
+});
+
+test("26 Stolen Unstable Molecules Hero Action: not while your hero cannot take all three (already tough), not in alter-ego form", () => {
+  const t = start({ form: "hero" });
+  const mol = attachToVillain(t, "26");
+  t.setStatus(t.identity, "tough", 1);
+  assert.equal(t.canUse(mol, "26.hero-action"), false, "already tough");
+  t.setStatus(t.identity, "tough", 0);
+  t.setForm("alterEgo");
+  assert.equal(t.canUse(mol, "26.hero-action"), false, "alter-ego form");
+});
+
 // ===========================================================================================================
 // 27 Compromised Baxter Building, 28 Hacked Security Drone, 29 Takin' & Breakin'
 // ===========================================================================================================

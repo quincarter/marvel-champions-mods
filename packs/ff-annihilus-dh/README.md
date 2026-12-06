@@ -36,16 +36,9 @@ copies. The review findings of `_handoff/RULINGS_REVIEW.md` (C1-C17) are cited w
 
 ## Abilities and tests
 
-51 of 53 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
+All 53 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232). `tests/abilities.test.mjs` tests each scripted
 ability in the Annihilus scenario with the SDK's `abilityTest`: `node --test "packs/ff-annihilus-dh/tests/*.test.mjs"`.
 Stage I and V and Expert are tested by state surgery (difficulty and last stage), as the scenario starts in Standard.
-
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| Stolen Proto Spectrolyzer (Baxter Building 2) | "Forced Interrupt: When the villain activates, give it 1 additional boost card. Then, look at each of the villain's facedown boost cards and discard the card with the fewest boost icons." | No builder discards the facedown boost card with the fewest boost icons (ties: the first player chooses, review C14): `discardFacedownBoostCards` only lets a player choose. Searched `discardFacedownBoostCards`, `modifyAttack({ extraBoostCards })`, `giveBoostCard`, `boostIconsOn`. Game issue #1216. | `giveBoostCard(theVillain)` then `discardFacedownBoostCards` (choose) |
-| Stolen Unstable Molecules (Baxter Building 3) | "Hero Action: Give your hero a tough status card. Then, stun and confuse your hero → discard this card." | Its cost gives three status cards (review C12: all of it is cost), but a cost holds one `giveStatus` component and `mergeCosts` refuses a component given twice. Searched `giveStatusCost`, `AbilityCost.giveStatus`, `mergeCosts`, `costIf`. Game issue #1217. | `heroAction({ cost: giveStatusCost(yourIdentity, "tough") }, discard(self))` |
 
 ### Rules readings
 
@@ -78,6 +71,11 @@ rulings (not confirmed by the author):
   optional response: the engine announces a token only once it is placed, and the result is the same.
 - **Curr** summoned by Ravenous and Seeker is found out of play only and put into play engaged with you (no incite,
   as it is not revealed).
+- **Stolen Proto Spectrolyzer**'s Forced Interrupt resolves before the activation deals the villain its own boost card
+  (as Namor's Imperius Rex!, approved ruling, and the SDK's own example for this card): it looks only at the facedown
+  boost cards the villain holds then. With no other facedown boost card, the card it gave is the one discarded,
+  unturned, and the attack is boosted by its own card as usual. The first player breaks a tie, seeing the tied cards
+  face up (review C14).
 - **Campaign setup** (Eradica) is scripted under campaign mode only, as the booklet lists it with the campaign setup.
   The campaign box must not repeat it.
 

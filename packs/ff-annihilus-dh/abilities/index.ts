@@ -114,6 +114,9 @@ import {
   whenDefeated,
   whenRevealed,
   you,
+  discardFacedownBoostCards,
+  giveStatusesCost,
+  yourIdentity,
 } from "@champions-digital-game/mod-sdk";
 
 const ROD_NAME = "Cosmic Control Rod";
@@ -462,7 +465,15 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Forced Interrupt: When the villain activates, give it 1 additional boost card. Then, look at each of the
-  // villain's facedown boost cards and discard the card with the fewest boost icons." is unscripted (README).
+  // villain's facedown boost cards and discard the card with the fewest boost icons." The SDK's own example for this
+  // card (engine-only-features.ts, `discard-fewest-boost-icons`, game #1216): `giveBoostCard`, then
+  // `discardFacedownBoostCards` with `pick: "fewestBoostIcons"`, unturned; the first player breaks a tie, seeing the
+  // tied cards face up (review C14).
+  "x.ff-annihilus-dh.25.forced-interrupt": forcedInterrupt(
+    on.enemyActivating({ categories: ["villain"] }),
+    giveBoostCard(eventSource),
+    discardFacedownBoostCards(eventSource, 1, { pick: "fewestBoostIcons" }),
+  ),
   // "Hero Interrupt: When attached villain would take 4 or more damage from a single attack, discard this card
   // instead." Modeled on Mark V Armor's "instead" on the host's damage (56069), the attack's damage (`fromAttack`)
   // of 4 or more.
@@ -477,8 +488,15 @@ export default definePackAbilities({
   // =========================================================================
 
   // "Reduce the amount of damage attached character takes from each attack by 2." Modeled on Thumbelina
-  // (`reducesAttackDamageTaken`). The Hero Action is unscripted (README).
+  // (`reducesAttackDamageTaken`).
   "x.ff-annihilus-dh.26.constant": constant(reducesAttackDamageTaken({ hostOfSelf: true }, 2)),
+  // "Hero Action: Give your hero a tough status card. Then, stun and confuse your hero → discard this card." The SDK's
+  // own example for this card (engine-only-features.ts, `give-statuses-cost`, game #1217): all of it is cost (review
+  // C12), the three status cards given in order, offered only while the hero can take all three.
+  "x.ff-annihilus-dh.26.hero-action": heroAction(
+    { cost: [giveStatusesCost(yourIdentity, ["tough", "stunned", "confused"])] },
+    discard(self),
+  ),
 
   // =========================================================================
   // 4 Compromised Baxter Building (environment)
