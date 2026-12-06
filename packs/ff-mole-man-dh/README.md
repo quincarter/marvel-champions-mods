@@ -29,21 +29,19 @@ environment record with its back as `flipSide`. The pictures (`cards/<lang>/`, 9
   and places 1 Moloid counter on each Subterranean Exit (booklet, scenario 2 setup). The rest of the campaign (the
   Namor ally for the player with the fewest remaining hit points, the campaign log, expert campaign hit points) belongs
   to the campaign box, a later pack.
+- **The Mole Man encounter set** is scenario-only: it is marked `scenarioBound` (game issue #1220), so the game never
+  offers it as a modular set at other scenarios.
+- **Giganto's** `This card cannot enter play unless it is revealed` has its own ability id (`13.constant`) so the
+  rule can be scripted; the card's printed text is unchanged.
 - **Not shipped.** The hand-off's per-copy art variants of the Standard and Expert cards: the SDK has no per-copy
   art (card variants), so each official code keeps one alternate picture.
 
 ## Abilities and tests
 
-All 43 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232: Subterranean Packbeast's lasting +1 ATK
-and +1 SCH is `modifyStat(..., "whileInPlay")`, game issue #1213). `tests/abilities.test.mjs` tests each scripted
-ability in the Mole Man scenario with the SDK's `abilityTest`: `node --test "packs/ff-mole-man-dh/tests/*.test.mjs"`.
-Until a released SDK has #1232, run them on an SDK built from that PR's head.
-
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| Giganto (13) | "This card cannot enter play unless it is revealed." (card text, no ability id) | No rule stops a card entering play by any means but a reveal: `cannotEnterPlay` also stops reveals. Today Giganto only enters play by a reveal in this scenario. Game issue #1214. | `rule({ kind: "cannotEnterPlay" })` |
+All 44 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232: Subterranean Packbeast's lasting +1 ATK
+and +1 SCH is `modifyStat(..., "whileInPlay")`, game issue #1213; Giganto's rule is `cannotEnterPlay` with
+`exceptRevealed`, game issue #1214). `tests/abilities.test.mjs` tests each scripted ability in the Mole Man scenario
+with the SDK's `abilityTest`: `node --test "packs/ff-mole-man-dh/tests/*.test.mjs"`.
 
 ### Rules readings
 

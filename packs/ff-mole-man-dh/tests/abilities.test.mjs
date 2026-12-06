@@ -180,6 +180,47 @@ test("06a-09a + 13: a fifth Moloid counter reveals Giganto instead (+1 threat), 
   for (const e of ex.filter((x) => !flipped(t, x))) assert.equal(moloids(t, e), 4, "no fifth counter anywhere");
 });
 
+// A stand-in pack whose events put a minion into play from wherever it is, without revealing it.
+const fixtureEvent = (n, name) => ({
+  id: `x.ff-fixture-dh.0${n}`,
+  name,
+  setCode: "ff-fixture-dh",
+  cycleId: "ff-fixture-dh",
+  collectorNumber: String(n),
+  quantityInSet: 1,
+  unique: false,
+  type: "event",
+  aspect: "basic",
+  deckLimit: 3,
+  cost: 0,
+  resourceIcons: {},
+  traits: [],
+  keywords: [],
+  text: { printed: "", current: "" },
+  abilities: [{ id: `x.ff-fixture-dh.0${n}.action` }],
+});
+const PUT_INTO_PLAY = {
+  manifest: { ...pack.manifest, id: "ff-fixture-dh", name: "ff-fixture-dh" },
+  files: new Map(),
+  cards: [fixtureEvent(1, "Put Giganto into Play"), fixtureEvent(2, "Put Moloid Diggers into Play")],
+  decks: [],
+  abilities: sdk.definePackAbilities({
+    "x.ff-fixture-dh.01.action": sdk.action(sdk.putIntoPlay(sdk.find(sdk.query("minion", { name: "Giganto" })), sdk.you)),
+    "x.ff-fixture-dh.02.action": sdk.action(
+      sdk.putIntoPlay(sdk.find(sdk.query("minion", { name: "Moloid Diggers" })), sdk.you),
+    ),
+  }),
+};
+const inPlay = (t, code) => t.instancesOf(code).filter((id) => t.zoneKind(id) === "playArea");
+
+test("13 Giganto: cannot enter play unless revealed: an effect that puts it into play does not", () => {
+  const t = start({ extraPacks: [PUT_INTO_PLAY] });
+  t.play(t.hand("x.ff-fixture-dh.02")).answerAll();
+  assert.ok(inPlay(t, "14").length > 0, "control: the same effect puts Moloid Diggers into play");
+  t.play(t.hand("x.ff-fixture-dh.01")).answerAll();
+  assert.equal(inPlay(t, "13").length, 0, "Giganto stays out of play");
+});
+
 test("13 Giganto: with no Exit at 4 counters, discard it and dig 4", () => {
   const t = start();
   t.setCounter(exits(t)[0], "moloid", 3);

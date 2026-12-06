@@ -1,6 +1,7 @@
 {
   "id": "ff-mole-man-dh-mole-man",
   "name": "Mole Man",
+  "scenarioBound": true,
   "packCodes": [
     "ff-mole-man-dh"
   ]

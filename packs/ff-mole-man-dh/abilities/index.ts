@@ -106,6 +106,7 @@ import {
   you,
   yourIdentity,
   type Amount,
+  cannotEnterPlay,
 } from "@champions-digital-game/mod-sdk";
 
 type EffectSpec = ReturnType<typeof discardEncounterCards>;
@@ -321,7 +322,10 @@ export default definePackAbilities({
   // 13 Giganto (minion x4)
   // =========================================================================
 
-  // "When Revealed: Flip a Subterranean Exit environment with 4 Moloid counters on it (max once per phase). If you
+  // "This card cannot enter play unless it is revealed." The SDK's own example for this card (engine-only-features.ts,
+  // `cannot-enter-play-unless-revealed`, game #1214): a rule read from the card while it is out of play; a reveal puts
+  // it into play, an effect that puts it into play does not.
+  "x.ff-mole-man-dh.13.constant": constant(rule(cannotEnterPlay({ self: true }, { exceptRevealed: true }))),  // "When Revealed: Flip a Subterranean Exit environment with 4 Moloid counters on it (max once per phase). If you
   // cannot, discard this card and dig 4."
   // Modeled on the Psi-Katana flip (`flipCard` among cards that `canFlip`, Psylocke 41025) and Body Swapped's
   // `cannotFlip` rule, held to the end of the phase (`applyRuleUntil`, Defend Our City 61029) to express "max once
