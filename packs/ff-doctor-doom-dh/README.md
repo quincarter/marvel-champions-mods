@@ -32,8 +32,10 @@ commented with the base card it copies.
   three official sets they print, with the booklet's picks as the recommended choice (Running Interference, Hydra
   Assault, Armies of Titan, Sinister Syndicate, and Experimental Weapons with Weapon Master). Each scheme's A side
   shuffles its set into the encounter deck. The scenario takes no other modular set (`modularSetCount: 0`).
-- **This pack's four encounter sets** are offered as modular sets at other scenarios too: a pack set cannot be marked
-  scenario-only yet (game issue #1220).
+- **This pack's four scheme sets** (Doombot Factory, Vibranium Heist, Possession, Nuclear Threat) are offered as modular
+  sets at other scenarios too. `scenarioBound` (game issue #1220) needs the set listed in the scenario's
+  `encounterSetIds`, which would deal it at setup; a set its main scheme sets aside can't be bound yet (game issue
+  #1256). The scenario's own Doctor Doom set is bound (`scenarioBound`) and never offered as a modular set.
 - **Vibranium-Infused Armor (50b)** is the back of Vibranium Stores: the set is on the front only and both records name
   each other in `otherFaceId`, the shape the SDK's pack docs ask for. Game PR #1232 (issue #1225) also stops a back
   face that sorts after its front from being dealt as a card of its own. Flipping Vibranium Stores shows it.
@@ -49,18 +51,11 @@ commented with the base card it copies.
 
 ## Abilities and tests
 
-91 of 93 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
-ability in the Doctor Doom scenario with the SDK's `abilityTest` (two seats where the text names a player), 77 tests:
+All 93 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232). `tests/abilities.test.mjs` tests each scripted
+ability in the Doctor Doom scenario with the SDK's `abilityTest` (two seats where the text names a player), 81 tests:
 `node --test "packs/ff-doctor-doom-dh/tests/*.test.mjs"`. The nine schemes and the cards of their modular sets are
 tested by state surgery (the scheme's stage, the card on top of the encounter deck). Doom Mode's setup (reveal Welcome
 Your Doom, Doctor Doom III and IV) is data the tests do not start; Welcome Your Doom's abilities are tested in play.
-
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| New York Villainy B (10b) | "The minion with the most remaining hit points engaged with each player gains villainous." | No query picks one card for each player by remaining hit points. `highestBy` / `lowestBy` (`TargetQuery.rankedBy`, game issue #1181, closed) rank one card in play by ATK, THW, DEF, REC or SCH only; `remainingHpCompare` compares with a fixed number. Searched `rankedBy`, `highestBy`, `superlative`, `remainingHpCompare`, `forEachPlayer`, `engagedWithPlayer`. Game issue #1223. | `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))` |
-| Reflection Spell (27) | "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a tough status card, deal 1 damage to each friendly character in play instead." | A tough card given to a character that already has one is not given (one of each status), and the engine opens no window for it, so there is nothing to interrupt. Searched the `statusGiven` event (emitted only when the card is placed), `giveTough`, `hasStatus`, `instead`. Game issue #1224. | Eldritch Shield's "If he is already tough, ... instead" as `ifElse(hasStatus(...))` inside the card that gives the tough card |
 
 ### Rules readings
 
@@ -79,10 +74,8 @@ below were settled by the project owner on 2026-12-05, as custom-content rulings
   is here (Sonic Bubble).
 - **Limitless Arsenal B**, "After you discard an attachment from Doctor Doom": a player-caused discard only, a player
   using the attachment's own Hero Action or a player card's effect; an encounter effect's discard does not count (owner
-  ruling 2026-12-05). The engine cannot yet tell an encounter card's own Hero Action from an encounter effect (game
-  issue #1228), so the script excludes only a leaving no card effect made; an encounter effect that discards an
-  attachment from Doom (none in this scenario's own cards) still counts until #1228. The engine forgets an attachment's
-  host once it has left play, so the threat is placed as it goes (an interrupt to its leaving).
+  ruling 2026-12-05). Scripted with `on.cardDiscardedFromPlay` `by: "you"` (game issue #1228), which tells a
+  player's use of the attachment's own Hero Action from an encounter effect and keeps the host the card left.
 - **Space Invaders B**, "a defending ally is defeated": an ally defeated by an enemy's attack it was defending
   against. An undefended attack made directly against an ally does not count (owner ruling 2026-12-05, RRG 1.8
   "Defend").

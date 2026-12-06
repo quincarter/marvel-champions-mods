@@ -613,6 +613,39 @@ test("05r Big House Breakout! B: a Masters of Evil or Brute minion entering play
   assert.equal(moe - other, 2 * 2);
 });
 
+test("05l New York Villainy B: the minion engaged with each player with the most remaining hit points gains villainous", () => {
+  // Doom is stunned (no boost card of his own). Two Hydra Mercenaries engaged with you, one damaged: only the undamaged
+  // one gains villainous, so it is dealt a boost card as it activates, and none when it is the one stunned.
+  const boosts = (stage, stun) => {
+    const t = start();
+    if (stage) atStage(t, "New York Villainy");
+    t.setStatus(t.villain, "stunned");
+    const [high, low] = [t.encounterInPlay(FILLER), t.encounterInPlay(FILLER)];
+    t.setDamage(low, 1);
+    if (stun) t.setStatus(stun === "high" ? high : low, "stunned");
+    stack(t, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER);
+    villainPhase(t, noDefense);
+    return discarded(t).length;
+  };
+  assert.equal(boosts(true) - boosts(false), 1, "one of the two gains villainous");
+  assert.equal(boosts(true, "high") - boosts(false, "high"), 0, "the undamaged one is stunned: no boost card");
+  assert.equal(boosts(true, "low") - boosts(false, "low"), 1, "the damaged one is stunned: the other still gets one");
+});
+
+test("05l New York Villainy B (two seats): one minion for each player gains villainous", () => {
+  const boosts = (stage) => {
+    const t = start(TWO);
+    if (stage) atStage(t, "New York Villainy");
+    t.setStatus(t.villain, "stunned");
+    t.encounterInPlay(FILLER);
+    t.as("p2").encounterInPlay(FILLER);
+    stack(t, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER, FILLER);
+    villainPhase(t, noDefense);
+    return discarded(t).length;
+  };
+  assert.equal(boosts(true) - boosts(false), 2);
+});
+
 test("05t Limitless Arsenal B: after you discard an attachment from Doctor Doom, place 2[per_hero] threat here", () => {
   const t = atStage(start(TWO), "Limitless Arsenal");
   const armor = attachToVillain(t, "28");
@@ -709,6 +742,33 @@ test("30 Eldritch Shield: Doctor Doom gets a tough status card; already tough, 1
   assert.equal(u.damage(cat), 1, "and the ally");
 });
 
+test("27 Reflection Spell Forced Interrupt: a tough card given to Doctor Doom while he is tough deals 1 damage to each friendly character instead", () => {
+  // Energy Inversion Spell discards your hero's tough card, then gives Doom one: he already has one.
+  const run = (reflection) => {
+    const t = start();
+    if (reflection) t.encounterInPlay("27");
+    t.setStatus(t.villain, "tough");
+    t.setStatus(t.villain, "stunned");
+    t.setStatus(t.identity, "tough");
+    const cat = t.inPlay(BLACK_CAT);
+    stack(t, "31", FILLER);
+    villainPhase(t, noDefense);
+    return { hero: t.damage(t.identity), cat: t.damage(cat), tough: t.statuses(t.villain).tough };
+  };
+  assert.deepEqual(run(false), { hero: 0, cat: 0, tough: 1 });
+  assert.deepEqual(run(true), { hero: 1, cat: 1, tough: 1 });
+});
+
+test("27 Reflection Spell: not when Doctor Doom is not tough (he gets the card)", () => {
+  const t = start();
+  t.encounterInPlay("27");
+  t.setStatus(t.villain, "stunned");
+  t.setStatus(t.identity, "tough");
+  stack(t, "31", FILLER);
+  villainPhase(t, noDefense);
+  assert.equal(t.statuses(t.villain).tough, 1);
+  assert.equal(t.damage(t.identity), 0);
+});
 test("31 Energy Inversion Spell: friendly tough cards discarded, then Doctor Doom gets one; none discarded, he attacks you", () => {
   const t = start();
   t.setStatus(t.villain, "stunned");

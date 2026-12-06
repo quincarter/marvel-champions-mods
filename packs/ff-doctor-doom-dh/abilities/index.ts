@@ -127,6 +127,7 @@ import {
   yourIdentity,
   zone,
   zoneCountOf,
+  highestBy,
 } from "@champions-digital-game/mod-sdk";
 
 type EffectSpec = ReturnType<typeof discard>;
@@ -362,11 +363,12 @@ export default definePackAbilities({
   "x.ff-doctor-doom-dh.05o.when-revealed": whenRevealed(shuffleInBoundModularSet()),
   "x.ff-doctor-doom-dh.05q.when-revealed": whenRevealed(shuffleInBoundModularSet()),
   "x.ff-doctor-doom-dh.05s.when-revealed": whenRevealed(shuffleInBoundModularSet()),
-  // NOT SCRIPTED: New York Villainy B "The minion with the most remaining hit points engaged with each player gains
-  // villainous." `highestBy`/`lowestBy` (`TargetQuery.rankedBy`, #1181) ranks one card in play by a stat (ATK, THW,
-  // DEF, REC, SCH), not by remaining hit points, and not one card for each player. `remainingHpCompare` compares with
-  // a fixed number. Closest: `gainsKeyword("villainous", highestBy(query("minion", { engagedWithPlayer: thatPlayer }), "atk"))`.
-  // See the README, "Abilities waiting for the engine".
+  // New York Villainy B "The minion with the most remaining hit points engaged with each player gains villainous." The
+  // SDK's own example for this card (engine-only-features.ts, `ranked-by-remaining-hp-per-player`, game #1223):
+  // `highestBy` by remaining hit points, one minion for each engaged player.
+  "x.ff-doctor-doom-dh.05l.constant": constant(
+    gainsKeyword({ name: "villainous" }, highestBy(query("minion"), "remainingHp", { per: "engagedPlayer" })),
+  ),
 
   // Unleash Hydra B "Forced Interrupt: When a side scheme is revealed, place 2[per_hero] threat here." Modeled on
   // Superhero Registration Act (`cw` 56063b, `forcedInterrupt(on.encounterCardRevealed(query(...)))`).
@@ -391,25 +393,15 @@ export default definePackAbilities({
     placeThreat(perHero(1), theMainScheme),
   ),
   // Limitless Arsenal B "Forced Response: After you discard an attachment from Doctor Doom, place 2[per_hero] threat
-  // here." Modeled on Web of Life and Destiny (`sm` 27023, "After a [Web-Warrior] ally leaves play": `on.leavesPlay`
-  // with a query) for an attachment of the villain leaving play for the encounter discard pile. Reading (README): the
-  // engine's leaves-play event does not keep the card's host once it has left, so "from Doctor Doom" is read while the
-  // attachment is still on him, in the interrupt window of its discard (`cardLeavesPlay` heard before the move); the
-  // threat is the same, placed as the card goes. "You discard" is a player's doing (owner ruling 2026-12-05): a player
-  // card's effect, or Doom's attachments' own "Hero Action: Spend ... → discard this card", which a player uses; an
-  // encounter effect's discard does not count. The engine cannot tell those two encounter-card discards apart yet:
-  // `cardLeavesPlay` carries no source card, and an encounter card's own Hero Action counts as an encounter card
-  // effect (`by: "encounterCard"`, no `discardedBy`); game issue #1228. So only the leavings that no card effect made
-  // (a game rule, a cost) are excluded here (`eventIs.by`, as Front Organization `aos` 50028); an encounter effect
-  // that discards an attachment from Doom (none in this scenario's own cards) still counts until #1228.
-  "x.ff-doctor-doom-dh.05t.forced-response": forcedInterrupt(
-    {
-      ...on.leavesPlay(query("attachment", { host: theVillain }), { to: "encounterDiscard" }),
-      eventIs: { to: "encounterDiscard", by: ["playerCard", "encounterCard"] },
-    },
-    placeThreat(perHero(2), theMainScheme),
+  // here." The SDK's own example for this card (engine-only-features.ts, `encounter-card-discarded-by-you`, game
+  // #1228): `on.cardDiscardedFromPlay` `by: "you"`, `from` the villain (the host recorded as it left). Any attachment, a
+  // player's or an encounter card. "You discard" is a player's doing (owner ruling 2026-12-05): a player card's effect,
+  // or Doom's attachments' own "Hero Action: Spend ... → discard this card", which a player uses (RRG v1.8 "You, Your",
+  // p. 49); an encounter card's own effect discarding it is not heard.
+  "x.ff-doctor-doom-dh.05t.forced-response": forcedResponse(
+    on.cardDiscardedFromPlay({ who: query("attachment"), by: "you", from: query("villain") }),
+    placeThreat(perHero(2), self),
   ),
-
   // =========================================================================
   // 15-23 Portal environments, 24 Leyline Network, 25 Demoralized
   // =========================================================================
@@ -511,11 +503,14 @@ export default definePackAbilities({
   // Museum Ship (`on.phaseBeginning("villain")`); the completion as Kang's stage 3 (`completeMainScheme`).
   "x.ff-doctor-doom-dh.26.forced-response": forcedResponse(on.phaseBeginning("villain"), completeMainScheme(), discard(self)),
   "x.ff-doctor-doom-dh.26.boost": revealThisBoost(),
-  // Reflection Spell: NOT SCRIPTED: "Forced Interrupt: When a tough status card would be given to Doctor Doom while he
-  // already has a tough status card, deal 1 damage to each friendly character in play instead." A tough card given to
-  // a character that already has one is not given (one of each status), so the engine opens no window to interrupt.
-  // Closest: Sonic Bubble's `interrupt(..., { wouldBeDealt: true }, instead(...))` shape; Eldritch Shield's own
-  // "already tough" branch (above). See the README.
+  // Reflection Spell: "Forced Interrupt: When a tough status card would be given to Doctor Doom while he already has a
+  // tough status card, deal 1 damage to each friendly character in play instead." The SDK's own example for this card
+  // (engine-only-features.ts, `would-gain-status-already-has`, game #1224): `on.wouldGainStatus` with `alreadyHas`,
+  // heard though no second card would be placed. "Each friendly character" as Eldritch Shield below (`FRIENDLY_CHARACTER`).
+  "x.ff-doctor-doom-dh.27.forced-interrupt": forcedInterrupt(
+    on.wouldGainStatus(query("villain"), "tough", { alreadyHas: true }),
+    instead(dealDamage(1, each(FRIENDLY_CHARACTER))),
+  ),
   "x.ff-doctor-doom-dh.27.boost": revealThisBoost(),
 
   // Spiked Armor: "Doctor Doom gains retaliate 1." Modeled on Energy Shield (`trors` 04073, `gainsKeyword` on the host).

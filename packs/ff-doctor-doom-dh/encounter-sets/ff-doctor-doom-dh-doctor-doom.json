@@ -1,6 +1,7 @@
 {
   "id": "ff-doctor-doom-dh-doctor-doom",
   "name": "Doctor Doom",
+  "scenarioBound": true,
   "packCodes": [
     "ff-doctor-doom-dh"
   ]
