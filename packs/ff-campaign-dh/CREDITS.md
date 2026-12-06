@@ -1,4 +1,10 @@
-# Credits: FF campaign story pages
+# Credits: Fantastic Four Campaign
+
+- Creator: DesignHacker (MC4)
+- Story and balance: waitingforgo; producers: Inkwire, Talleva, JQTNguyen; rules: Apotropaic and Veral; testers and thanks: booklet page 12
+- Booklet: the author's (English)
+- Box render (`art/box.webp`, and the store cover built from it): DesignHacker's Fantastic Four box, sent by the project owner (2026-12-06)
+- Marvel Champions is a trademark of Fantasy Flight Games; Marvel characters belong to Marvel.
 
 ## Pictures
 
