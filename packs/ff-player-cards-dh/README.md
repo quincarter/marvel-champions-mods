@@ -30,8 +30,9 @@ Then `abilities/index.ts` was written by hand, with each ability commented with 
 ## The FF precons
 
 The Mister Fantastic, Invisible Woman, Human Torch and The Thing packs (mods PRs #93, #94, #101 and #102) use some of
-these cards in their starter decks. A pack can't require another pack yet, so for now those decks use base-game
-cards in their place. They will switch back to these cards once a pack can require another pack.
+these cards in their starter decks. They were made before a pack could require another, so their decks use base-game
+cards in their place. A pack can now require another (`requires.packs`, game issue #1222), so those decks can switch
+back to these cards in a later version of each hero pack, once this pack is published.
 
 ## Abilities
 
