@@ -448,6 +448,50 @@ test("10 Atlantis: not when Namor schemes", () => {
   assert.equal(t.zoneKind(second), "playArea", "the second card was dealt, not a boost card");
 });
 
+const handOf = (t, id = t.player) => t.state.players.find((p) => p.playerId === id).hand;
+/** Empties a player's hand, then puts these player cards in it. */
+function setHand(t, id, ...codes) {
+  t.update((s) => ({ ...s, players: s.players.map((p) => (p.playerId === id ? { ...p, hand: [] } : p)) }));
+  return codes.map((c) => t.as(id).hand(c));
+}
+
+test("10 Atlantis Hero Action: each hero discards 2 cards from hand, then Atlantis is discarded", () => {
+  const t = start();
+  const a = t.encounterInPlay("10");
+  const cards = setHand(t, t.player, "01002", "01003", "01004");
+  assert.ok(t.canUse(a, "10.hero-action"));
+  t.useAbility(a, "10.hero-action");
+  drive(t);
+  assert.equal(cards.filter((id) => t.zoneKind(id) === "discard").length, 2);
+  assert.equal(handOf(t).length, 1);
+  assert.equal(t.zoneKind(a), "encounterDiscard");
+});
+
+test("10 Atlantis Hero Action: not with fewer than 2 cards in hand, not in alter-ego form", () => {
+  const t = start();
+  const a = t.encounterInPlay("10");
+  setHand(t, t.player, "01002");
+  assert.equal(t.canUse(a, "10.hero-action"), false, "1 card in hand");
+  setHand(t, t.player, "01002", "01003");
+  t.setForm("alterEgo");
+  assert.equal(t.canUse(a, "10.hero-action"), false, "alter-ego form");
+});
+
+test("10 Atlantis Hero Action (two seats): both heroes discard 2; an alter-ego player neither pays nor blocks it", () => {
+  for (const p2Form of ["hero", "alterEgo"]) {
+    const t = start({ players: [{ form: p2Form }] });
+    const a = t.encounterInPlay("10");
+    setHand(t, "p1", "01002", "01003", "01004");
+    setHand(t, "p2", ...(p2Form === "hero" ? ["01002", "01003", "01004"] : []));
+    assert.ok(t.canUse(a, "10.hero-action"), p2Form);
+    t.useAbility(a, "10.hero-action");
+    drive(t);
+    assert.equal(handOf(t, "p1").length, 1, p2Form);
+    assert.equal(handOf(t, "p2").length, p2Form === "hero" ? 1 : 0, p2Form);
+    assert.equal(t.zoneKind(a), "encounterDiscard", p2Form);
+  }
+});
+
 // ===========================================================================================================
 // 11 Ankle Wings
 // ===========================================================================================================
@@ -551,6 +595,41 @@ test("12 Neptune's Trident: retaliate 2 while Deep: 15 cards is Deep, 16 is not"
     drive(t);
     assert.equal(t.damage(t.identity) - hp, expected, `${keep} cards`);
   }
+});
+
+/** Namor gets a facedown boost card from each of `n` Ankle Wings' Hero Actions, then the villain phase runs. */
+function boostedAttack(t, n, form) {
+  const ws = [];
+  for (let i = 0; i < n; i++) ws.push(wings(t));
+  stack(t, PIRANHA, PIRANHA, PIRANHA, PIRANHA, PIRANHA, PIRANHA);
+  for (const w of ws) {
+    t.useAbility(w, "11.hero-action");
+    drive(t);
+  }
+  assert.equal(t.state.instances[t.villain].boostCards.length, n);
+  if (form) t.setForm(form);
+  villainPhase(t);
+}
+
+test("12 Neptune's Trident Forced Interrupt: Namor attacks with 3 boost cards: the Trident is discarded", () => {
+  const t = start();
+  const tr = trident(t);
+  boostedAttack(t, 2);
+  assert.equal(t.zoneKind(tr), "encounterDiscard", "2 facedown + the attack's own = 3");
+});
+
+test("12 Neptune's Trident Forced Interrupt: with 2 boost cards it stays attached", () => {
+  const t = start();
+  const tr = trident(t);
+  boostedAttack(t, 1);
+  assert.equal(t.hostOf(tr), t.villain, "1 facedown + the attack's own = 2");
+});
+
+test("12 Neptune's Trident Forced Interrupt: not when Namor schemes", () => {
+  const t = start();
+  const tr = trident(t);
+  boostedAttack(t, 2, "alterEgo");
+  assert.equal(t.hostOf(tr), t.villain);
 });
 
 // ===========================================================================================================

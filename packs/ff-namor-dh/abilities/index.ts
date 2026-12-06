@@ -16,6 +16,7 @@
 import {
   attacksGainKeywords,
   boost,
+  boostCardsOf,
   chooseOne,
   constant,
   coveredByEngineRule,
@@ -25,7 +26,9 @@ import {
   discard,
   discardEncounterCards,
   discardFromHand,
+  discardThis,
   each,
+  eachPlayerCost,
   eachPlayer,
   encounterCards,
   encounterDeckCount,
@@ -265,8 +268,14 @@ export default definePackAbilities({
   // "Forced Interrupt: When Namor attacks, give him 1 additional boost card." Modeled on Hysteria (02020):
   // `forcedInterrupt(when.enemySchemesOrAttacks(…), modifyAttack({ extraBoostCards: 1 }))`, the attack only.
   "x.ff-namor-dh.10.forced-interrupt": forcedInterrupt(when.enemyAttacks(NAMOR), modifyAttack({ extraBoostCards: 1 })),
-  // "Hero Action: Each hero discards 2 cards from hand → discard this card." is unscripted (README, "Abilities waiting
-  // for the engine"): no cost makes every player discard.
+  // "Hero Action: Each hero discards 2 cards from hand → discard this card." The SDK's own example for this card
+  // (engine-only-features.ts, `each-player-discard-cost`, game #1218): each player in hero form picks 2 cards from their
+  // own hand, offered only while every one of them can (alter-ego players neither pay nor block it), and Hysteria's
+  // "→ discard this card" (02020).
+  "x.ff-namor-dh.10.hero-action": heroAction(
+    { cost: [eachPlayerCost({ discardFromHand: 2, heroesOnly: true })] },
+    discard(self),
+  ),
 
   // =========================================================================
   // 11 Ankle Wings (attachment x2; the printed [acceleration] icon is card data, `schemeIcons`)
@@ -290,8 +299,15 @@ export default definePackAbilities({
   // "Namor gains retaliate 1 (retaliate 2 instead if Namor is Deep)." Modeled on Mandrill's "gains retaliate X"
   // (`hood` 24016, `gainsKeywordX`), the X read live as 2 while Deep, else 1 (`ifElse`).
   "x.ff-namor-dh.12.constant": constant(gainsKeywordX("retaliate", ifElse(DEEP, 2, 1), NAMOR)),
-  // "Forced Interrupt: When Namor attacks with 3 or more boost cards, …" is unscripted (README, "Abilities waiting for
-  // the engine"): no value counts an enemy's boost cards.
+  // "Forced Interrupt: When Namor attacks with 3 or more boost cards, discard Neptune's Trident → that attack gains
+  // ranged." The SDK's own example for this card (engine-only-features.ts, `boost-cards-of`, game #1219): `boostCardsOf`
+  // counts the boost cards on Namor plus those the attack is about to give him, read in the interrupt to the attack.
+  // Namor is the villain here, so `on.villainAttacks()` is his attack.
+  "x.ff-namor-dh.12.forced-interrupt": forcedInterrupt(
+    on.villainAttacks(),
+    { cost: discardThis, while: valueAtLeast(boostCardsOf(theVillain), 3) },
+    modifyAttack({ keywords: ["ranged"] }),
+  ),
 
   // =========================================================================
   // 13 War Sharks, 14 Piranha Guards (minions, Atlantean Wilds)

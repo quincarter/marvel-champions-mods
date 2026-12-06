@@ -35,24 +35,16 @@ commented with the base card it copies. The review findings of `_handoff/RULINGS
   (the Namor ally and hero pack rewards, the campaign log, expert hit points) belongs to the campaign box, a later pack.
 - **Not shipped.** The hand-off's per-copy art variants (`card-variants/`): the SDK has no per-copy art, so each card
   keeps its one picture.
-- **Atlantean Wilds as a modular.** A pack encounter set cannot be marked scenario-only (`campaignSpecific` is not
-  open to packs), so the game also offers Atlantean Wilds as a modular set at other scenarios. Its cards work there
-  (the smoke games play it at Rhino). Game issue #1220.
+- **Atlantean Wilds is scenario-only.** Its encounter set is marked `scenarioBound` (game issue #1220), so the game
+  deals it only in this scenario and never offers it as a modular set elsewhere.
 
 ## Abilities and tests
 
-29 of 31 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted ability
-in the Namor scenario with the SDK's `abilityTest` (49 tests, two of them with two seats):
+All 31 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232). `tests/abilities.test.mjs` tests each scripted ability
+in the Namor scenario with the SDK's `abilityTest` (55 tests, four of them with two seats):
 `node --test "packs/ff-namor-dh/tests/*.test.mjs"`. Namor is made Deep by cutting the encounter deck to 15 cards or
 fewer, and the boundary is tested (15 cards is Deep, 16 is not). The campaign branch of the 1A setup is not reached by
 any test: `abilityTest` starts a standalone Standard game only.
-
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| Atlantis (10) | "Hero Action: Each hero discards 2 cards from hand → discard this card." | No cost makes every player discard: `eachPlayerCost` takes only `exhaustIdentity` and `damage`, and `discardFromHandCost` is the user's own hand. Searched `eachPlayerCost`, `AbilityCost.eachPlayer`, `discardFromHandCost`, `mergeCosts`, find-precedent "each player discards … →". Game issue #1218. | `heroAction({ cost: discardFromHandCost(2, 2) }, discard(self))` (one player only) |
-| Neptune's Trident (12) | "Forced Interrupt: When Namor attacks with 3 or more boost cards, discard Neptune's Trident → that attack gains ranged." | No value counts an enemy's boost cards: `TargetQuery.boostCard` is never enumerated by a count, and `boostIconsOn`, `countBoostIcons`, `adjustBoostCount` count icons, not cards. Searched values.ts, spec.ts `boostCard`, `boostCards`, find-precedent "attacks with 3 or more boost cards". The campaign survey's P2: game issue #1219. | `forcedInterrupt(when.enemyAttacks(NAMOR), { cost: discard self }, attacksGainKeywords(["ranged"]))` with a boost-card count in `while` |
 
 ### Rules readings
 
