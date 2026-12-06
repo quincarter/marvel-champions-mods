@@ -1721,27 +1721,102 @@
       {
         "nodeId": "namor",
         "title": "Scenario #1: Namor",
-        "villain": "Namor"
+        "villain": "Namor",
+        "blurb": "Giganto is tearing up the New York coast, and there is only one monarch of the sea who would send it.",
+        "briefing": {
+          "speaker": {
+            "kind": "npc",
+            "name": "H.E.R.B.I.E."
+          },
+          "text": "Alert. Reports of Giganto sightings off the New York coast. Damage is widespread."
+        },
+        "aftermath": {
+          "speaker": {
+            "kind": "villain"
+          },
+          "text": "I had no part in this assault. Could you perhaps have been misled by the name 'Giganto'?"
+        },
+        "rewindTaunt": "Imperius Rex! The surface world has no honor, and now no hope."
       },
       {
         "nodeId": "mole-man",
         "title": "Scenario #2: Mole Man",
-        "villain": "Mole Man"
+        "villain": "Mole Man",
+        "blurb": "The Giganto was Mole Man's all along. Now his Moloids are pouring up through every subterranean exit.",
+        "briefing": {
+          "speaker": {
+            "kind": "npc",
+            "name": "Reed Richards"
+          },
+          "text": "Mole Man's threats come from underground. But one of his monstrosities is also called Giganto!"
+        },
+        "aftermath": {
+          "speaker": {
+            "kind": "narrator"
+          },
+          "text": "Amid tremors of subterranean turmoil, Mole Man escapes down a hidden passageway, just as he did the first time."
+        },
+        "rewindTaunt": "Down here, the surface dwellers answer to me!"
       },
       {
         "nodeId": "annihilus",
         "title": "Scenario #3: Annihilus",
-        "villain": "Annihilus"
+        "villain": "Annihilus",
+        "blurb": "Reed's untested machine taps the Negative Zone to save the planet. Something on the other side was waiting.",
+        "briefing": {
+          "speaker": {
+            "kind": "npc",
+            "name": "Reed Richards"
+          },
+          "text": "An earthquake hitherto undreamt of is imminent! My device could realign the strata, but it needs incredible energy."
+        },
+        "aftermath": {
+          "speaker": {
+            "kind": "narrator"
+          },
+          "text": "The Negative Zone recedes and the quakes subside. Mik's device hums on as the Cosmic Control Rod."
+        },
+        "rewindTaunt": "Thanksss for your asssissstance. Your universe will feed the Negative Zone."
       },
       {
         "nodeId": "super-skrull",
         "title": "Scenario #4: Super-Skrull",
-        "villain": "Super-Skrull"
+        "villain": "Super-Skrull",
+        "blurb": "A fairly run-of-the-mill Friday night, until Franklin finds one Skrull in the lab with all four of his family's powers.",
+        "briefing": {
+          "speaker": {
+            "kind": "npc",
+            "name": "Franklin Richards"
+          },
+          "text": "Super-Skrull is in the lab and he's using the computer to contact bad guys and you need to stop him!"
+        },
+        "aftermath": {
+          "speaker": {
+            "kind": "npc",
+            "name": "Reed Richards"
+          },
+          "text": "With Mik's assistance, we've devised a tertiary failsafe. He won't be escaping anytime soon."
+        },
+        "rewindTaunt": "The powers of the Fantastic Four, and none of their weaknesses. Kneel!"
       },
       {
         "nodeId": "doctor-doom",
         "title": "Scenario #5: Doctor Doom",
-        "villain": "Doctor Doom"
+        "villain": "Doctor Doom",
+        "blurb": "Reed's device left a beacon at the heart of the world, and Doctor Doom has long sought that source of energy.",
+        "briefing": {
+          "speaker": {
+            "kind": "villain"
+          },
+          "text": "Only I, Victor Von Doom, have the intellect and will to fuse science and magic, and spell a new tomorrow!"
+        },
+        "aftermath": {
+          "speaker": {
+            "kind": "narrator"
+          },
+          "text": "Doom's portals close one by one. Before dawn, the last desperate defense against his planetary domination has held."
+        },
+        "rewindTaunt": "Doom fuses science and magic and builds a new tomorrow. You are not in it."
       }
     ],
     "finale": {
