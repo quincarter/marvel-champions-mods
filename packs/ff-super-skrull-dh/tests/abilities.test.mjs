@@ -745,6 +745,37 @@ test("23 Skrull Soldier: without it (Hydra Mercenary), the tough card soaks the 
 // 24-27 Treacheries
 // ===========================================================================================================
 
+/** Invisible Suckerpunch dealt to you in alter-ego form (no villain attack), your identity at `damage`. */
+function suckerpunch(damage, take) {
+  const t = start({ form: "alterEgo" });
+  t.setDamage(t.identity, damage);
+  const card = dealByHand(t, "24");
+  stack(t, FILLER, FILLER, FILLER, FILLER);
+  villainPhase(t, (x) => (promptKind(x) === "chooseTriggers" && x.options().includes("Invisible Suckerpunch") ? (take ? "Invisible Suckerpunch" : null) : undefined));
+  return { t, card };
+}
+
+test("24 Invisible Suckerpunch When Revealed: 3 damage to your identity; not defeated, nothing else happens", () => {
+  const { t, card } = suckerpunch(0, true);
+  assert.equal(t.damage(t.identity), 3);
+  assert.equal(t.state.outcome ?? null, null);
+  assert.ok(t.state.players[0].hand.length > 0, "hand kept");
+  assert.equal(t.zoneKind(card), "encounterDiscard");
+});
+
+test("24 Invisible Suckerpunch: it would defeat you: you may discard your hand and exhaust your identity instead (left at 1 hit point)", () => {
+  const { t } = suckerpunch(9, true);
+  assert.equal(t.state.outcome ?? null, null, "not defeated");
+  assert.equal(t.damage(t.identity), 9, "Spider-Man (10 hit points) left at 1");
+  assert.equal(t.state.players[0].hand.length, 0, "hand discarded");
+  assert.ok(t.exhausted(t.identity), "identity exhausted");
+});
+
+test("24 Invisible Suckerpunch: declined, you are defeated", () => {
+  const { t } = suckerpunch(9, false);
+  assert.equal(t.state.outcome?.result, "loss");
+});
+
 test("25 Stone Strength When Revealed: Super-Skrull attacks you, even in alter-ego form (booklet Q&A)", () => {
   const t = start({ form: "alterEgo" });
   dealByHand(t, "25");

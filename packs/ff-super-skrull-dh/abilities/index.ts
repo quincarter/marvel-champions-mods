@@ -28,6 +28,7 @@ import {
   dealDamage,
   each,
   enemyAttack,
+  exhaust,
   exists,
   firstPlayer,
   forcedInterrupt,
@@ -343,6 +344,15 @@ export default definePackAbilities({
   // 24-27 Treacheries
   // =========================================================================
 
+  // Invisible Suckerpunch: "When Revealed: Deal 3 damage to your identity. If you would be defeated this way, you may
+  // discard your hand and exhaust your identity instead." The SDK's own example for this card (engine-only-features.ts,
+  // `if-would-defeat-instead`, game #1221): `dealDamage`'s `ifWouldDefeat`. The damage is placed; if it would defeat
+  // you, you may replace the defeat (left at 1 hit point) by discarding your hand and exhausting your identity.
+  "x.ff-super-skrull-dh.24.when-revealed": whenRevealed(
+    dealDamage(3, yourIdentity, {
+      ifWouldDefeat: { instead: [discardFromHand(handCountOf(you), you), exhaust(yourIdentity)], optional: true },
+    }),
+  ),
   // Stone Strength: "When Revealed: Super-Skrull attacks you. This attack gains overkill." Modeled on Total Annihilation
   // ("The villain attacks you. That attack gains overkill": `enemyAttack(theVillain, { against: you, keywords })`).
   // In alter-ego form he still attacks (booklet Q&A, review C9): `enemyAttack` attacks the player in either form.

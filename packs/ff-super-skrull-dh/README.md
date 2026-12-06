@@ -27,8 +27,8 @@ base card it copies. Our erratum C1 (Scorching Skin, a constant "Super-Skrull ga
   C4). The campaign booklet uses DesignHacker's Baxter Building instead, which ships in `ff-annihilus-dh`: a pack
   cannot require another pack yet (game issue #1222), so Experimental Weapons is the recommendation for now, and with
   `ff-annihilus-dh` installed a player can pick Baxter Building, the booklet's intended modular set.
-- **The Super-Skrull encounter set** is offered as a modular set at other scenarios too: a pack set cannot be marked
-  scenario-only yet (game issue #1220).
+- **The Super-Skrull encounter set** is scenario-only: it is marked `scenarioBound` (game issue #1220), so the game
+  never offers it as a modular set at other scenarios.
 - **Campaign setup.** In campaign mode the main scheme's setup also runs the booklet's line "Discard cards from the
   encounter deck until an attachment is discarded. Reveal that attachment." (scenario 4 setup). The other campaign
   lines (a Moloid ally per player, the Cosmic Control Rod upgrade into play, expert campaign hit points, and the
@@ -39,16 +39,10 @@ base card it copies. Our erratum C1 (Scorching Skin, a constant "Super-Skrull ga
 
 ## Abilities and tests
 
-51 of 52 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
+All 52 abilities are scripted (mod SDK 1.4.0, game PRs #1210 and #1232). `tests/abilities.test.mjs` tests each scripted
 ability in the Super-Skrull scenario with the SDK's `abilityTest` (two seats where the text names a player):
 `node --test "packs/ff-super-skrull-dh/tests/*.test.mjs"`. Stage III and expert mode are tested by state surgery. The
 campaign setup line is not tested: `abilityTest` cannot start a game in campaign mode.
-
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| Invisible Suckerpunch (24) | "When Revealed: Deal 3 damage to your identity. If you would be defeated this way, you may discard your hand and exhaust your identity instead." | No effect replaces the defeat caused by its own damage: a defeat interrupt (`when.defeated(...)` with `instead`) lives on a card in play, and the treachery is not; `dealDamage` has no "if this would defeat" option. Searched `dealDamage`, `takeDamage`, `when.defeated`, `instead`, `eachTimeUntil`, `setRemainingHitPoints`. Game issue #1221. | `takeDamage(3)`; "I Got Better" (35006) `interrupt(when.defeated(...), { would: true }, instead(...))` |
 
 ### Rules readings
 
