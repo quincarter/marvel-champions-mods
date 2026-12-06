@@ -1,6 +1,7 @@
 {
   "id": "ff-doctor-doom-dh-nuclear-threat",
   "name": "Nuclear Threat",
+  "scenarioBound": true,
   "packCodes": [
     "ff-doctor-doom-dh"
   ]

@@ -32,10 +32,10 @@ commented with the base card it copies.
   three official sets they print, with the booklet's picks as the recommended choice (Running Interference, Hydra
   Assault, Armies of Titan, Sinister Syndicate, and Experimental Weapons with Weapon Master). Each scheme's A side
   shuffles its set into the encounter deck. The scenario takes no other modular set (`modularSetCount: 0`).
-- **This pack's four scheme sets** (Doombot Factory, Vibranium Heist, Possession, Nuclear Threat) are offered as modular
-  sets at other scenarios too. `scenarioBound` (game issue #1220) needs the set listed in the scenario's
-  `encounterSetIds`, which would deal it at setup; a set its main scheme sets aside can't be bound yet (game issue
-  #1256). The scenario's own Doctor Doom set is bound (`scenarioBound`) and never offered as a modular set.
+- **Bound sets.** The scenario's own Doctor Doom set and this pack's four scheme sets (Doombot Factory, Vibranium
+  Heist, Possession, Nuclear Threat) are bound to the scenario (`scenarioBound`, game issue #1220) and never offered as
+  modular sets elsewhere. The four scheme sets are bound through the main scheme that sets them aside (game PR #1255,
+  issue #1256), which needs the mod SDK release after 1.4.0.
 - **Vibranium-Infused Armor (50b)** is the back of Vibranium Stores: the set is on the front only and both records name
   each other in `otherFaceId`, the shape the SDK's pack docs ask for. Game PR #1232 (issue #1225) also stops a back
   face that sorts after its front from being dealt as a card of its own. Flipping Vibranium Stores shows it.
