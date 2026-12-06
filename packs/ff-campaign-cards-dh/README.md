@@ -49,10 +49,15 @@ Campaign-only setup runs only in campaign mode (owner ruling, 2026-12-05).
 
 ## Abilities and tests
 
-26 of 28 abilities are scripted (mod SDK 1.4.0, game PR #1210). `tests/abilities.test.mjs` tests each scripted
-ability with the SDK's `abilityTest` (62 tests, two seats wherever the text names a player):
+All 28 abilities are scripted (mod SDK 1.4.0: game PRs #1210 and #1232). `tests/abilities.test.mjs` tests each
+ability with the SDK's `abilityTest` (65 tests, two seats wherever the text names a player):
 `node --test "packs/ff-campaign-cards-dh/tests/*.test.mjs"`. The campaign box is stood in for by a test-only fixture
-pack whose events put the four obligations into the villain's area and place item counters.
+pack whose events put the four obligations into the villain's area, place item counters and give Namor +2 ATK.
+
+- **Namor's "ATK cannot exceed 4"** is a cap read after every modifier (`statCannotExceed`, game issue #1229).
+- **Find Invisible Components' "spend X [mental] resources on an upgrade"** counts the [mental] resources of that
+  payment (`on.youPaidFor` with `amountOf`, game issue #1230); a [wild] counts only when its player declares it
+  [mental]. Any player may use it from the villain's area.
 
 - **Moloids.** "Generate a [wild] resource (generate [X] [wild] resources instead if paying for an [aspect] or
   Determination card)" is two resource abilities with the same cost (discard the card): a plain [wild], and [X][wild]
@@ -73,18 +78,6 @@ pack whose events put the four obligations into the villain's area and place ite
   response with no excess damage, the Omega Room with no facedown encounter card in front of you, the Rod's first
   option with an empty discard pile, and the attach actions with an empty hand.
 
-### Abilities waiting for the engine
-
-| Card | Ability | Why it waits | Closest builder |
-| --- | --- | --- | --- |
-| Namor (34) | "[star] Namor's ATK cannot exceed 4." | No rule caps a stat at a maximum. Searched "cannot exceed", `statCap`, `maxStat`, `clamp`, `gets`, `modifyStat`, `setBase`. Game issue #1229. | `gets`/`modifyStat` (add, never cap); Hope Summers' base-stat constants |
-| Find Invisible Components (37a) | "Alter-Ego Response: After you spend X [mental] resources on an upgrade, place X item counters here." | No value reads how many resources of one type a payment for another card spent: the `resourcesSpent` event carries no amounts by type, `paidTypeCount`/`paidWith` count types or answer yes/no, and `varOf("paid.as.mental")` (Moon Girl) reads only the card's own play. The `cardPlayed` event holds the payment, but no value reads it. Game issue #1230. Its Forced Response (flip at 5[per_hero] counters) is scripted. | `on.resourcesSpent`, `paidTypeCount`, `varOf("paid.as.mental")` |
-
-Until both are scripted, the publish check fails on these two ids (its registry check passes). So a temporary copy
-of the pack without them, with a smoke deck (the Core Spider-Man Justice precon plus Mik, Namor, the Rod, the four B
-sides and Franklin), passed `npx --no-install mc-pack validate .` and 10 games of `npx --no-install mc-pack test .`
-against Rhino; the copy was then deleted.
-
 ### Rules readings
 
 The project owner settled these on 2026-12-05, as custom-content rulings (not confirmed by the author):
@@ -92,7 +85,8 @@ The project owner settled these on 2026-12-05, as custom-content rulings (not co
 - **Franklin Richards' resource icon and frame** (provisional until the original artwork is confirmed): the picture
   shows a faint star that cannot be read, so he has no resource icon; and although he is printed in
   `ff-doctor-doom-dh`'s Possession set (1/7), he is a basic player card with a player back, as the campaign gives him
-  to a player. His home set waits on #1220 and #1222.
+  to a player. `ff-doctor-doom-dh` sets him aside from its Possession set by requiring this pack (`requires.packs`,
+  game issues #1222 and #1238).
 - **Franklin Richards' trait** "Fantastic 4.": FANTASTIC FOUR, the trait the FF cards use.
 - **Namor, "After Namor defeats an enemy"**: any defeat he directly causes, not only his attack's (as Octopus
   Warrior's "defeats an ally" in `ff-namor-dh`), drawing 1 card per point of that defeat's excess damage. No
@@ -101,8 +95,7 @@ The project owner settled these on 2026-12-05, as custom-content rulings (not co
   does nothing and Namor stays in your discard pile (a player is not their own next player). Namor stays owned by the
   player who brought him.
 - **Enhanced Equipment, "Reduce the damage dealt by each minion"**: all the damage they deal, attack or not (a When
-  Revealed too), as the printed text does not restrict it to attacks. The engine reduces only their attacks' damage
-  until game issue #1231 lands (`reduceDamageTaken` has no `fromSource`).
+  Revealed too), as the printed text does not restrict it to attacks (`reduceDamageTakenFrom`, game issue #1231).
 - **"Each minion engaged with that player"** (Enhanced Equipment, Enhanced Security): whichever minions are engaged
   with that player at the time, so a minion engaged later is included.
 - **Enhanced Security with no minion to engage**: the -1 SCH still applies to the minions already engaged with that

@@ -29,7 +29,7 @@ const pack = assemblePack(await loadPackSource(fileURLToPath(new URL("../", impo
 // The campaign box (ff-campaign-dh, #1222) does not exist yet. Its part here is played by a fixture pack whose two
 // events stand in for it: 01 puts the four obligations into play in the villain's area (booklet p. 10, setup of
 // scenario 5; game #1198 `putIntoPlay(..., { villainArea: true })`), 02 places 5 item counters on Find Invisible
-// Components (the counters the unscripted Alter-Ego Response would place).
+// Components (to reach the flip without paying for upgrades), and 03 gives Namor +2 ATK until the end of the round.
 
 const { action, putIntoPlay, find, query, you, addCounters, definePackAbilities } = sdk;
 const OBLIGATIONS = ["Extinguish Fires", "Find Invisible Components", "Repair Security System", "Fix H.E.R.B.I.E."];
@@ -63,8 +63,10 @@ const CAMPAIGN_BOX = {
     "x.ff-campaign-dh.02.action": action(
       addCounters("item", 5, find(query("obligation", { name: "Find Invisible Components" }))),
     ),
+    "x.ff-campaign-dh.03.action": action(sdk.modifyStat("atk", 2, sdk.each(query("ally", { name: "Namor" })), "endOfRound")),
   }),
 };
+CAMPAIGN_BOX.cards.push(fixtureEvent(3, "Pump Namor"));
 
 const PREFIX = "x.ff-campaign-cards-dh";
 const FILLER = "01101";
@@ -219,6 +221,20 @@ function namorAttacks(t, target, damage, pick) {
   });
   return { namor, minion, drawn: handOf(t, "p1").length - before, offered };
 }
+
+test("34 Namor [star]: his ATK cannot exceed 4, so +2 ATK still deals 4 damage", () => {
+  const run = (pump) => {
+    const t = one({ form: "hero" });
+    const namor = t.inPlay("34");
+    t.setStatus(namor, "tough");
+    if (pump) t.play(t.hand("x.ff-campaign-dh.03")).answerAll();
+    t.basicAttack(namor, t.villain);
+    drive(t, () => null);
+    return t.damage(t.villain);
+  };
+  assert.equal(run(false), 4, "printed ATK 4");
+  assert.equal(run(true), 4, "capped at 4");
+});
 
 test("34 Namor Hero Response: defeats a Shocker (3 HP) with 2 damage on it: 3 points of excess -> draws 3", () => {
   const t = one({ form: "hero" });
@@ -524,6 +540,41 @@ test("37a Forced Response: two players need 10 (5[per_hero]); the second 5, plac
   assert.deepEqual(t.zone(parts), { kind: "playArea", playerId: "p2" });
 });
 
+/**
+ * Puts Find Invisible Components in the villain's area, then p1 (in `form`) plays Tenacity (01093, basic upgrade, cost
+ * 2) paying with the hand cards `payCodes`, taking the obligation's response when offered. Returns its item counters
+ * and whether it was offered.
+ */
+function spendOnUpgrade(form, payCodes, card = "01093") {
+  const t = one({ form });
+  const { "37a": parts } = placeObligations(t);
+  const pay = payCodes.map((c) => t.hand(c));
+  t.play(t.hand(card), { pay });
+  let offered = false;
+  drive(t, (x) => {
+    const o = x.options().find((v) => /Find Invisible Components/.test(v));
+    if (o) offered = true;
+    return o;
+  });
+  return { items: t.counter(parts, "item"), offered };
+}
+
+test("37a Alter-Ego Response: spend 2 [mental] (Alpha Flight Station x2) on an upgrade -> 2 item counters", () => {
+  const r = spendOnUpgrade("alterEgo", ["01015", "01015"]);
+  assert.equal(r.offered, true);
+  assert.equal(r.items, 2);
+});
+
+test("37a Alter-Ego Response: 1 [mental] and 1 [energy] -> only 1 item counter (X counts [mental])", () => {
+  const r = spendOnUpgrade("alterEgo", ["01015", "01007"]);
+  assert.equal(r.items, 1);
+});
+
+test("37a Alter-Ego Response: not in hero form; not for an ally (Mockingbird 01083)", () => {
+  assert.equal(spendOnUpgrade("hero", ["01015", "01015"]).offered, false);
+  assert.equal(spendOnUpgrade("alterEgo", ["01015", "01015", "01015"], "01083").items, 0);
+});
+
 /** p1 and p2 each engaged with a Shocker; p1 uses Enhanced Equipment on `chosen` (or not at all); returns damage taken. */
 function equipmentRound(use, chosen) {
   const t = two({ form: "hero" }, { form: "hero" });
@@ -791,12 +842,9 @@ test("40 Franklin Richards cannot defend (Maria Hill can)", () => {
 // Coverage
 // ===========================================================================================================
 
-test("every ability of the pack is scripted except the two waiting for the engine", () => {
+test("every ability of the pack is scripted", () => {
   const unscripted = pack.cards
     .flatMap((c) => c.abilities.map((a) => a.id))
     .filter((id) => !pack.abilities[id]);
-  assert.deepEqual(unscripted.sort(), [
-    `${PREFIX}.34.namor-constant`,
-    `${PREFIX}.37a.find-invisible-components-response`,
-  ]);
+  assert.deepEqual(unscripted, []);
 });

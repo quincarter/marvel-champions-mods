@@ -13,12 +13,12 @@
  * and "any player" may resolve it: its Actions are any player's, "you" being who uses it, and its optional responses
  * carry `triggerableBy: eachPlayer`. Each flips to its player-card face under the player who flipped it (ruling #9).
  *
- * Not scripted (README, "Abilities waiting for the engine"): Namor's "[star] Namor's ATK cannot exceed 4." (no rule
- * caps a stat) and Find Invisible Components' "After you spend X [mental] resources on an upgrade" (no value reads how
- * many resources of a type another card's payment spent).
+ * Every ability is scripted (mod SDK 1.4.0, with game issues #1229, #1230 and #1231 from game PR #1232).
  */
 import {
+  addCounters,
   allOf,
+  alterEgoResponse,
   attachCard,
   cards,
   chooseCards,
@@ -71,6 +71,10 @@ import {
   theVillain,
   totalPrintedCost,
   each,
+  eachPlayer,
+  eventPaidAmount,
+  reduceDamageTakenFrom,
+  statCannotExceed,
   valueAtLeast,
   varOf,
   when,
@@ -123,7 +127,9 @@ export default definePackAbilities({
   // 34 Namor (ally)
   // =========================================================================
 
-  // "[star] Namor's ATK cannot exceed 4." Not scripted (game issue #1229): README, "Abilities waiting for the engine".
+  // "[star] Namor's ATK cannot exceed 4." The SDK's own example of this card (`engine-only.stat-cannot-exceed`, game
+  // issue #1229): `statCannotExceed({ self: true }, "atk", 4)`, a cap read after every modifier.
+  [`${PREFIX}.34.namor-constant`]: constant(statCannotExceed({ self: true }, "atk", 4)),
 
   // "Hero Response: After Namor defeats an enemy, draw 1 card for each point of excess damage dealt." Any defeat Namor
   // directly causes counts, not only his attack's (owner ruling 2026-12-05, as Octopus Warrior's "defeats an ally" in
@@ -219,8 +225,16 @@ export default definePackAbilities({
   // 37a Find Invisible Components (obligation) / 37b Enhanced Equipment (upgrade)
   // =========================================================================
 
-  // "Alter-Ego Response: After you spend X [mental] resources on an upgrade, place X item counters here." Not
-  // scripted (game issue #1230): README, "Abilities waiting for the engine".
+  // "Alter-Ego Response: After you spend X [mental] resources on an upgrade, place X item counters here." The SDK's
+  // own example of this card (`engine-only.paid-amount-of`, game issue #1230): `on.youPaidFor(query("upgrade"),
+  // { amountOf: "mental" })` and `eventPaidAmount("mental")`; a [wild] counts only when its player declares it
+  // [mental] (RRG 1.8 "Wild Resource", p. 48). In the villain's area any player may use it, "you" being who paid
+  // (`triggerableBy: eachPlayer`, as this file's header says).
+  [`${PREFIX}.37a.find-invisible-components-response`]: alterEgoResponse(
+    on.youPaidFor(query("upgrade"), { amountOf: "mental" }),
+    { triggerableBy: eachPlayer },
+    addCounters("item", eventPaidAmount("mental")),
+  ),
 
   // "Forced Response: After 5[per_hero] item counters have been placed here, flip this card." Modeled on Phoenix
   // Force's "After a power counter is placed here" (34002b, `on.countersPlaced`) with the count as a `while`
@@ -237,21 +251,12 @@ export default definePackAbilities({
   // → choose a player") as a first player action, and Thumbelina's reduction (40182, `reducesAttackDamageTaken` with
   // `onlyAttacker`) applied until the end of the round (`applyRuleUntil`, Light It Up in ff-player-cards-dh), for the
   // minions engaged with that player (`engagedWithPlayer`, read live as `modifyStatOf`'s "each ..." is). The owner
-  // ruled (2026-12-05) that all their damage is reduced, attack or not; `reduceDamageTaken` can name only an attacker,
-  // so their non-attack damage is not reduced until game issue #1231 (a `fromSource` filter) lands.
+  // ruled (2026-12-05) that all their damage is reduced, attack or not: `reduceDamageTakenFrom` (its `fromSource`,
+  // game issue #1231), the SDK's own example of this card (`engine-only.reduce-damage-from-source`).
   [`${PREFIX}.37b.enhanced-equipment-action`]: firstPlayerAction(
     { cost: exhaustThis },
     choosePlayer("player"),
-    applyRuleUntil(
-      {
-        kind: "reduceDamageTaken",
-        target: {},
-        amount: 1,
-        fromAttack: true,
-        onlyAttacker: query("minion", { engagedWithPlayer: CHOSEN }),
-      },
-      "endOfRound",
-    ),
+    applyRuleUntil(reduceDamageTakenFrom({}, 1, query("minion", { engagedWithPlayer: CHOSEN })), "endOfRound"),
   ),
 
   // =========================================================================
