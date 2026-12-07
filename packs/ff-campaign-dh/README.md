@@ -53,8 +53,9 @@ and the 12-page booklet. The campaign definition was written from the booklet's 
 `story.comic` shows the 31 story pages (`art/pages/`, chosen by the project owner, 2026-12-05) in the comic reader:
 C1-C2 before scenario 1, C3 before 2, C4-C5 before 3, C6 before 4, C7 before 5 and C8 as the Finale. The finale lines
 are from the booklet (pp. 10 and 12). Each issue's blurb, briefing, aftermath and rewind taunt (project owner, 2026-12-06)
-are drawn from the booklet's story pages (pp. 2, 4, 6, 8 and 10), trimmed to one line each. They are English only: a pack
-campaign's story has no field for another language yet.
+are drawn from the booklet's story pages (pp. 2, 4, 6, 8 and 10), trimmed to one line each. The story's Spanish is
+`story.translations.es` (game PR quincarter/marvel-champions-digital-game#1288, issue #1275); DesignHacker's grant covers
+Spanish for all his content (project owner, 2026-12-07).
 
 ## Pictures
 
