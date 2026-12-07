@@ -1964,7 +1964,95 @@
           }
         ]
       }
-    ]
+    ],
+    "translations": {
+      "es": {
+        "blurb": "Un viernes por la noche en el Edificio Baxter se convierte en una cadena de crisis, desde Giganto frente a la costa de Nueva York hasta los Portales Místicos del Doctor Muerte.",
+        "issues": [
+          {
+            "nodeId": "namor",
+            "title": "Escenario 1: Namor",
+            "villain": "Namor",
+            "blurb": "Giganto está arrasando la costa de Nueva York, y solo hay un monarca de los mares capaz de enviarlo.",
+            "briefing": {
+              "speaker": { "kind": "npc", "name": "H.E.R.B.I.E." },
+              "text": "Alerta. Se informa de avistamientos de Giganto frente a la costa de Nueva York. Los daños son generalizados."
+            },
+            "aftermath": {
+              "speaker": { "kind": "villain" },
+              "text": "No he tenido nada que ver con este ataque. ¿No os habrá confundido el nombre «Giganto»?"
+            },
+            "rewindTaunt": "¡Imperius Rex! El mundo de la superficie no tiene honor, y ahora tampoco esperanza."
+          },
+          {
+            "nodeId": "mole-man",
+            "title": "Escenario 2: Hombre Topo",
+            "villain": "Hombre Topo",
+            "blurb": "El Giganto era del Hombre Topo desde el principio. Ahora sus moloides salen en tropel por todas las salidas subterráneas.",
+            "briefing": {
+              "speaker": { "kind": "npc", "name": "Reed Richards" },
+              "text": "Las amenazas del Hombre Topo vienen del subsuelo. ¡Pero uno de sus monstruos también se llama Giganto!"
+            },
+            "aftermath": {
+              "speaker": { "kind": "narrator" },
+              "text": "Entre los temblores del caos subterráneo, el Hombre Topo huye por un pasadizo oculto, igual que la primera vez."
+            },
+            "rewindTaunt": "¡Aquí abajo, los habitantes de la superficie me obedecen a mí!"
+          },
+          {
+            "nodeId": "annihilus",
+            "title": "Escenario 3: Annihilus",
+            "villain": "Annihilus",
+            "blurb": "La máquina sin probar de Reed recurre a la Zona Negativa para salvar el planeta. Algo esperaba al otro lado.",
+            "briefing": {
+              "speaker": { "kind": "npc", "name": "Reed Richards" },
+              "text": "¡Se avecina un terremoto nunca visto! Mi aparato podría realinear los estratos, pero necesita una energía increíble."
+            },
+            "aftermath": {
+              "speaker": { "kind": "narrator" },
+              "text": "La Zona Negativa retrocede y los temblores cesan. El aparato de Mik sigue zumbando como la Vara de Control Cósmico."
+            },
+            "rewindTaunt": "Graciasss por vuessstra ayuda. Vuessstro universo alimentará la Zona Negativa."
+          },
+          {
+            "nodeId": "super-skrull",
+            "title": "Escenario 4: Súper-Skrull",
+            "villain": "Súper-Skrull",
+            "blurb": "Un viernes por la noche de lo más normal, hasta que Franklin encuentra en el laboratorio a un Skrull con los poderes de toda su familia.",
+            "briefing": {
+              "speaker": { "kind": "npc", "name": "Franklin Richards" },
+              "text": "¡Súper-Skrull está en el laboratorio usando el ordenador para hablar con los malos y tenéis que pararlo!"
+            },
+            "aftermath": {
+              "speaker": { "kind": "npc", "name": "Reed Richards" },
+              "text": "Con la ayuda de Mik, hemos ideado un tercer sistema de seguridad. No escapará en mucho tiempo."
+            },
+            "rewindTaunt": "Los poderes de los Cuatro Fantásticos y ninguna de sus debilidades. ¡De rodillas!"
+          },
+          {
+            "nodeId": "doctor-doom",
+            "title": "Escenario 5: Doctor Muerte",
+            "villain": "Doctor Muerte",
+            "blurb": "El aparato de Reed dejó una baliza en el corazón del mundo, y el Doctor Muerte lleva mucho tiempo buscando esa fuente de energía.",
+            "briefing": {
+              "speaker": { "kind": "villain" },
+              "text": "¡Solo yo, Victor von Muerte, tengo el intelecto y la voluntad para fundir ciencia y magia, y forjar un nuevo mañana!"
+            },
+            "aftermath": {
+              "speaker": { "kind": "narrator" },
+              "text": "Los portales de Muerte se cierran uno a uno. Antes del amanecer, la última y desesperada defensa contra su dominio del planeta ha resistido."
+            },
+            "rewindTaunt": "Muerte funde ciencia y magia y construye un nuevo mañana. Vosotros no estáis en él."
+          }
+        ],
+        "finale": {
+          "caption": "El último eco de la batalla se apaga en el Edificio Baxter.",
+          "headline": "Un momento de calma",
+          "villainLine": "¡Un nuevo mañana, construido sobre la esperanza y la promesa de MUERTE!",
+          "heroLines": ["¿Lo oís? Es... ¡silencio!", "No detecto nada."]
+        }
+      }
+    }
   },
   "art": {
     "cover": "art/box.webp"
