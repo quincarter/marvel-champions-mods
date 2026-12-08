@@ -1,6 +1,6 @@
 {
   "id": "powerhouse-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "hero",
   "name": "Powerhouse",
   "authors": [
@@ -42,5 +42,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "whats-in-my-pocket",
+      "name": "What's in My Pocket?",
+      "description": "Finish a game with Powerhouse.",
+      "when": {
+        "play": true,
+        "hero": "x.powerhouse-dh.01a"
+      }
+    },
+    {
+      "id": "big-little-brother",
+      "name": "Big Little Brother",
+      "description": "Win a game with Powerhouse.",
+      "when": {
+        "win": true,
+        "hero": "x.powerhouse-dh.01a"
+      }
+    },
+    {
+      "id": "reality-check",
+      "name": "Reality Check",
+      "description": "Win 5 games with Powerhouse.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.powerhouse-dh.01a"
+      }
+    },
+    {
+      "id": "status-quo-restored",
+      "name": "Status Quo Restored",
+      "description": "Win a game with Powerhouse on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.powerhouse-dh.01a"
+      }
+    },
+    {
+      "id": "past-bedtime",
+      "name": "Past Bedtime",
+      "description": "Finish 10 games with Powerhouse, won or lost. One more game, then straight to bed.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.powerhouse-dh.01a"
+      }
+    }
+  ]
 }

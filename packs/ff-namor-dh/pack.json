@@ -1,6 +1,6 @@
 {
   "id": "ff-namor-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "scenario",
   "name": "FF Campaign 1: Namor",
   "authors": [
@@ -65,5 +65,35 @@
       "01192": "alt-art/es/01192.webp",
       "01193": "alt-art/es/01193.webp"
     }
-  }
+  },
+  "achievements": [
+    {
+      "id": "low-tide",
+      "name": "Low Tide",
+      "description": "Beat Namor.",
+      "when": {
+        "win": true,
+        "villain": "ff-namor-dh-namor"
+      }
+    },
+    {
+      "id": "imperius-wrecked",
+      "name": "Imperius Wrecked",
+      "description": "Beat Namor on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "villain": "ff-namor-dh-namor"
+      }
+    },
+    {
+      "id": "bring-a-towel",
+      "name": "Bring a Towel",
+      "description": "Finish 3 games against Namor, won or lost.",
+      "when": {
+        "gamesPlayed": 3,
+        "villain": "ff-namor-dh-namor"
+      }
+    }
+  ]
 }

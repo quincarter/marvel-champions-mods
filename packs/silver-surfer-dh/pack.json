@@ -1,6 +1,6 @@
 {
   "id": "silver-surfer-dh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "hero",
   "name": "Silver Surfer",
   "authors": [
@@ -43,5 +43,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "sky-rider",
+      "name": "Sky Rider",
+      "description": "Finish a game with Silver Surfer.",
+      "when": {
+        "play": true,
+        "hero": "x.silver-surfer-dh.01a"
+      }
+    },
+    {
+      "id": "power-cosmic",
+      "name": "The Power Cosmic",
+      "description": "Win a game with Silver Surfer.",
+      "when": {
+        "win": true,
+        "hero": "x.silver-surfer-dh.01a"
+      }
+    },
+    {
+      "id": "board-meeting",
+      "name": "Board Meeting",
+      "description": "Win 5 games with Silver Surfer.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.silver-surfer-dh.01a"
+      }
+    },
+    {
+      "id": "herald-no-more",
+      "name": "Herald No More",
+      "description": "Win a game with Silver Surfer on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.silver-surfer-dh.01a"
+      }
+    },
+    {
+      "id": "surfs-up",
+      "name": "Surf's Up",
+      "description": "Finish 10 games with Silver Surfer, won or lost. Not a single wipeout. Officially.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.silver-surfer-dh.01a"
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "ff-doctor-doom-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "scenario",
   "name": "FF Campaign 5: Doctor Doom (+ Doom Mode and 4 modulars)",
   "authors": [
@@ -66,5 +66,35 @@
       "01192": "alt-art/es/01192.webp",
       "01193": "alt-art/es/01193.webp"
     }
-  }
+  },
+  "achievements": [
+    {
+      "id": "doom-denied",
+      "name": "Doom Denied",
+      "description": "Beat Doctor Doom.",
+      "when": {
+        "win": true,
+        "villain": "ff-doctor-doom-dh-doctor-doom"
+      }
+    },
+    {
+      "id": "strongly-worded-letter",
+      "name": "A Strongly Worded Letter",
+      "description": "Beat Doctor Doom on Expert. Latveria will be in touch.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "villain": "ff-doctor-doom-dh-doctor-doom"
+      }
+    },
+    {
+      "id": "doom-is-patient",
+      "name": "Doom Is Patient",
+      "description": "Finish 5 games against Doctor Doom, won or lost. Doom has all the time in the world.",
+      "when": {
+        "gamesPlayed": 5,
+        "villain": "ff-doctor-doom-dh-doctor-doom"
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "brainstorm-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "hero",
   "name": "Brainstorm",
   "authors": [
@@ -43,5 +43,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "working-theory",
+      "name": "Working Theory",
+      "description": "Finish a game with Brainstorm.",
+      "when": {
+        "play": true,
+        "hero": "x.brainstorm-dh.01a"
+      }
+    },
+    {
+      "id": "peer-reviewed",
+      "name": "Peer Reviewed",
+      "description": "Win a game with Brainstorm.",
+      "when": {
+        "win": true,
+        "hero": "x.brainstorm-dh.01a"
+      }
+    },
+    {
+      "id": "smarter-than-dad",
+      "name": "Smarter Than Dad",
+      "description": "Win 5 games with Brainstorm. Don't tell him.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.brainstorm-dh.01a"
+      }
+    },
+    {
+      "id": "thesis-defended",
+      "name": "Thesis Defended",
+      "description": "Win a game with Brainstorm on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.brainstorm-dh.01a"
+      }
+    },
+    {
+      "id": "show-your-work",
+      "name": "Show Your Work",
+      "description": "Finish 10 games with Brainstorm, won or lost.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.brainstorm-dh.01a"
+      }
+    }
+  ]
 }

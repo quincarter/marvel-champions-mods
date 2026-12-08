@@ -1,6 +1,6 @@
 {
   "id": "ff-mole-man-dh",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "scenario",
   "name": "FF Campaign 2: Mole Man",
   "authors": [
@@ -65,5 +65,35 @@
       "01192": "alt-art/es/01192.webp",
       "01193": "alt-art/es/01193.webp"
     }
-  }
+  },
+  "achievements": [
+    {
+      "id": "surface-tension",
+      "name": "Surface Tension",
+      "description": "Beat Mole Man.",
+      "when": {
+        "win": true,
+        "villain": "ff-mole-man-dh-mole-man"
+      }
+    },
+    {
+      "id": "rock-bottom",
+      "name": "Rock Bottom",
+      "description": "Beat Mole Man on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "villain": "ff-mole-man-dh-mole-man"
+      }
+    },
+    {
+      "id": "monster-island-realty",
+      "name": "Monster Island Realty",
+      "description": "Finish 3 games against Mole Man, won or lost. Lovely views, terrible neighbours.",
+      "when": {
+        "gamesPlayed": 3,
+        "villain": "ff-mole-man-dh-mole-man"
+      }
+    }
+  ]
 }

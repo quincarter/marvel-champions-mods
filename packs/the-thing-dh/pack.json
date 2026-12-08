@@ -1,6 +1,6 @@
 {
   "id": "the-thing-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "hero",
   "name": "The Thing",
   "authors": [
@@ -42,5 +42,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "ever-lovin",
+      "name": "Ever-Lovin'",
+      "description": "Finish a game with The Thing.",
+      "when": {
+        "play": true,
+        "hero": "x.the-thing-dh.01a"
+      }
+    },
+    {
+      "id": "clobberin-time",
+      "name": "It's Clobberin' Time!",
+      "description": "Win a game with The Thing.",
+      "when": {
+        "win": true,
+        "hero": "x.the-thing-dh.01a"
+      }
+    },
+    {
+      "id": "rock-solid",
+      "name": "Rock Solid",
+      "description": "Win 5 games with The Thing.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.the-thing-dh.01a"
+      }
+    },
+    {
+      "id": "aunt-petunia-would-be-proud",
+      "name": "Aunt Petunia Would Be Proud",
+      "description": "Win a game with The Thing on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.the-thing-dh.01a"
+      }
+    },
+    {
+      "id": "yancy-street-regular",
+      "name": "Yancy Street Regular",
+      "description": "Finish 10 games with The Thing, won or lost. The gang still left a pie on the doorstep.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.the-thing-dh.01a"
+      }
+    }
+  ]
 }
