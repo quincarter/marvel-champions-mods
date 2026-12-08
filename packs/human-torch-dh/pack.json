@@ -1,6 +1,6 @@
 {
   "id": "human-torch-dh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "hero",
   "name": "Human Torch",
   "authors": [
@@ -43,5 +43,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "flame-on",
+      "name": "Flame On!",
+      "description": "Finish a game with Human Torch.",
+      "when": {
+        "play": true,
+        "hero": "x.human-torch-dh.01a"
+      }
+    },
+    {
+      "id": "hot-streak",
+      "name": "Hot Streak",
+      "description": "Win a game with Human Torch.",
+      "when": {
+        "win": true,
+        "hero": "x.human-torch-dh.01a"
+      }
+    },
+    {
+      "id": "five-alarm-fire",
+      "name": "Five-Alarm Fire",
+      "description": "Win 5 games with Human Torch.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.human-torch-dh.01a"
+      }
+    },
+    {
+      "id": "too-hot-to-handle",
+      "name": "Too Hot to Handle",
+      "description": "Win a game with Human Torch on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.human-torch-dh.01a"
+      }
+    },
+    {
+      "id": "mind-the-curtains",
+      "name": "Mind the Curtains",
+      "description": "Finish 10 games with Human Torch, won or lost. The Baxter Building's insurance did not.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.human-torch-dh.01a"
+      }
+    }
+  ]
 }

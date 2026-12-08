@@ -1,6 +1,6 @@
 {
   "id": "ff-campaign-dh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "campaign",
   "name": "Fantastic Four Campaign",
   "authors": [
@@ -53,5 +53,56 @@
       "es"
     ],
     "note": "No message specific to the Fantastic Four cycle was exchanged; the grant covers all his content."
-  }
+  },
+  "achievements": [
+    {
+      "id": "issue-one",
+      "name": "Issue #1",
+      "description": "Finish a game of the Fantastic Four campaign.",
+      "when": {
+        "play": true
+      }
+    },
+    {
+      "id": "first-family",
+      "name": "First Family",
+      "description": "Win the Fantastic Four campaign.",
+      "when": {
+        "campaignWon": "ff-campaign-dh-fantastic-four"
+      }
+    },
+    {
+      "id": "team-player",
+      "name": "Team Player",
+      "description": "Win 5 games of the Fantastic Four campaign.",
+      "when": {
+        "gamesWon": 5
+      }
+    },
+    {
+      "id": "imaginauts",
+      "name": "Imaginauts",
+      "description": "Win a game of the Fantastic Four campaign on Expert.",
+      "when": {
+        "win": true,
+        "expert": true
+      }
+    },
+    {
+      "id": "character-development",
+      "name": "Character Development",
+      "description": "Finish 10 games of the Fantastic Four campaign, won or lost. Every setback is a story beat.",
+      "when": {
+        "gamesPlayed": 10
+      }
+    },
+    {
+      "id": "longest-running-title",
+      "name": "Longest-Running Title",
+      "description": "Finish 25 games of the Fantastic Four campaign, won or lost.",
+      "when": {
+        "gamesPlayed": 25
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "mister-fantastic-dh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "hero",
   "name": "Mister Fantastic",
   "authors": [
@@ -43,5 +43,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "stretch-goal",
+      "name": "Stretch Goal",
+      "description": "Finish a game with Mister Fantastic.",
+      "when": {
+        "play": true,
+        "hero": "x.mister-fantastic-dh.01a"
+      }
+    },
+    {
+      "id": "smartest-in-the-room",
+      "name": "Smartest Man in the Room",
+      "description": "Win a game with Mister Fantastic.",
+      "when": {
+        "win": true,
+        "hero": "x.mister-fantastic-dh.01a"
+      }
+    },
+    {
+      "id": "unstable-molecules",
+      "name": "Unstable Molecules",
+      "description": "Win 5 games with Mister Fantastic. The suit still fits.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.mister-fantastic-dh.01a"
+      }
+    },
+    {
+      "id": "plan-b-through-z",
+      "name": "Plan B Through Z",
+      "description": "Win a game with Mister Fantastic on Expert. He had a twelve-step plan. It took thirteen.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.mister-fantastic-dh.01a"
+      }
+    },
+    {
+      "id": "late-for-dinner",
+      "name": "Late for Dinner Again",
+      "description": "Finish 10 games with Mister Fantastic, won or lost. Sue saved you a plate.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.mister-fantastic-dh.01a"
+      }
+    }
+  ]
 }

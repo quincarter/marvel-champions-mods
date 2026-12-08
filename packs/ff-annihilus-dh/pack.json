@@ -1,6 +1,6 @@
 {
   "id": "ff-annihilus-dh",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "scenario",
   "name": "FF Campaign 3: Annihilus (+ Baxter Building modular)",
   "authors": [
@@ -66,5 +66,35 @@
       "01192": "alt-art/es/01192.webp",
       "01193": "alt-art/es/01193.webp"
     }
-  }
+  },
+  "achievements": [
+    {
+      "id": "positive-result",
+      "name": "Negative Zone, Positive Result",
+      "description": "Beat Annihilus.",
+      "when": {
+        "win": true,
+        "villain": "ff-annihilus-dh-annihilus"
+      }
+    },
+    {
+      "id": "control-freak",
+      "name": "Control Freak",
+      "description": "Beat Annihilus on Expert. The Cosmic Control Rod stays with the good guys.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "villain": "ff-annihilus-dh-annihilus"
+      }
+    },
+    {
+      "id": "bug-spray",
+      "name": "Bug Spray",
+      "description": "Beat Annihilus 3 times.",
+      "when": {
+        "gamesWon": 3,
+        "villain": "ff-annihilus-dh-annihilus"
+      }
+    }
+  ]
 }

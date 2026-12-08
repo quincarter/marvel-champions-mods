@@ -1,6 +1,6 @@
 {
   "id": "invisible-woman-dh",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "kind": "hero",
   "name": "Invisible Woman",
   "authors": [
@@ -42,5 +42,53 @@
   "templateCredit": "Hitch",
   "translators": {
     "es": "Francisco Merchán"
-  }
+  },
+  "achievements": [
+    {
+      "id": "now-you-see-me",
+      "name": "Now You See Me",
+      "description": "Finish a game with Invisible Woman.",
+      "when": {
+        "play": true,
+        "hero": "x.invisible-woman-dh.01a"
+      }
+    },
+    {
+      "id": "strongest-of-them-all",
+      "name": "The Strongest of Them All",
+      "description": "Win a game with Invisible Woman. Everyone already knew.",
+      "when": {
+        "win": true,
+        "hero": "x.invisible-woman-dh.01a"
+      }
+    },
+    {
+      "id": "force-field-fortress",
+      "name": "Force Field Fortress",
+      "description": "Win 5 games with Invisible Woman.",
+      "when": {
+        "gamesWon": 5,
+        "hero": "x.invisible-woman-dh.01a"
+      }
+    },
+    {
+      "id": "never-saw-it-coming",
+      "name": "Never Saw It Coming",
+      "description": "Win a game with Invisible Woman on Expert. Neither did the villain.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "hero": "x.invisible-woman-dh.01a"
+      }
+    },
+    {
+      "id": "wait-where-did-she-go",
+      "name": "Wait, Where Did She Go?",
+      "description": "Finish 10 games with Invisible Woman, won or lost. She was here the whole time.",
+      "when": {
+        "gamesPlayed": 10,
+        "hero": "x.invisible-woman-dh.01a"
+      }
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 {
   "id": "ff-super-skrull-dh",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "scenario",
   "name": "FF Campaign 4: Super-Skrull",
   "authors": [
@@ -66,5 +66,35 @@
       "01192": "alt-art/es/01192.webp",
       "01193": "alt-art/es/01193.webp"
     }
-  }
+  },
+  "achievements": [
+    {
+      "id": "accept-no-substitutes",
+      "name": "Accept No Substitutes",
+      "description": "Beat Super-Skrull. Four powers, zero chance.",
+      "when": {
+        "win": true,
+        "villain": "ff-super-skrull-dh-super-skrull"
+      }
+    },
+    {
+      "id": "the-real-deal",
+      "name": "The Real Deal",
+      "description": "Beat Super-Skrull on Expert.",
+      "when": {
+        "win": true,
+        "expert": true,
+        "villain": "ff-super-skrull-dh-super-skrull"
+      }
+    },
+    {
+      "id": "was-that-really-you",
+      "name": "Was That Really You?",
+      "description": "Finish 3 games against Super-Skrull, won or lost. Hard to tell these days.",
+      "when": {
+        "gamesPlayed": 3,
+        "villain": "ff-super-skrull-dh-super-skrull"
+      }
+    }
+  ]
 }
