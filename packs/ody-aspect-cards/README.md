@@ -23,18 +23,16 @@ ability commented with the base card it copies.
 - **Captain America.** Retaliate 1 is card data. "Halve the damage taken (rounded up)" lowers the damage he takes from
   the villain's attack to half, rounded up; a minion's attack is not covered.
 - **Namora** heals 3 instead of 2 when an [energy] resource paid for her.
-- **The Namor precon.** The Namor pack's starter deck (`namor-ody`, mods PR #98) uses these four cards, and a pack
-  can't require another pack yet. So that deck replaced each one with a base-game card of the same type, cost and
-  aspect:
+- **The Namor precon.** The Namor pack's starter deck (`namor-ody`) uses these four cards. Until this pack was
+  published, a pack couldn't require another one, so that deck (0.1.0) used a base-game stand-in of the same type,
+  cost and aspect for each. Its next version requires this pack and switches back:
 
-  | Odysseus aspect card | Replaced by |
+  | Odysseus aspect card | Stand-in in namor-ody 0.1.0 |
   | --- | --- |
   | Captain America (Protection ally, 4) | Luke Cage (01076) |
   | Invisible Woman (Protection ally, 3) | Black Widow (01075) |
   | Namora (Protection ally, 3) | Brother Voodoo (09012) |
   | The Long Game (Basic upgrade, 1) | Resourceful (10032) |
-
-  The Namor deck switches back to these cards once a pack can require another pack.
 
 ## Tests
 
