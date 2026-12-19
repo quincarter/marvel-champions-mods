@@ -12,8 +12,8 @@
   "traits": [],
   "keywords": [],
   "text": {
-    "printed": "When Revealed: Discard a non-Elite minion in play. Otherwise, this card gains surge.\nForced Response: After a printed non-Elite Mystic minion is defeated, shuffle that minion into the encounter deck.\nHero Action: If there are no Mystic minions in play, spend 2 resources of any type → discard this card.",
-    "current": "When Revealed: Discard a non-Elite minion in play. Otherwise, this card gains surge.\nForced Response: After a printed non-Elite Mystic minion is defeated, shuffle that minion into the encounter deck.\nHero Action: If there are no Mystic minions in play, spend 2 resources of any type → discard this card."
+    "printed": "When Revealed: Discard a non-Elite minion in play. If no minion was discarded this way, this card gains surge.\nForced Response: After a printed non-Elite Mystic minion is defeated, shuffle that minion into the encounter deck.\nHero Action: If there are no Mystic minions in play, spend 2 resources of any type → discard this card.",
+    "current": "When Revealed: Discard a non-Elite minion in play. If no minion was discarded this way, this card gains surge.\nForced Response: After a printed non-Elite Mystic minion is defeated, shuffle that minion into the encounter deck.\nHero Action: If there are no Mystic minions in play, spend 2 resources of any type → discard this card."
   },
   "flavor": "Through sacrificing the guilty, greater evils can breach the realms across the multiverse.",
   "abilities": [

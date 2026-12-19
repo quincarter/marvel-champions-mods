@@ -52,13 +52,13 @@ Mephisto on the phone, chosen by the maintainer (pack 1.2.0), cropped to a portr
 | Set (encounter set id)                      | Records | Printed cards | Codes                             |
 | ------------------------------------------- | ------- | ------------- | --------------------------------- |
 | Mephisto (`mephisto-nep-mephisto`)          | 21      | 28            | `01`, `02a`, `03a`, `04` ... `21` |
-| Blackheart (`mephisto-nep-blackheart`)      | 4       | 5             | `22` ... `25`                     |
+| Blackheart (`mephisto-nep-blackheart`)      | 5       | 6             | `22` ... `25`, `45`               |
 | Corruptive Offers (`...-corruptive-offers`) | 5       | 6             | `26` ... `30`                     |
 | Damned (`mephisto-nep-damned`)              | 10      | 12            | `31` ... `40`                     |
-| Mother of Demons (`...-mother-of-demons`)   | 4       | 5             | `41` ... `44`                     |
-| **Total**                                   | **44**  | **56**        | (+ 8 base-card alt-art pictures)  |
+| Mother of Demons (`...-mother-of-demons`)   | 5       | 6             | `41` ... `44`, `46`               |
+| **Total**                                   | **46**  | **58**        | (+ 8 base-card alt-art pictures)  |
 
-(The pack box says "70-card scenario pack": 56 printed cards, the 10 Standard/Expert cards and the four double-sided
+(The pack box says "70-card scenario pack": 56 printed cards before 1.2.6 (58 since), the 10 Standard/Expert cards and the four double-sided
 cards' second faces come to 70.)
 
 ### Neptune's printed code to pack code
@@ -77,13 +77,15 @@ cards' second faces come to 70.)
 | `19`      | (24/28), (25/28) Infernal Temper x2      | `35`      | (6/12) Harmony Demon                          |
 | `20`      | (26/28), (27/28) Meager Request x2       | `36`      | (7/12), (8/12) Human Demon x2                 |
 | `21`      | (28/28) Rewrite History                  | `37`      | (9/12) Demonized                              |
-| `22`      | Blackheart (1/5) Blackheart              | `38`      | (10/12) Dark Lord's Tactics                   |
-| `23`      | (2/5) Prince's Offer                     | `39`      | (11/12) Hell's Legions                        |
-| `24`      | (3/5) Black-Hearted                      | `40`      | (12/12) Condemned Soul Portal                 |
-| `25`      | (4/5), (5/5) Sinful Ambitions x2         | `41`      | Mother of Demons (1/5) Lilith                 |
-|           |                                          | `42`      | (2/5) Call of the Demoness                    |
-|           |                                          | `43`      | (3/5) Lilin Remaking                          |
-|           |                                          | `44`      | (4/5), (5/5) Spawn Magic x2                   |
+| `22`      | Blackheart (1/6) Blackheart              | `38`      | (10/12) Dark Lord's Tactics                   |
+| `23`      | (2/6) Prince's Offer                     | `39`      | (11/12) Hell's Legions                        |
+| `24`      | (3/6) Black-Hearted                      | `40`      | (12/12) Condemned Soul Portal                 |
+| `45`      | (4/6) Treacherous Heir                   |
+| `25`      | (5/6), (6/6) Sinful Ambitions x2         | `41`      | Mother of Demons (1/6) Lilith                 |
+|           |                                          | `42`      | (2/6) Call of the Demoness                    |
+|           |                                          | `46`      | (3/6) Lilin Army                              |
+|           |                                          | `43`      | (4/6) Lilin Remaking                          |
+|           |                                          | `44`      | (5/6), (6/6) Spawn Magic x2                   |
 
 The creator's own file codes (`(B01)`, `(CO05)`, `(D03)`, `(MoD04)`, `(S01)`, `(E01)`) and the printed "n/N" numbers
 are kept in each record's `collectorNumber` ("B1/5", "CO5/6, CO6/6", "D3/12, D4/12"). Standard files `(S01)`-`(S07)`
@@ -287,10 +289,8 @@ Raised by the scripting pass (the author's or the owner's answer is wanted; the 
     sum being +N to that use.
 12. **Gluttonous Restoration's "may discard any number of status cards"** is a keep/discard prompt for each status the
     identity holds.
-13. **Lilin Remaking, "she cannot activate against you"** is a Forced Interrupt of the attachment that cancels
-    Lilith's activation when it is against the attachment's player (`x.mephisto-nep.43.lilin-remaking-forced-interrupt`,
-    a new ability id on the card record), so she still activates against the other players. "You cannot attack
-    Lilith" is a `cannotAttack` rule on the host. "Lillith" is Lilith.
+13. *(Retired in 1.2.6: Lilin Remaking no longer says "You cannot attack Lilith and she cannot activate against you",
+    and its `lilin-remaking-forced-interrupt` ability is gone.)*
 14. **Condemned Soul Portal's "printed non-Elite Mystic minion"** is an encounter-controlled, faceup Mystic minion
     without the Elite trait: a facedown player card and an ally treated as a minion (Demonized) are not printed minions.
 15. **Demonized has no data host.** Its record's `attachesTo: ally` is removed: its own When Revealed discards from the
@@ -301,6 +301,37 @@ Raised by the scripting pass (the author's or the owner's answer is wanted; the 
     attaching and "discard it and the villain activates against you".
 17. **Soul Gambling's "Otherwise, this card gains surge"** is read as: no Bargain attachment in play holds a corrupt
     counter. Its Boost places a corrupt counter on any Bargain attachment you control, whatever its set.
+
+## Neptune's new version (pack 1.2.6, issue #1552)
+
+Neptune released a new version on 2026-11-25; bluefireF5ran compared it with 1.2.5 card by card (game repo issue #1552)
+and supplied the pictures (registry PR #163 and the two new cards). What changed in play:
+
+- **Blackheart (6 cards).** Prince's Offer is not unique, and the player who defeated it chooses: find Black-Hearted and
+  attach it to their identity, or find and reveal Blackheart. Black-Hearted's interrupt is forced, works with any number
+  of Bargains, can discard (you order the 3 cards, then pick how many to discard from the top) and heals all damage from
+  Blackheart. New **Treacherous Heir** (`45`): attaches to Blackheart (+1 SCH, his attacks gain piercing); if you control
+  Black-Hearted when he activates against you, he attacks the villain instead (+1 ATK), then Treacherous Heir is
+  discarded and the villain attacks him (with a boost card: RRG 1.8 "Activation", p. 6). Sinful Ambitions' new wording:
+  declining is surge as before, but with no Bargain you may still give Blackheart a tough status card instead of surge
+  (RRG 1.8 "And", p. 7, "Otherwise", p. 31).
+- **Mother of Demons (6 cards).** The facedown minions are **Lilin** (not Mystic), from the **encounter** discard pile.
+  Lilith loses steady, cannot be defeated while a Lilin character is in play (Lilin Remaking makes your identity one),
+  and her activations against you become a Lilin minion while Lilin Army is in play. Call of the Demoness (3 threat,
+  hazard) finds Lilith, puts Lilin Army into play and has Lilith activate against you. New **Lilin Army** (`46`,
+  environment): the 1/1/1 rule, a card about to be discarded from the top of the encounter deck becomes a Lilin minion engaged with
+  the player resolving the discard (else the first player; once per player per round), and a defeated Lilin goes to the
+  bottom of the encounter discard pile. Lilin Remaking adds the Lilin trait and drops its Lilith clauses. Spawn Magic
+  takes 2 Lilin from the encounter discard pile, or deals you a facedown encounter card; no Boost.
+- **Mephisto.** Exposing Intentions puts 1 extra card per batch (limit once per round per player). Hell's end-of-round
+  token is a Forced Interrupt.
+- Text only: the Corruptive Offers print "After your turn begins", Culling the Damned prints "Forced Response",
+  Demonic Fury prints "(Shuffle.)", Human Demon "engaged with you", Soul Gambling and Condemned Soul Portal print the
+  surge condition the scripts already read.
+
+Open: Lilin Army prints "Interrupt" in Neptune's file and "Forced Interrupt" on bluefireF5ran's picture; built forced
+until Neptune answers. Lilin Army replaces the discard, so the card it takes was never discarded: a "discard until a
+Bargain attachment is discarded" effect that it takes keeps searching for the next one.
 
 ## Scripting notes
 
@@ -315,8 +346,10 @@ machinery uses the engine primitives added for this pack (`engine-only-features.
   Response (once per Bargain attachment) and from Alter the Deal, Dark Compulsions and Meager Request.
 - Bargain Response: `enemyActivates(theVillain, { against: you, boostCards: self })`; the sins' constants:
   `doubleStat`, a forced interrupt on the attack's damage (Slothful Endurance), `resourcesGeneratedAsWild`, `gets("handSize")`, `ignores`.
-- Lilith's and Call of the Demoness's facedown Mystic minions: `putIntoPlayFacedown(..., { from: "discard" })` and
-  `gets(..., { setBase: true })` (1 SCH, 1 ATK, 1 hit point), as Ultron's Drones.
+- Lilith's, Spawn Magic's and Lilin Army's facedown Lilin minions (1.2.6): `putIntoPlayFacedown(..., { from:
+  "encounterDiscard" })`, or `{ cards }` for "that card" in Lilin Army's `forcedInterrupt(on.wouldBeDiscardedFromEncounterDeck(),
+  ..., instead(...))`, `gets(..., { setBase: true })` (1 SCH, 1 ATK, 1 hit point), as
+  Ultron's Drones, and `"encounterDiscardBottom"` for a defeated one.
 
 ### What is not exact (engine gaps, for `game-rules-architect`)
 

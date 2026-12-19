@@ -16,8 +16,8 @@
     }
   ],
   "text": {
-    "printed": "Peril.\nWhen Revealed: Choose:\n• Search the encounter deck and discard pile for a Bargain attachment. Attach it to your identity.\n• Mephisto attacks you. Give him an additional boost card for this activation. This attack gains overkill and piercing.",
-    "current": "Peril.\nWhen Revealed: Choose:\n• Search the encounter deck and discard pile for a Bargain attachment. Attach it to your identity.\n• Mephisto attacks you. Give him an additional boost card for this activation. This attack gains overkill and piercing."
+    "printed": "Peril.\nWhen Revealed: Choose:\n• Search the encounter deck and discard pile for a Bargain attachment. Attach it to your identity. (Shuffle.)\n• Mephisto attacks you. Give him an additional boost card for this activation. This attack gains overkill and piercing.",
+    "current": "Peril.\nWhen Revealed: Choose:\n• Search the encounter deck and discard pile for a Bargain attachment. Attach it to your identity. (Shuffle.)\n• Mephisto attacks you. Give him an additional boost card for this activation. This attack gains overkill and piercing."
   },
   "abilities": [
     {
