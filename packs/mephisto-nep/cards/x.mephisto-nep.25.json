@@ -4,7 +4,7 @@
   "name": "Sinful Ambitions",
   "setCode": "mephisto-nep",
   "cycleId": "mephisto-nep",
-  "collectorNumber": "B4/5, B5/5",
+  "collectorNumber": "B5/6, B6/6",
   "quantityInSet": 2,
   "unique": false,
   "encounterSetIds": ["mephisto-nep-blackheart"],
@@ -17,8 +17,8 @@
     }
   ],
   "text": {
-    "printed": "Incite 2.\nWhen Revealed: If Blackheart is in play, you may shuffle a Bargain attachment you control into the encounter deck. If you do, give Blackheart a tough status. Otherwise, this card gains surge.",
-    "current": "Incite 2.\nWhen Revealed: If Blackheart is in play, you may shuffle a Bargain attachment you control into the encounter deck. If you do, give Blackheart a tough status. Otherwise, this card gains surge."
+    "printed": "Incite 2.\nWhen Revealed: If Blackheart is in play, you may shuffle a Bargain attachment you control into the encounter deck and give Blackheart a tough status card. Otherwise, this card gains surge.",
+    "current": "Incite 2.\nWhen Revealed: If Blackheart is in play, you may shuffle a Bargain attachment you control into the encounter deck and give Blackheart a tough status card. Otherwise, this card gains surge."
   },
   "abilities": [
     {
