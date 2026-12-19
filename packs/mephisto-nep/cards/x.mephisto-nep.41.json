@@ -4,7 +4,7 @@
   "name": "Lilith",
   "setCode": "mephisto-nep",
   "cycleId": "mephisto-nep",
-  "collectorNumber": "MoD1/5",
+  "collectorNumber": "MoD1/6",
   "quantityInSet": 1,
   "unique": true,
   "encounterSetIds": ["mephisto-nep-mother-of-demons"],
@@ -15,20 +15,20 @@
   "traits": ["ELITE", "MYSTIC"],
   "keywords": [
     {
-      "name": "steady"
-    },
-    {
       "name": "villainous"
     }
   ],
   "text": {
-    "printed": "Steady. Villainous.\n[star] Forced Response: After Lilith activates against you, if Call of the Demoness is in play, put the top card of your discard pile facedown engaged with you as a Mystic minion.",
-    "current": "Steady. Villainous.\n[star] Forced Response: After Lilith activates against you, if Call of the Demoness is in play, put the top card of your discard pile facedown engaged with you as a Mystic minion."
+    "printed": "Villainous.\nLilith cannot be defeated while a Lilin character is in play.\n[star] Forced Interrupt: When Lilith would activate against you, if Lilin Army is in play, cancel that activation and put the top card of the encounter discard pile into play facedown, engaged with you as a Lilin minion instead.",
+    "current": "Villainous.\nLilith cannot be defeated while a Lilin character is in play.\n[star] Forced Interrupt: When Lilith would activate against you, if Lilin Army is in play, cancel that activation and put the top card of the encounter discard pile into play facedown, engaged with you as a Lilin minion instead."
   },
   "flavor": "\"We are devils and demons...violating spirits is what we do.\"—Lilith",
   "abilities": [
     {
-      "id": "x.mephisto-nep.41.forced-response"
+      "id": "x.mephisto-nep.41.lilith-constant"
+    },
+    {
+      "id": "x.mephisto-nep.41.forced-interrupt"
     }
   ]
 }

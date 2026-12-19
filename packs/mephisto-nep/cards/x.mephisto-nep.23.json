@@ -4,9 +4,9 @@
   "name": "Prince's Offer",
   "setCode": "mephisto-nep",
   "cycleId": "mephisto-nep",
-  "collectorNumber": "B2/5",
+  "collectorNumber": "B2/6",
   "quantityInSet": 1,
-  "unique": true,
+  "unique": false,
   "encounterSetIds": ["mephisto-nep-blackheart"],
   "traits": [],
   "keywords": [
@@ -22,8 +22,8 @@
   "icons": ["acceleration"],
   "boostIcons": 2,
   "text": {
-    "printed": "Incite 1.\nWhen Defeated: Each player may shuffle 1 Bargain attachment they control into the encounter deck. The player who defeated this scheme finds the Black-Hearted attachment and reveals it.",
-    "current": "Incite 1.\nWhen Defeated: Each player may shuffle 1 Bargain attachment they control into the encounter deck. The player who defeated this scheme finds the Black-Hearted attachment and reveals it."
+    "printed": "Incite 1.\nWhen Defeated: Each player may shuffle 1 Bargain attachment they control into the encounter deck. The player who defeated this scheme chooses to either find and attach the Black-Hearted attachment to their identity or find and reveal Blackheart.",
+    "current": "Incite 1.\nWhen Defeated: Each player may shuffle 1 Bargain attachment they control into the encounter deck. The player who defeated this scheme chooses to either find and attach the Black-Hearted attachment to their identity or find and reveal Blackheart."
   },
   "flavor": "Blackheart can free you from his father's many deals, in exchange for a bargain of his own.",
   "abilities": [

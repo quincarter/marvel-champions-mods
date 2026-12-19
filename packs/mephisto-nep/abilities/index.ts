@@ -28,8 +28,6 @@ import {
   blanksTextBox,
   boost,
   cancelBoostedActivation,
-  cancelIt,
-  cannotLeavePlay,
   cards,
   chooseCards,
   chooseOne,
@@ -66,7 +64,6 @@ import {
   exhaustCardsCost,
   exists,
   findCard,
-  firstPlayer,
   flipCard,
   forEachPlayer,
   forcedInterrupt,
@@ -108,12 +105,10 @@ import {
   ready,
   reduceDamage,
   refCount,
-  refMatches,
   removeStatus,
   repeatTimes,
   resetHitPoints,
   resolveTagged,
-  resolveWhenRevealedOf,
   response,
   resourcesGeneratedAsWild,
   revealCard,
@@ -153,6 +148,15 @@ import {
   perHero,
   setup,
   zone,
+  chooseNumber,
+  chooseOneBy,
+  damageOn,
+  defeatingPlayer,
+  discardEncounterCards,
+  eitherCost,
+  enemyAttacksEnemy,
+  exhaustYourHero,
+  isAttached,
 } from "@mc/mod-sdk";
 
 // The content package's `trait()` is not part of the SDK; a trait is its upper-cased name (as the Carnage pack does).
@@ -178,11 +182,12 @@ const BARGAINS_IN_PLAY = countOf(query("attachment", { trait: BARGAIN }));
 
 /** "Resolve the 'Hidden Clause' ability on the main scheme" (for "you": the resolving player). */
 const HIDDEN_CLAUSE = resolveTagged("hiddenClause", { cards: query("mainScheme") });
-const MYSTIC_FACEDOWN = query("minion", { trait: MYSTIC, facedown: true });
-const FACEDOWN_MYSTIC_ENGAGED = query("minion", { trait: MYSTIC, facedown: true, engagedWith: "any" });
-const AS_MYSTIC = { kind: "minion", traits: [MYSTIC] } as const;
-const CALL_OF_THE_DEMONESS = query("sideScheme", { name: "Call of the Demoness" });
+const LILIN = trait("Lilin");
+const FACEDOWN_LILIN_ENGAGED = query("minion", { trait: LILIN, facedown: true, engagedWith: "any" });
+const AS_LILIN = { kind: "minion", traits: [LILIN] } as const;
+const LILIN_ARMY = query("environment", { name: "Lilin Army" });
 const BLACKHEART = query("minion", { name: "Blackheart" });
+const BLACK_HEARTED = query("attachment", { name: "Black-Hearted" });
 const LILITH = query("minion", { name: "Lilith" });
 
 /**
@@ -212,10 +217,9 @@ const bargainDiscardResponse = () =>
   response(on.yourTurnBegins(), { cost: discardThis }, enemyActivates(theVillain, { against: you, boostCards: self }));
 
 /**
- * The Corruptive Offers' printed "Response: Discard this card -> set-aside X[per_hero] cards from the top of your deck
- * facedown, where X is equal to the number of corrupt counters here." has no triggering condition on the card. Read as
- * the Bargain family's (the insert: "Bargain can be discarded at the start of your turn"): after your turn begins.
- * Author ruling, 2026-11-13 (Neptune): "After your turn begins", no exhaust cost, as built. Set aside goes through `"setAside"`, which Gateway to
+ * The Corruptive Offers' "Response: After your turn begins, discard this card -> set-aside X[per_hero] cards from the
+ * top of your deck facedown, where X is equal to the number of corrupt counters here." (the timing is printed since
+ * 1.2.6; before, it was the author's ruling of 2026-11-13, "After your turn begins", no exhaust cost). Set aside goes through `"setAside"`, which Gateway to
  * Corruption's rule turns into Damnation (facedown); outside that scenario they are set aside as printed. The discard is
  * the last effect, not a cost: a discarded card's counters are gone, and X reads them here.
  */
@@ -340,10 +344,11 @@ export default definePackAbilities({
   // "If there are 10[per_hero] cards in Damnation, the players lose the game."
   "x.mephisto-nep.03a.damnation-loss": damnationLoss(),
   "x.mephisto-nep.03b.damnation-loss": damnationLoss(),
-  // Hell, [star] Forced Response: "At the end of the round (after the first player token is passed), place 1
-  // acceleration token here." The round ends after step 5 passes the token (RRG "Villain Phase", p. 47). RRG "Acceleration
+  // Hell, Forced Interrupt (1.2.6; a [star] Forced Response before): "At the end of the round (after the first player
+  // token is passed), place 1 acceleration token here." The round ends after step 5 passes the token (RRG "Villain
+  // Phase", p. 47); as an interrupt the token is placed before any "after the round ends" response. RRG "Acceleration
   // Token" (p. 5): a token on an environment adds threat to the main scheme in step 1.
-  "x.mephisto-nep.03b.forced-response": forcedResponse(on.roundEnding(), addAccelerationToken(self)),
+  "x.mephisto-nep.03b.forced-interrupt-end-of-round": forcedInterrupt(on.roundEnding(), addAccelerationToken(self)),
 
   // =========================================================================
   // 04 Hell Lord (attachment, attached to Mephisto)
@@ -462,8 +467,8 @@ export default definePackAbilities({
   // their owner's deck." Hinder 2[per_hero] and crisis are data.
   "x.mephisto-nep.12.when-defeated": whenDefeated(forEachPlayer(eachPlayer, lookAndShuffleBack(perHero(1)))),
 
-  // Culling the Damned. "Forced Interrupt: After a Mystic minion is defeated, place one scorned counter here." "After" is
-  // a response timing; read as a Forced Response (printed "Forced Interrupt: After", flagged in TRANSCRIPTION.md).
+  // Culling the Damned. "Forced Response: After a Mystic minion is defeated, place one scorned counter here." (Printed
+  // "Forced Interrupt: After" before 1.2.6, already read as a response.) The ability id keeps its old name.
   "x.mephisto-nep.13.forced-interrupt": forcedResponse(
     on.defeated(query("minion", { trait: MYSTIC })),
     addCounters("scorned", 1),
@@ -472,12 +477,14 @@ export default definePackAbilities({
   // number of scorned counters here. Shuffle each card looked at this way back into its owner's deck."
   "x.mephisto-nep.13.when-defeated": whenDefeated(lookAndShuffleBack(countersOn(self, "scorned"))),
 
-  // Author ruling, 2026-11-13 (Neptune): the extra card does not retrigger it (`notFromSelf`), as built.
-  // Exposing Intentions. "Forced Interrupt: When a card is put into Damnation from a player's deck, put 1 additional card
-  // into Damnation from that player's deck." The engine announces `cardPutIntoScenarioArea` once the card has moved, so
-  // it is heard as a forced response; `notFromSelf` keeps the additional card from chaining.
+  // Exposing Intentions (1.2.6). "Forced Interrupt: When 1 or more cards are put into Damnation from a player's deck, put
+  // 1 additional card from the top of that player's deck into Damnation. (Limit once per round per player.)" One extra
+  // card per batch now, not one per card. The engine announces `cardPutIntoScenarioArea` once the card has moved, so it
+  // is heard as a forced response; the first card of a batch uses the round's limit of the player whose deck it came
+  // from (the "that player" of the text, RRG 1.8 "Limit", p. 27), and `notFromSelf` keeps the extra card from using it.
   "x.mephisto-nep.14.forced-interrupt": forcedResponse(
     on.cardPutIntoScenarioArea(DAMNATION, { from: "deck", notFromSelf: true }),
+    { limit: { count: 1, period: "round", per: "eventPlayer" } },
     intoDamnation(1, eventPlayer),
   ),
   // When Defeated: "Each player looks at each card in Damnation, then shuffles 1[per_hero] card looked at this way back
@@ -664,25 +671,39 @@ export default definePackAbilities({
     ),
   ),
 
-  // Prince's Offer (side scheme). Incite 1 (data). When Defeated: "Each player may shuffle 1 Bargain attachment they control
-  // into the encounter deck. The player who defeated this scheme finds the Black-Hearted attachment and reveals it."
+  // Prince's Offer (side scheme; 1.2.6: not unique). Incite 1 (data). When Defeated: "Each player may shuffle 1 Bargain
+  // attachment they control into the encounter deck. The player who defeated this scheme chooses to either find and
+  // attach the Black-Hearted attachment to their identity or find and reveal Blackheart." "Find and attach" puts
+  // Black-Hearted on their identity without its When Revealed (no accept-or-refuse), as Hell Lord's "find and attach".
   "x.mephisto-nep.23.when-defeated": whenDefeated(
     forEachPlayer(
       eachPlayer,
       chooseCards("offered", cards(each(bargainOf(thatPlayer))), { min: 0, max: 1, chooser: thatPlayer }),
       moveCards(cards(chosen("offered")), "encounterDeckShuffle"),
     ),
-    findCard(query("attachment", { name: "Black-Hearted" }), "reveal"),
+    chooseOneBy(
+      defeatingPlayer,
+      option(
+        "Find the Black-Hearted attachment and attach it to your identity",
+        findCard(BLACK_HEARTED, { attachTo: identityOf(defeatingPlayer) }),
+      ),
+      option("Find Blackheart and reveal him", findCard(BLACKHEART, "reveal")),
+    ),
   ),
 
   // Black-Hearted (attachment).
   "x.mephisto-nep.24.when-revealed": bargainWhenRevealed(),
-  // Interrupt: "When the villain phase begins, if this is the only Bargain attachment you control, look at the top 3 cards
-  // of the encounter deck. Put them back in any order."
-  "x.mephisto-nep.24.interrupt": interrupt(
+  // Forced Interrupt (1.2.6; an optional Interrupt that needed it to be your only Bargain before): "When the villain
+  // phase begins, look at the top 3 cards of the encounter deck -> discard any of them and put the rest back in any
+  // order. If Blackheart is in play, heal all damage from him." Built as: you order the 3 cards (the ones to discard
+  // on top), then choose how many to discard from the top. Any set of discards and any order of the rest can be made
+  // this way, and the discards are real discards from the top of the encounter deck (Lilin Army hears them).
+  "x.mephisto-nep.24.forced-interrupt": forcedInterrupt(
     on.phaseBeginning("villain"),
-    { while: valueEquals(countOf(bargainOf(you)), 1) },
-    lookAtAndRearrange(encounterCards(["deck"], undefined, 3)),
+    lookAtAndRearrange(encounterCards(["deck"], undefined, 3), { bind: "seen" }),
+    chooseNumber("tossed", varOf("seen.count")),
+    discardEncounterCards(varOf("tossed.amount")),
+    ifThen(exists(BLACKHEART), heal(damageOn(each(BLACKHEART)), each(BLACKHEART))),
   ),
   // Response: "After your turn begins, discard this card -> find Blackheart and reveal him. (If he is already in play, he
   // engages you.) Blackheart activates against you."
@@ -693,22 +714,60 @@ export default definePackAbilities({
     enemyActivates(each(BLACKHEART), { against: you }),
   ),
 
-  // Sinful Ambitions. Incite 2 (data). When Revealed: "If Blackheart is in play, you may shuffle a Bargain attachment you
-  // control into the encounter deck. If you do, give Blackheart a tough status. Otherwise, this card gains surge."
+  // Sinful Ambitions (1.2.6 wording). Incite 2 (data). When Revealed: "If Blackheart is in play, you may shuffle a
+  // Bargain attachment you control into the encounter deck and give Blackheart a tough status card. Otherwise, this card
+  // gains surge." Declining, or Blackheart out of play, is surge (RRG 1.8 "Otherwise", p. 31). The two effects are
+  // joined by "and" (RRG 1.8 "And", p. 7: resolve as much as possible), so with no Bargain you may still take the "may"
+  // and give him the tough status card, and then there is no surge: a change from the old "If you do" text.
   "x.mephisto-nep.25.when-revealed": whenRevealed(
     ifThen(
-      allOf(exists(BLACKHEART), exists(bargainOf(you))),
+      exists(BLACKHEART),
       chooseOne(
         option(
-          "Shuffle a Bargain attachment into the encounter deck and give Blackheart a tough status",
-          chooseTarget("sacrifice", bargainOf(you)),
-          moveCards(cards(chosen("sacrifice")), "encounterDeckShuffle"),
+          "Shuffle a Bargain attachment into the encounter deck and give Blackheart a tough status card",
+          ifThen(exists(bargainOf(you)), [
+            chooseTarget("sacrifice", bargainOf(you)),
+            moveCards(cards(chosen("sacrifice")), "encounterDeckShuffle"),
+          ]),
           giveTough(each(BLACKHEART)),
         ),
         option("Decline: this card gains surge", surge()),
       ),
       surge(),
     ),
+  ),
+
+  // Treacherous Heir (attachment, Title, +1 SCH: data). "Attach to Blackheart. Otherwise, this card gains surge."
+  // (Goblin Glider, 02033: the reveal attaches it by its `attachesTo`; surge when it could not.)
+  "x.mephisto-nep.45.when-revealed": whenRevealed(ifThen(not(isAttached(self)), surge())),
+  // "[star] Blackheart's attacks gain piercing." Its host is Blackheart.
+  "x.mephisto-nep.45.treacherous-heir-constant": constant(
+    attacksGainKeywords(["piercing"], { attacker: { hostOfSelf: true } }),
+  ),
+  // Forced Interrupt: "When Blackheart activates against you, if you control Black-Hearted, Blackheart attacks the
+  // villain instead. Blackheart gets +1 ATK for that attack. At the end of that attack, discard Treacherous Heir and the
+  // villain attacks Blackheart." An attack or a scheme alike (RRG 1.8 "Activation", p. 6: either is an activation), the
+  // activation replaced (Devil's Pacts' shape). "You" is the player activated against; "control" is "attached to your
+  // identity" (README item 9). The villain's attack is an activation of its own and is given a boost card (RRG 1.8
+  // "Activation", p. 6; "Attack (Enemy Activation)", p. 8), against the same player.
+  "x.mephisto-nep.45.forced-interrupt": forcedInterrupt(
+    on.enemyActivating(BLACKHEART),
+    ifThen(
+      exists(query("attachment", { name: "Black-Hearted", host: identityOf(eventPlayer) })),
+      instead(
+        enemyAttacksEnemy(each(BLACKHEART), theVillain, { atkBonus: 1 }),
+        discard(self),
+        enemyAttacksEnemy(theVillain, each(BLACKHEART), { boost: true }),
+      ),
+    ),
+  ),
+  // Hero Action: "Choose to either discard a Bargain attachment you control or exhaust your identity -> discard this
+  // card." (The Grand Collection 1B, `gmw` 16073b: `eitherCost`.) The Bargain is picked as the cost and discarded as the
+  // first effect, as Blackheart's Action (README item 9).
+  "x.mephisto-nep.45.hero-action": heroAction(
+    { cost: eitherCost(chooseTargetCost(bargainOf(you), "sacrifice"), exhaustYourHero) },
+    discard(chosen("sacrifice")),
+    discard(self),
   ),
 
   // =========================================================================
@@ -766,8 +825,9 @@ export default definePackAbilities({
   "x.mephisto-nep.29.response": corruptDiscardResponse(),
 
   // Soul Gambling. When Revealed: "Each player sets aside the top X[per_hero] cards of their deck, where X is equal to the
-  // number of corrupt counters on each Bargain attachment they have under their control. Otherwise, this card gains
-  // surge." (Set aside is Damnation under Gateway to Corruption.) No counters on any attachment: surge.
+  // number of corrupt counters on each Bargain attachment under their control. If no cards were set aside this way, this
+  // card gains surge." (Set aside is Damnation under Gateway to Corruption.) No counters on any Bargain attachment is
+  // no card set aside, so surge (1.2.6 prints the condition the script already read, README item 17).
   "x.mephisto-nep.30.when-revealed": whenRevealed(
     forEachPlayer(
       eachPlayer,
@@ -867,7 +927,8 @@ export default definePackAbilities({
   ),
   "x.mephisto-nep.39.boost": boost(revealCard(self, you)),
 
-  // Condemned Soul Portal (environment). When Revealed: "Discard a non-Elite minion in play. Otherwise, this card gains surge."
+  // Condemned Soul Portal (environment). When Revealed: "Discard a non-Elite minion in play. If no minion was discarded
+  // this way, this card gains surge." (1.2.6 wording; no non-Elite minion in play is the only way none is discarded.)
   "x.mephisto-nep.40.when-revealed": whenRevealed(
     ifThen(
       exists(query("minion", { withoutTrait: ELITE })),
@@ -888,52 +949,78 @@ export default definePackAbilities({
   ),
 
   // =========================================================================
-  // 41-44 Mother of Demons
+  // 41-46 Mother of Demons (1.2.6: Lilith's army is facedown Lilin minions from the encounter discard pile)
   // =========================================================================
 
-  // Lilith (minion). Steady, Villainous (data). [star] Forced Response: "After Lilith activates against you, if Call of
-  // the Demoness is in play, put the top card of your discard pile facedown engaged with you as a Mystic minion."
-  "x.mephisto-nep.41.forced-response": forcedResponse(
-    on.enemyActivates("self", { againstYou: true }),
-    ifThen(exists(CALL_OF_THE_DEMONESS), putIntoPlayFacedown(you, AS_MYSTIC, 1, { from: "discard" })),
+  // Lilith (minion). Villainous (data; 1.2.6 drops steady). "Lilith cannot be defeated while a Lilin character is in
+  // play." (Proxima Midnight, `mts` 21092: `cannotBeDefeated` with `while`.) A Lilin character is a facedown Lilin minion
+  // or an identity with Lilin Remaking (the price of the deal, as the issue's submitter reads it).
+  "x.mephisto-nep.41.lilith-constant": constant(
+    rule({ kind: "cannotBeDefeated", target: { self: true }, while: exists(query("character", { trait: LILIN })) }),
+  ),
+  // [star] Forced Interrupt: "When Lilith would activate against you, if Lilin Army is in play, cancel that activation
+  // and put the top card of the encounter discard pile into play facedown, engaged with you as a Lilin minion instead."
+  // (Devil's Pacts' shape: a forced interrupt to `enemyActivating` with a replacement; "you" is the player activated
+  // against.)
+  "x.mephisto-nep.41.forced-interrupt": forcedInterrupt(
+    on.enemyActivating("self"),
+    ifThen(
+      exists(LILIN_ARMY),
+      instead(putIntoPlayFacedown(eventPlayer, AS_LILIN, 1, { from: "encounterDiscard" })),
+    ),
   ),
 
-  // Call of the Demoness (side scheme). "This card cannot leave play while facedown Mystic minion is in play." "Each facedown
-  // Mystic minion engaged with a player has a base SCH of 1, a base ATK of 1, and a base hit points of 1." (Ultron's
-  // facedown Drones, `ultron` 01xxx, `gets(..., { setBase: true })`.)
-  // Author ruling, 2026-11-13 (Neptune): a defeated facedown Mystic minion goes to its owner's discard pile (what the
-  // engine does for a facedown player card; tested).
-  "x.mephisto-nep.42.call-of-the-demoness-constant": constant(
-    cannotLeavePlay({ self: true }, { while: exists(MYSTIC_FACEDOWN) }),
-    gets("sch", 1, FACEDOWN_MYSTIC_ENGAGED, { setBase: true }),
-    gets("atk", 1, FACEDOWN_MYSTIC_ENGAGED, { setBase: true }),
-    gets("hp", 1, FACEDOWN_MYSTIC_ENGAGED, { setBase: true }),
-  ),
-  // Forced Response: "After the villain phase begins, the first players puts the top card of their discard pile into play
-  // facedown engaged with them as a Mystic minion."
-  "x.mephisto-nep.42.forced-response": forcedResponse(
-    on.phaseBeginning("villain"),
-    putIntoPlayFacedown(firstPlayer, AS_MYSTIC, 1, { from: "discard" }),
+  // Call of the Demoness (side scheme, 3 threat, hazard: data). When Revealed: "Find Lilith and reveal her. (If she is
+  // already in play, she engages you.) Find Lilin Army and put it into play. (Shuffle.) Lilith activates against you."
+  // With Lilin Army in play, her activation is replaced by her own Forced Interrupt: a Lilin minion engages you.
+  "x.mephisto-nep.42.when-revealed": whenRevealed(
+    findCard(LILITH, "reveal"),
+    findCard(LILIN_ARMY, "play"),
+    enemyActivates(each(LILITH), { against: you }),
   ),
 
-  // Lilin Remaking (attachment). "Treat your identity's printed text box as blank (except for Traits). You cannot attack
-  // Lilith and she cannot activate against you. You gain the Mystic trait, retaliate 2, and villainous."
+  // Lilin Army (environment). "Each facedown Lilin minion engaged with a player has a base SCH of 1, a base ATK of 1, and
+  // a base hit points of 1." (Ultron's facedown Drones: `gets(..., { setBase: true })`.)
+  "x.mephisto-nep.46.lilin-army-constant": constant(
+    gets("sch", 1, FACEDOWN_LILIN_ENGAGED, { setBase: true }),
+    gets("atk", 1, FACEDOWN_LILIN_ENGAGED, { setBase: true }),
+    gets("hp", 1, FACEDOWN_LILIN_ENGAGED, { setBase: true }),
+  ),
+  // Forced Interrupt: "When a card is discarded from the top of the encounter deck, put that card into play facedown,
+  // engaged with you as a Lilin minion. (Limit once per player per round.)" Printed "Interrupt" in Neptune's file, a
+  // Forced Interrupt on bluefireF5ran's image and here (the owner's call until the author answers, #1552). The engine
+  // announces an encounter deck discard once the card is in the discard pile, so it is heard as a forced response that
+  // takes "that card" from there. "You" is the player resolving the effect that discarded it, else the first player (RRG
+  // 1.8 "First Player", p. 19; "You, Your", p. 49), and the limit is theirs. A used boost card is discarded from the enemy,
+  // not from the deck (RRG 1.8 "Boost", p. 11), so it is not heard. A card taken this way that a "discard until" effect
+  // was looking for no longer counts as found (the engine's reading, wave 7 Q32; #1552 owner question).
+  "x.mephisto-nep.46.forced-interrupt": forcedResponse(
+    on.discardedFromEncounterDeck(),
+    { limit: { count: 1, period: "round", per: "eventPlayer" } },
+    putIntoPlayFacedown(eventPlayer, AS_LILIN, 1, { cards: cards(eventTarget) }),
+  ),
+  // Forced Response: "After a facedown Lilin minion is defeated, place that card at the bottom of the encounter discard
+  // pile." A defeated facedown encounter card goes to the encounter discard pile; this moves it to the bottom, so the
+  // next Lilin is another card.
+  "x.mephisto-nep.46.forced-response": forcedResponse(
+    on.defeated(query("minion", { trait: LILIN, facedown: true })),
+    moveCards(cards(eventTarget), "encounterDiscardBottom"),
+  ),
+
+  // Lilin Remaking (attachment). "Treat your identity's printed text box as blank (except for Traits). You gain the Mystic
+  // and Lilin trait, retaliate 2, and villainous." (1.2.6 drops "You cannot attack Lilith and she cannot activate against
+  // you" and adds Lilin.)
   // Author ruling, 2026-11-13 (Neptune): "villainous" on your identity is an intended buff, as built.
   "x.mephisto-nep.43.when-revealed": bargainWhenRevealed(),
   "x.mephisto-nep.43.lilin-remaking-constant": constant(
     blanksTextBox(query("identity", { hostOfSelf: true })),
     gainsTrait(MYSTIC, { hostOfSelf: true }),
+    gainsTrait(LILIN, { hostOfSelf: true }),
     gainsKeywordX("retaliate", 2, { hostOfSelf: true }),
     gainsKeyword({ name: "villainous" }, { hostOfSelf: true }),
-    rule({ kind: "cannotAttack", target: LILITH, attacker: { hostOfSelf: true } }),
   ),
-  // "... she cannot activate against you": cancelled where Lilith would activate against the identity's player.
-  "x.mephisto-nep.43.lilin-remaking-forced-interrupt": forcedInterrupt(
-    on.enemyActivating(LILITH),
-    ifThen(refMatches(identityOf(eventPlayer), YOUR_IDENTITY), cancelIt()),
-  ),
-  // Response: "After your turn begins, discard this card -> find Lillith and reveal her. (If she is already in play, she
-  // engages you.) Lillith activates against you."
+  // Response: "After your turn begins, discard this card -> find Lilith and reveal her. (If she is already in play, she
+  // engages you.) Lilith activates against you."
   "x.mephisto-nep.43.response": response(
     on.yourTurnBegins(),
     { cost: discardThis },
@@ -941,15 +1028,13 @@ export default definePackAbilities({
     enemyActivates(each(LILITH), { against: you }),
   ),
 
-  // Spawn Magic. When Revealed: "If Call of the Demoness is in play, put the top 2 cards of your discard pile into play each
-  // facedown and engaged with you as a Mystic minion. Otherwise, find Call of the Demoness and reveal it." [star] Boost:
-  // "Resolve this card's 'When Revealed' ability."
+  // Spawn Magic (1.2.6: no Boost). When Revealed: "If Lilin Army is in play, put the top 2 cards of the encounter discard
+  // pile into play facedown, engaged with you as Lilin minions. Otherwise, deal yourself 1 facedown encounter card."
   "x.mephisto-nep.44.when-revealed": whenRevealed(
     ifThen(
-      exists(CALL_OF_THE_DEMONESS),
-      putIntoPlayFacedown(you, AS_MYSTIC, 2, { from: "discard" }),
-      findCard(CALL_OF_THE_DEMONESS, "reveal"),
+      exists(LILIN_ARMY),
+      putIntoPlayFacedown(you, AS_LILIN, 2, { from: "encounterDiscard" }),
+      dealEncounterCard(you),
     ),
   ),
-  "x.mephisto-nep.44.boost": boost(resolveWhenRevealedOf(self)),
 });
