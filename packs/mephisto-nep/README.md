@@ -319,7 +319,7 @@ and supplied the pictures (registry PR #163 and the two new cards). What changed
   Lilith loses steady, cannot be defeated while a Lilin character is in play (Lilin Remaking makes your identity one),
   and her activations against you become a Lilin minion while Lilin Army is in play. Call of the Demoness (3 threat,
   hazard) finds Lilith, puts Lilin Army into play and has Lilith activate against you. New **Lilin Army** (`46`,
-  environment): the 1/1/1 rule, a card discarded from the top of the encounter deck becomes a Lilin minion engaged with
+  environment): the 1/1/1 rule, a card about to be discarded from the top of the encounter deck becomes a Lilin minion engaged with
   the player resolving the discard (else the first player; once per player per round), and a defeated Lilin goes to the
   bottom of the encounter discard pile. Lilin Remaking adds the Lilin trait and drops its Lilith clauses. Spawn Magic
   takes 2 Lilin from the encounter discard pile, or deals you a facedown encounter card; no Boost.
@@ -330,8 +330,8 @@ and supplied the pictures (registry PR #163 and the two new cards). What changed
   surge condition the scripts already read.
 
 Open: Lilin Army prints "Interrupt" in Neptune's file and "Forced Interrupt" on bluefireF5ran's picture; built forced
-until Neptune answers. When Lilin Army takes the card a "discard until a Bargain attachment" effect stopped on, the
-search ends with nothing found (the engine's reading of a card taken away mid-discard); the owner's call is pending.
+until Neptune answers. Lilin Army replaces the discard, so the card it takes was never discarded: a "discard until a
+Bargain attachment is discarded" effect that it takes keeps searching for the next one.
 
 ## Scripting notes
 
@@ -347,7 +347,8 @@ machinery uses the engine primitives added for this pack (`engine-only-features.
 - Bargain Response: `enemyActivates(theVillain, { against: you, boostCards: self })`; the sins' constants:
   `doubleStat`, a forced interrupt on the attack's damage (Slothful Endurance), `resourcesGeneratedAsWild`, `gets("handSize")`, `ignores`.
 - Lilith's, Spawn Magic's and Lilin Army's facedown Lilin minions (1.2.6): `putIntoPlayFacedown(..., { from:
-  "encounterDiscard" })` or `{ cards }` for "that card", `gets(..., { setBase: true })` (1 SCH, 1 ATK, 1 hit point), as
+  "encounterDiscard" })`, or `{ cards }` for "that card" in Lilin Army's `forcedInterrupt(on.wouldBeDiscardedFromEncounterDeck(),
+  ..., instead(...))`, `gets(..., { setBase: true })` (1 SCH, 1 ATK, 1 hit point), as
   Ultron's Drones, and `"encounterDiscardBottom"` for a defeated one.
 
 ### What is not exact (engine gaps, for `game-rules-architect`)

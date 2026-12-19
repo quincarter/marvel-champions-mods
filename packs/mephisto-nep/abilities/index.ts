@@ -988,16 +988,16 @@ export default definePackAbilities({
   ),
   // Forced Interrupt: "When a card is discarded from the top of the encounter deck, put that card into play facedown,
   // engaged with you as a Lilin minion. (Limit once per player per round.)" Printed "Interrupt" in Neptune's file, a
-  // Forced Interrupt on bluefireF5ran's image and here (the owner's call until the author answers, #1552). The engine
-  // announces an encounter deck discard once the card is in the discard pile, so it is heard as a forced response that
-  // takes "that card" from there. "You" is the player resolving the effect that discarded it, else the first player (RRG
-  // 1.8 "First Player", p. 19; "You, Your", p. 49), and the limit is theirs. A used boost card is discarded from the enemy,
-  // not from the deck (RRG 1.8 "Boost", p. 11), so it is not heard. A card taken this way that a "discard until" effect
-  // was looking for no longer counts as found (the engine's reading, wave 7 Q32; #1552 owner question).
-  "x.mephisto-nep.46.forced-interrupt": forcedResponse(
-    on.discardedFromEncounterDeck(),
+  // Forced Interrupt on bluefireF5ran's image and here (the owner's call until the author answers, #1552). It replaces
+  // the discard: the card goes from the top of the encounter deck into play and is never discarded (RRG 1.8
+  // "Replacement Effect", p. 37), so a "discard until a Bargain attachment is discarded" that it takes keeps searching
+  // for the next one (#1552, reading A). "You" is the player resolving the effect that discards it, else the first
+  // player (RRG 1.8 "First Player", p. 19; "You, Your", p. 49), and the limit is theirs. A used boost card is discarded
+  // from the enemy, not from the deck (RRG 1.8 "Boost", p. 11), and a cost is not interrupted (RRG 1.8 "Cost", p. 13).
+  "x.mephisto-nep.46.forced-interrupt": forcedInterrupt(
+    on.wouldBeDiscardedFromEncounterDeck(),
     { limit: { count: 1, period: "round", per: "eventPlayer" } },
-    putIntoPlayFacedown(eventPlayer, AS_LILIN, 1, { cards: cards(eventTarget) }),
+    instead(putIntoPlayFacedown(you, AS_LILIN, 1, { cards: cards(eventTarget) })),
   ),
   // Forced Response: "After a facedown Lilin minion is defeated, place that card at the bottom of the encounter discard
   // pile." A defeated facedown encounter card goes to the encounter discard pile; this moves it to the bottom, so the
