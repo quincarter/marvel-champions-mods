@@ -10,11 +10,13 @@
 // repo, so they show as soon as the pack's folder is on main. A pack in its creator's own repo (a `repo:` entry) has
 // no pictures here and gets a section that links to its repo instead. A folder with a DRAFT file is left out.
 //
-// Which cards: up to SHOWCASE_SIZE pictures, one of each card type first, in an order that suits the pack's kind (a
-// hero pack leads with its identity and its player cards, a scenario with its villain and main scheme). Within a type
-// the lowest card number wins. Only a picture whose name is a card's id counts, so a card's back face (01b) or a
-// villain's later stage is not shown on its own; a pack with pictures but no card records (house rules that replace
-// base-game pictures) shows its first pictures. A pack with no pictures at all shows its cover.
+// Which cards: up to SHOWCASE_SIZE pictures. A hero pack leads with its hero card and a scenario with its villain, then
+// shows the pack's spotlight cards: the ones its entry lists under `showcase:` (card ids, in order), else picked from
+// the pack's own signature cards (a hero's: the cards whose aspect is that hero; a scenario's: the villain's own
+// encounter set, not its modular sets), one of each card type first, in an order that suits the kind. Within a type the
+// lowest card number wins. Only a picture whose name is a card's id counts, so a card's back face (01b) or a villain's
+// later stage is not shown on its own; a pack with pictures but no card records (house rules that replace base-game
+// pictures) shows its first pictures. A pack with no pictures at all shows its cover.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,14 +40,26 @@ const KINDS = [
 const PLAYER_TYPES = ["ally", "upgrade", "event", "support", "resource", "player_side_scheme"];
 const ENCOUNTER_TYPES = ["villain", "main_scheme", "minion", "side_scheme", "treachery", "attachment", "environment", "obligation"];
 const TYPE_ORDER = {
-  hero: ["hero_identity", ...PLAYER_TYPES, "obligation", "minion", "side_scheme", "treachery", "attachment"],
-  scenario: ENCOUNTER_TYPES,
+  hero: [...PLAYER_TYPES, "obligation", "minion", "side_scheme", "treachery", "attachment"],
+  scenario: ENCOUNTER_TYPES.filter((t) => t !== "villain"),
   "player-cards": [...PLAYER_TYPES, "obligation"],
 };
+// The card a hero or scenario pack leads with.
+const LEAD_TYPE = { hero: "hero_identity", scenario: "villain" };
+
+/** The pack's own signature cards, which spotlight cards are picked from: see the header. Empty when it can't tell. */
+export function signatureIds(kind, cards) {
+  const lead = cards.find((c) => c.type === LEAD_TYPE[kind]);
+  if (!lead) return new Set();
+  if (kind === "hero") return new Set(cards.filter((c) => c.aspect === `hero:${lead.id}`).map((c) => c.id));
+  const sets = new Set(lead.encounterSetIds ?? []);
+  return new Set(cards.filter((c) => c !== lead && (c.encounterSetIds ?? []).some((s) => sets.has(s))).map((c) => c.id));
+}
 
 /**
- * Top-level scalar fields of an entry's YAML (`id`, `path`, `repo`, `tag`, `creator`, `summary`, ...). Entries are
- * flat, written by hand or by describe.mjs: a value is plain, or a double-quoted (JSON) or single-quoted string.
+ * Top-level fields of an entry's YAML (`id`, `path`, `repo`, `tag`, `creator`, `summary`, `showcase`, ...). Entries
+ * are flat, written by hand or by describe.mjs: a value is plain, a double-quoted (JSON) or single-quoted string, or a
+ * one-line flow list (`[a, b]`), read as an array of plain items.
  */
 export function entryFields(text) {
   const fields = {};
@@ -61,6 +75,8 @@ export function entryFields(text) {
       value = end ? end[1].replace(/''/g, "'") : value;
     } else {
       value = value.replace(/\s+#.*$/, "").trim();
+      const list = /^\[(.*)\]$/.exec(value);
+      if (list) value = list[1].split(",").map((v) => v.trim().replace(/^(["'])(.*)\1$/, "$2")).filter(Boolean);
     }
     fields[m[1]] = value;
   }
@@ -79,25 +95,44 @@ export function pictureLanguage(langs, base) {
 
 /**
  * Picks the showcased pictures. `cards` are the pack's card records, `pictures` the picture file names in one
- * language folder. Returns `[{ file, name }]`, at most `size`.
+ * language folder, `spotlight` the card ids the entry's `showcase:` lists. Returns `[{ file, name }]`, at most
+ * `size`. Throws when `spotlight` names a card the pack has no picture of, so a typo can't go unnoticed.
  */
-export function pickShowcase(kind, cards, pictures, size = SHOWCASE_SIZE) {
+export function pickShowcase(kind, cards, pictures, { spotlight = [], size = SHOWCASE_SIZE } = {}) {
   const files = [...pictures].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const byId = new Map(cards.map((c) => [c.id, c]));
   const shown = files.filter((f) => byId.has(f.replace(/\.webp$/, ""))).map((f) => ({ file: f, card: byId.get(f.replace(/\.webp$/, "")) }));
   if (shown.length === 0) return files.slice(0, size).map((file) => ({ file, name: null }));
 
+  const picked = [];
+  const take = (item) => {
+    if (item && picked.length < size && !picked.includes(item)) picked.push(item);
+  };
+  take(shown.find((item) => item.card.type === LEAD_TYPE[kind]));
+  for (const id of spotlight) {
+    const item = shown.find((i) => i.card.id === id);
+    if (!item) throw new Error(`showcase: ${id} is not a card of this pack with a picture`);
+    take(item);
+  }
+  const signature = signatureIds(kind, cards);
+  const pool = shown.filter((item) => !picked.includes(item) && (signature.size === 0 || signature.has(item.card.id)));
+  const rest = shown.filter((item) => !picked.includes(item) && !pool.includes(item));
+  for (const items of [pool, rest]) fillByType(kind, items, picked, size);
+  return picked.map(({ file, card }) => ({ file, name: card.name }));
+}
+
+/** Adds `items` to `picked` one of each type at a time, in the kind's type order, until `picked` holds `size`. */
+function fillByType(kind, items, picked, size) {
   const order = TYPE_ORDER[kind] ?? [...PLAYER_TYPES, ...ENCOUNTER_TYPES];
   const rank = (type) => (order.includes(type) ? order.indexOf(type) : order.length);
   const groups = new Map();
-  for (const item of shown) {
+  for (const item of items) {
     const type = item.card.type;
     if (!groups.has(type)) groups.set(type, []);
     groups.get(type).push(item);
   }
   const types = [...groups.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   // One of each type, in order, then a second of each, until the showcase is full.
-  const picked = [];
   for (let round = 0; picked.length < size; round++) {
     let any = false;
     for (const type of types) {
@@ -109,7 +144,6 @@ export function pickShowcase(kind, cards, pictures, size = SHOWCASE_SIZE) {
     }
     if (!any) break;
   }
-  return picked.map(({ file, card }) => ({ file, name: card.name }));
 }
 
 /** Everything one pack's section needs, read from its entry and, for a pack kept here, its folder. */
@@ -131,7 +165,13 @@ export function readPack(root, entryFile) {
   if (langs.length > 0) {
     const lang = pictureLanguage(langs, pack.languages?.base);
     const files = readdirSync(join(cardsDir, lang)).filter((f) => f.endsWith(".webp"));
-    pictures = pickShowcase(pack.kind, cards, files).map((p) => ({ ...p, src: `${entry.path}/cards/${lang}/${p.file}` }));
+    let spotlight = entry.showcase ?? [];
+    if (!Array.isArray(spotlight)) spotlight = [spotlight];
+    try {
+      pictures = pickShowcase(pack.kind, cards, files, { spotlight }).map((p) => ({ ...p, src: `${entry.path}/cards/${lang}/${p.file}` }));
+    } catch (error) {
+      throw new Error(`packs/${entryFile}: ${error.message}`);
+    }
   }
   if (pictures.length === 0 && pack.cover && existsSync(join(dir, pack.cover))) {
     pictures = [{ src: `${entry.path}/${pack.cover}`, name: `${pack.name} cover` }];

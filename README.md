@@ -86,7 +86,7 @@ there rebuilds and re-checks every pack kept here. The game's release workflow o
 to npm, and moves that same pull request to a newer version published before it is merged. Merge it on its own and
 let its publish finish before merging the next change. A change to a pack's folder is checked and, once merged,
 published like any other entry: bump the pack's `version` in its `pack.json`, since published versions are
-immutable. A folder with a `DRAFT` file in it is not built or published; leave its entry out until it is ready. After adding a pack, or changing its cards or its entry's `summary`, run `npm run readme` to refresh its section in [Packs in the store](#packs-in-the-store); the Script tests workflow fails while that section is out of date.
+immutable. A folder with a `DRAFT` file in it is not built or published; leave its entry out until it is ready. After adding a pack, or changing its cards or its entry's `summary`, run `npm run readme` to refresh its section in [Packs in the store](#packs-in-the-store); to choose the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in order; the Script tests workflow fails while that section is out of date.
 
 **Editors.** A `path` entry may list GitHub logins under `editors:` (`editors: [someone]`): people who curate that
 pack without write access to this repo. The check's gate (`scripts/pr-gate.mjs`) lets an editor's fork pull request
@@ -426,8 +426,8 @@ Scenario · by DesignHacker · [source](packs/ff-namor-dh)
 <p>
   <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.01.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.01.webp" alt="Namor" title="Namor" height="220"></a>
   <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.04a.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.04a.webp" alt="The Briny Deep" title="The Briny Deep" height="220"></a>
-  <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.13.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.13.webp" alt="War Sharks" title="War Sharks" height="220"></a>
   <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.07.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.07.webp" alt="Imperius Rex!" title="Imperius Rex!" height="220"></a>
+  <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.05.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.05.webp" alt="Atlantean Skin" title="Atlantean Skin" height="220"></a>
 </p>
 
 ### FF Campaign 2: Mole Man (ff-mole-man-dh)
@@ -493,8 +493,8 @@ Scenario · by Neptune (Typhon00) · [source](packs/mephisto-nep)
 <p>
   <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.01.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.01.webp" alt="Mephisto" title="Mephisto" height="220"></a>
   <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.02a.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.02a.webp" alt="Battle for the Soul" title="Battle for the Soul" height="220"></a>
-  <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.22.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.22.webp" alt="Blackheart" title="Blackheart" height="220"></a>
   <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.12.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.12.webp" alt="Aid the Condemned" title="Aid the Condemned" height="220"></a>
+  <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.16.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.16.webp" alt="Alter the Deal" title="Alter the Deal" height="220"></a>
 </p>
 
 ### The Punisher (punisher-pk)

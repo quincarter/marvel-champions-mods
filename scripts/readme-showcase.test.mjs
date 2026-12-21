@@ -141,3 +141,57 @@ test("renderShowcase gives every published entry a section, with pictures, links
   assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Campaigns:\*\* /);
   assert.match(out, /## Other packs/);
 });
+
+test("pickShowcase leads with the hero, then only the hero's own cards while there are enough", () => {
+  const hero = "x.h.01a";
+  const sig = (id, type, name) => ({ ...card(id, type, name), aspect: `hero:${hero}` });
+  const cards = [
+    card(hero, "hero_identity", "Hero"),
+    card("x.h.02", "minion", "Nemesis Goon"),
+    card("x.h.03", "ally", "Basic Pal"),
+    sig("x.h.04", "event", "Signature Bam"),
+    sig("x.h.05", "upgrade", "Signature Gear"),
+    sig("x.h.06", "support", "Signature Base"),
+  ];
+  const pictures = cards.map((c) => `${c.id}.webp`);
+  assert.deepEqual(
+    pickShowcase("hero", cards, pictures).map((p) => p.name),
+    ["Hero", "Signature Gear", "Signature Bam", "Signature Base"],
+  );
+  // With fewer signature cards than the showcase holds, the rest come from the other cards.
+  assert.deepEqual(
+    pickShowcase("hero", cards.slice(0, 4), pictures).map((p) => p.name),
+    ["Hero", "Signature Bam", "Basic Pal", "Nemesis Goon"],
+  );
+});
+
+test("pickShowcase leads with the villain, then the villain's own encounter set before its modular sets", () => {
+  const set = (id, type, sets) => ({ ...card(id, type), encounterSetIds: sets });
+  const cards = [
+    set("x.v.01", "villain", ["main"]),
+    set("x.v.02a", "main_scheme", ["main"]),
+    set("x.v.03", "minion", ["modular"]),
+    set("x.v.04", "treachery", ["main"]),
+    set("x.v.05", "side_scheme", ["modular"]),
+    set("x.v.06", "minion", ["main"]),
+  ];
+  assert.deepEqual(
+    pickShowcase("scenario", cards, cards.map((c) => `${c.id}.webp`)).map((p) => p.file),
+    ["x.v.01.webp", "x.v.02a.webp", "x.v.06.webp", "x.v.04.webp"],
+  );
+});
+
+test("pickShowcase shows the entry's showcase cards after the lead, in order, and refuses one it can't show", () => {
+  const cards = [card("x.p.01a", "hero_identity", "Hero"), card("x.p.02", "ally", "A"), card("x.p.03", "event", "B"), card("x.p.04", "event", "C")];
+  const pictures = cards.map((c) => `${c.id}.webp`);
+  assert.deepEqual(
+    pickShowcase("hero", cards, pictures, { spotlight: ["x.p.04", "x.p.03"] }).map((p) => p.name),
+    ["Hero", "C", "B", "A"],
+  );
+  assert.throws(() => pickShowcase("hero", cards, pictures, { spotlight: ["x.p.99"] }), /x\.p\.99 is not a card of this pack/);
+});
+
+test("entryFields reads a one-line flow list as an array", () => {
+  assert.deepEqual(entryFields('showcase: [x.p.04, "x.p.03"] # spotlight\n').showcase, ["x.p.04", "x.p.03"]);
+  assert.deepEqual(entryFields("tags: [hero]\n").tags, ["hero"]);
+});
