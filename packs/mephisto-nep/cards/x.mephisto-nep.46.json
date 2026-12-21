@@ -1,0 +1,29 @@
+{
+  "id": "x.mephisto-nep.46",
+  "type": "environment",
+  "name": "Lilin Army",
+  "setCode": "mephisto-nep",
+  "cycleId": "mephisto-nep",
+  "collectorNumber": "MoD3/6",
+  "quantityInSet": 1,
+  "unique": false,
+  "encounterSetIds": ["mephisto-nep-mother-of-demons"],
+  "boostIcons": 0,
+  "traits": [],
+  "keywords": [],
+  "text": {
+    "printed": "Each facedown Lilin minion engaged with a player has a base SCH of 1, a base ATK of 1, and a base hit points of 1.\nForced Interrupt: When a card is discarded from the top of the encounter deck, put that card into play facedown, engaged with you as a Lilin minion. (Limit once per player per round.)\nForced Response: After a facedown Lilin minion is defeated, place that card at the bottom of the encounter discard pile.",
+    "current": "Each facedown Lilin minion engaged with a player has a base SCH of 1, a base ATK of 1, and a base hit points of 1.\nForced Interrupt: When a card is discarded from the top of the encounter deck, put that card into play facedown, engaged with you as a Lilin minion. (Limit once per player per round.)\nForced Response: After a facedown Lilin minion is defeated, place that card at the bottom of the encounter discard pile."
+  },
+  "abilities": [
+    {
+      "id": "x.mephisto-nep.46.lilin-army-constant"
+    },
+    {
+      "id": "x.mephisto-nep.46.forced-interrupt"
+    },
+    {
+      "id": "x.mephisto-nep.46.forced-response"
+    }
+  ]
+}

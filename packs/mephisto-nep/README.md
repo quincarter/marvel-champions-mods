@@ -10,14 +10,16 @@ and is unconfirmed; "Rules readings and open questions" below lists the calls ma
 
 ## Source layout
 
-`pack.json`, `cards/*.json`, `encounter-sets/`, `scenarios/` and `abilities/index.ts` are in git. The pictures
-(`cards/en/`, `cards/es/`, `alt-art/en/`, `alt-art/es/`) are not: `.gitignore` leaves them out, and they ship in the content repo's release bundles
-(a `pack-art` bundle, to be made). For a local build, unzip the author's download and run
-`sh fetch-art.sh "<path>/Mephisto/Mephisto"` (it calls `convert-art.cjs`: WebP, 900 px on the long side, quality 85,
-landscape cards turned upright). The author distributes the pack in the community Discord; there is no public repository
-to clone. The Spanish pictures (`cards/es/`, `alt-art/es/`) are Francisco Merchán's, curated by BluefireF5ran: plain
-`sh fetch-art.sh` fetches them from his repository at the pinned commit (the English pictures stay from the author's
-download). Without the pictures `mc-pack build` fails on `altArt`; `mc-pack validate` does not need them.
+`pack.json`, `cards/*.json`, `encounter-sets/`, `scenarios/`, `abilities/index.ts` and the pictures (`cards/en/`,
+`cards/es/`, `alt-art/en/`, `alt-art/es/`, `art/`, `cover.webp`) are all in git. `fetch-art.sh` only regenerates the
+pictures from their sources: with the author's download unzipped, `sh fetch-art.sh "<path>/Mephisto/Mephisto"` (it
+calls `convert-art.cjs`: WebP, 900 px on the long side, quality 85, landscape cards turned upright). The author
+distributes the pack in the community Discord; there is no public repository to clone. The Spanish pictures
+(`cards/es/`, `alt-art/es/`) are Francisco Merchán's, curated by BluefireF5ran: plain `sh fetch-art.sh` fetches them
+from his repository at the pinned commit (the English pictures stay from the author's download). That commit predates
+1.2.6, whose pictures (English and Spanish, by BluefireF5ran) are only in this folder: rerunning the script brings back
+the old faces of the changed cards. Without the pictures `mc-pack build` fails on `altArt`; `mc-pack validate` does not
+need them.
 
 ### Picture names
 
@@ -52,14 +54,15 @@ Mephisto on the phone, chosen by the maintainer (pack 1.2.0), cropped to a portr
 | Set (encounter set id)                      | Records | Printed cards | Codes                             |
 | ------------------------------------------- | ------- | ------------- | --------------------------------- |
 | Mephisto (`mephisto-nep-mephisto`)          | 21      | 28            | `01`, `02a`, `03a`, `04` ... `21` |
-| Blackheart (`mephisto-nep-blackheart`)      | 4       | 5             | `22` ... `25`                     |
+| Blackheart (`mephisto-nep-blackheart`)      | 5       | 6             | `22` ... `25`, `45`               |
 | Corruptive Offers (`...-corruptive-offers`) | 5       | 6             | `26` ... `30`                     |
 | Damned (`mephisto-nep-damned`)              | 10      | 12            | `31` ... `40`                     |
-| Mother of Demons (`...-mother-of-demons`)   | 4       | 5             | `41` ... `44`                     |
-| **Total**                                   | **44**  | **56**        | (+ 8 base-card alt-art pictures)  |
+| Mother of Demons (`...-mother-of-demons`)   | 5       | 6             | `41` ... `44`, `46`               |
+| **Total**                                   | **46**  | **58**        | (+ 8 base-card alt-art pictures)  |
 
-(The pack box says "70-card scenario pack": 56 printed cards, the 10 Standard/Expert cards and the four double-sided
-cards' second faces come to 70.)
+(The pack box says "70-card scenario pack": before 1.2.6, its 56 printed cards, the 10 Standard/Expert cards and the
+four double-sided cards' second faces (the three main scheme stages and Hell) came to 70. 1.2.6 adds two printed cards,
+Treacherous Heir and Lilin Army: 58 + 10 + 4 = 72.)
 
 ### Neptune's printed code to pack code
 
@@ -77,16 +80,17 @@ cards' second faces come to 70.)
 | `19`      | (24/28), (25/28) Infernal Temper x2      | `35`      | (6/12) Harmony Demon                          |
 | `20`      | (26/28), (27/28) Meager Request x2       | `36`      | (7/12), (8/12) Human Demon x2                 |
 | `21`      | (28/28) Rewrite History                  | `37`      | (9/12) Demonized                              |
-| `22`      | Blackheart (1/5) Blackheart              | `38`      | (10/12) Dark Lord's Tactics                   |
-| `23`      | (2/5) Prince's Offer                     | `39`      | (11/12) Hell's Legions                        |
-| `24`      | (3/5) Black-Hearted                      | `40`      | (12/12) Condemned Soul Portal                 |
-| `25`      | (4/5), (5/5) Sinful Ambitions x2         | `41`      | Mother of Demons (1/5) Lilith                 |
-|           |                                          | `42`      | (2/5) Call of the Demoness                    |
-|           |                                          | `43`      | (3/5) Lilin Remaking                          |
-|           |                                          | `44`      | (4/5), (5/5) Spawn Magic x2                   |
+| `22`      | Blackheart (1/6) Blackheart              | `38`      | (10/12) Dark Lord's Tactics                   |
+| `23`      | (2/6) Prince's Offer                     | `39`      | (11/12) Hell's Legions                        |
+| `24`      | (3/6) Black-Hearted                      | `40`      | (12/12) Condemned Soul Portal                 |
+| `45`      | (4/6) Treacherous Heir                   | `41`      | Mother of Demons (1/6) Lilith                 |
+| `25`      | (5/6), (6/6) Sinful Ambitions x2         | `42`      | (2/6) Call of the Demoness                    |
+|           |                                          | `46`      | (3/6) Lilin Army                              |
+|           |                                          | `43`      | (4/6) Lilin Remaking                          |
+|           |                                          | `44`      | (5/6), (6/6) Spawn Magic x2                   |
 
 The creator's own file codes (`(B01)`, `(CO05)`, `(D03)`, `(MoD04)`, `(S01)`, `(E01)`) and the printed "n/N" numbers
-are kept in each record's `collectorNumber` ("B1/5", "CO5/6, CO6/6", "D3/12, D4/12"). Standard files `(S01)`-`(S07)`
+are kept in each record's `collectorNumber` ("B1/6", "CO5/6, CO6/6", "D3/12, D4/12"). Standard files `(S01)`-`(S07)`
 and Expert files `(E01)`-`(E03)` are the alt-art above.
 
 ## The scenario (`scenarios/mephisto-nep-mephisto.json`)
@@ -104,13 +108,14 @@ From the insert ("Mephisto Scenario", front) and the stage 1A card, "Contents":
   at 1. "Mother of Demons and Corruptive Bargains modular sets can be removed from this scenario and/or added to other
   scenarios using the scenario customization rules."
 - **Setup (stage 1A):** "Put the Hell Lord attachment aside, out of play. Put the Gateway to Corruption environment
-  into play. Create the "Damnation" game area (see insert for details)." The Gateway environment has Setup and Permanent.
-  The scenario record carries `setAsideCardIds` (Hell Lord) and the Gateway enters play through its Setup keyword, so only creating the Damnation game area is left for the `02a.setup` ability.
+  into play. Create the "Damnation" game area (see insert for details)." The Gateway environment has Setup and
+  Permanent. The scenario record carries `setAsideCardIds` (Hell Lord) and the Gateway enters play through its Setup
+  keyword, so only creating the Damnation game area is left for the `02a.setup` ability.
 - **Villain phase / rounds:** as the base game. Stage 2A (Fiendish Investment) and 3A (Hellbound Obsession) are the
   entry text of the stage; 3A "flip the Gateway to Corruption environment to reveal the Hell environment".
 - **Win/lose:** the players lose at the end of stage 3B ("If this stage is completed, the players lose the game"), or
-  when Damnation holds 10 cards per hero. "If there is no threat here (stage 3B), the players win the game." (Stages 1B and
-  2B print neither; the stage advances when its threat is completed, as in the base game.)
+  when Damnation holds 10 cards per hero. "If there is no threat here (stage 3B), the players win the game." (Stages
+  1B and 2B print neither; the stage advances when its threat is completed, as in the base game.)
 
 Stage threat (read from the cards, per hero): 1B target 6, starts 2; 2B target 9, starts 3; 3B target 18, starts 9;
 +1 acceleration per hero on each. See TRANSCRIPTION.md for the reading of the start/acceleration box.
@@ -186,10 +191,11 @@ deck" (any effect, including Corruptive Offers' and Soul Gambling's) goes to Dam
 Blackheart and Lilith "each have their own Bargain attachment ... to sway you to their side and oppose Mephisto's
 desire for your soul. Their Bargain attachments will reveal these minions when discarded". Blackheart can discard
 Bargain attachments or shuffle them back into the deck "in exchange for remaining in play"; his Bargain (Black-Hearted)
-lets you manipulate the encounter deck at the start of the villain phase, provided it is the only Bargain attachment you
-control. Lilith uses her magic to form an army of Mystic minions, converting cards in the discard pile into facedown
-Mystic minions; her Bargain (Lilin Remaking) turns your identity into a Mystic character (villainous, retaliate 2) and
-blanks your text box except for traits.
+lets you manipulate the encounter deck at the start of the villain phase (since 1.2.6 with any number of Bargain
+attachments). Lilith uses her magic to form an army of **Lilin** minions (Mystic before 1.2.6), converting cards in the
+**encounter** discard pile into facedown Lilin minions; her Bargain (Lilin Remaking) turns your identity into a Mystic
+and Lilin character (villainous, retaliate 2) and blanks your text box except for traits. (The insert predates 1.2.6;
+see "Neptune's new version" below.)
 
 ### Corruptive Offers
 
@@ -223,7 +229,9 @@ his own files; the card text here stays as printed until he releases them, but t
 - **Devil's Pacts catches every activation against you**, as printed (intended). Built so.
 - **Exposing Intentions' extra card does not retrigger it** (the loop fix). Built so (item 8).
 - **Corruptive Offers: "After your turn begins", no exhaust cost.** Built so (item 6).
-- **Call of the Demoness: a defeated facedown Mystic minion goes to its owner's discard pile.** Built so (tested).
+- **Call of the Demoness: a defeated facedown Mystic minion goes to its owner's discard pile.** Superseded by 1.2.6:
+  Call of the Demoness no longer has that text; Lilin Army's Forced Response puts a defeated facedown Lilin minion at
+  the bottom of the encounter discard pile (built so, tested).
 - **Slothful Endurance: DEF doubled, and an attack that would deal less than that DEF deals no damage** (all prevented).
   Changed in 1.1.1; before, such damage was raised up to the DEF. Read as a forced interrupt over the amount about to
   be dealt (before a tough status card), so an attack of 6 or more goes through as it is. The author's reading of the
@@ -265,16 +273,16 @@ Answered by default (the owner's calls for the first build; each can change with
 
 Raised by the scripting pass (the author's or the owner's answer is wanted; the default is what is built):
 
-6. **The Corruptive Offers' "Response: Discard this card -> set-aside X[per_hero] cards ..." has no triggering
-   condition printed** (checked against the card picture). Built as the Bargain family's response (the insert: "Bargain
-   can be discarded at the start of your turn"): after your turn begins. Alternatives: an Action. Recommended: keep the
-   turn-start timing. The discard is the last effect rather than a cost, because a discarded card's counters are gone
+6. **The Corruptive Offers' "Response: Discard this card -> set-aside X[per_hero] cards ..." had no triggering
+   condition printed** before 1.2.6; 1.2.6 prints it, "After your turn begins" (the author's ruling of 2026-11-13, and
+   what was built). The discard is the last effect rather than a cost, because a discarded card's counters are gone
    before X can be read.
-7. **Culling the Damned: "Forced Interrupt: After a Mystic minion is defeated"** mixes the words. Built as a Forced
-   Response ("after").
-8. **Exposing Intentions: "Forced Interrupt: When a card is put into Damnation ... put 1 additional card".** The engine
-   announces `cardPutIntoScenarioArea` once the card has moved, so it is heard as a Forced Response; the additional card
-   does not chain. The outcome (1 extra card per card put in) is the same.
+7. **Culling the Damned: "Forced Interrupt: After a Mystic minion is defeated"** mixed the words before 1.2.6, and was
+   built as a Forced Response ("after"). 1.2.6 prints "Forced Response".
+8. **Exposing Intentions (1.2.6): "Forced Interrupt: When 1 or more cards are put into Damnation from a player's deck,
+   put 1 additional card ... (Limit once per round per player.)"** One extra card per batch, not one per card. The
+   engine announces `cardPutIntoScenarioArea` once the card has moved, so it is heard as a Forced Response; the first
+   card of a batch uses the round's limit of the player whose deck it came from, and the additional card does not chain.
 9. **"You control a Bargain attachment" is "is attached to your identity".** An encounter attachment is controlled by
    no player (RRG "Attachment", p. 8), so costs that discard "a card you control" cannot pick it: Blackheart's Action
    picks it as the cost (`chooseTargetCost`) and discards it as its first effect.
@@ -287,10 +295,8 @@ Raised by the scripting pass (the author's or the owner's answer is wanted; the 
     sum being +N to that use.
 12. **Gluttonous Restoration's "may discard any number of status cards"** is a keep/discard prompt for each status the
     identity holds.
-13. **Lilin Remaking, "she cannot activate against you"** is a Forced Interrupt of the attachment that cancels
-    Lilith's activation when it is against the attachment's player (`x.mephisto-nep.43.lilin-remaking-forced-interrupt`,
-    a new ability id on the card record), so she still activates against the other players. "You cannot attack
-    Lilith" is a `cannotAttack` rule on the host. "Lillith" is Lilith.
+13. *(Retired in 1.2.6: Lilin Remaking no longer says "You cannot attack Lilith and she cannot activate against you",
+    and its `lilin-remaking-forced-interrupt` ability is gone.)*
 14. **Condemned Soul Portal's "printed non-Elite Mystic minion"** is an encounter-controlled, faceup Mystic minion
     without the Elite trait: a facedown player card and an ally treated as a minion (Demonized) are not printed minions.
 15. **Demonized has no data host.** Its record's `attachesTo: ally` is removed: its own When Revealed discards from the
@@ -302,11 +308,41 @@ Raised by the scripting pass (the author's or the owner's answer is wanted; the 
 17. **Soul Gambling's "Otherwise, this card gains surge"** is read as: no Bargain attachment in play holds a corrupt
     counter. Its Boost places a corrupt counter on any Bargain attachment you control, whatever its set.
 
+## Neptune's new version (pack 1.2.6, issue #1552)
+
+Neptune released a new version on 2026-11-25; bluefireF5ran compared it with 1.2.5 card by card (game repo issue #1552)
+and supplied the pictures (registry PR #163 and the two new cards). What changed in play:
+
+- **Blackheart (6 cards).** Prince's Offer is not unique, and the player who defeated it chooses: find Black-Hearted and
+  attach it to their identity, or find and reveal Blackheart. Black-Hearted's interrupt is forced, works with any number
+  of Bargains, can discard (you order the 3 cards, then pick how many to discard from the top) and heals all damage from
+  Blackheart. New **Treacherous Heir** (`45`): attaches to Blackheart (+1 SCH, his attacks gain piercing); if you control
+  Black-Hearted when he activates against you, he attacks the villain instead (+1 ATK), then Treacherous Heir is
+  discarded and the villain attacks him (with a boost card: RRG 1.8 "Activation", p. 6). Sinful Ambitions' new wording:
+  declining is surge as before, but with no Bargain you may still give Blackheart a tough status card instead of surge
+  (RRG 1.8 "And", p. 7, "Otherwise", p. 31).
+- **Mother of Demons (6 cards).** The facedown minions are **Lilin** (not Mystic), from the **encounter** discard pile.
+  Lilith loses steady, cannot be defeated while a Lilin character is in play (Lilin Remaking makes your identity one),
+  and her activations against you become a Lilin minion while Lilin Army is in play. Call of the Demoness (3 threat,
+  hazard) finds Lilith, puts Lilin Army into play and has Lilith activate against you. New **Lilin Army** (`46`,
+  environment): the 1/1/1 rule, a card about to be discarded from the top of the encounter deck becomes a Lilin minion
+  engaged with the player resolving the discard (else the first player; once per player per round), and a defeated
+  Lilin goes to the bottom of the encounter discard pile. Lilin Remaking adds the Lilin trait and drops its Lilith
+  clauses. Spawn Magic takes 2 Lilin from the encounter discard pile, or deals you a facedown encounter card; no Boost.
+- **Mephisto.** Exposing Intentions puts 1 extra card per batch (limit once per round per player). Hell's end-of-round
+  token is a Forced Interrupt.
+- Text only: the Corruptive Offers print "After your turn begins", Culling the Damned prints "Forced Response",
+  Demonic Fury prints "(Shuffle.)", Human Demon "engaged with you", Soul Gambling and Condemned Soul Portal print the
+  surge condition the scripts already read.
+
+Open: Lilin Army prints "Interrupt" in Neptune's file and "Forced Interrupt" on bluefireF5ran's picture; built forced
+until Neptune answers. Lilin Army replaces the discard, so the card it takes was never discarded: a "discard until a
+Bargain attachment is discarded" effect that it takes keeps searching for the next one.
+
 ## Scripting notes
 
-All 108 ability ids are scripted in `abilities/index.ts` (the 107 of the stub plus
-`x.mephisto-nep.43.lilin-remaking-forced-interrupt`); there is no bespoke engine code for a card. The Damnation
-machinery uses the engine primitives added for this pack (`engine-only-features.ts` shows each):
+All 114 ability ids (1.2.6) are scripted in `abilities/index.ts`; there is no bespoke engine code for a card. The
+Damnation machinery uses the engine primitives added for this pack (`engine-only-features.ts` shows each):
 
 - Damnation: `createScenarioArea` in 1A's Setup; `moveCards(..., { scenarioArea }, undefined, { facedown: true })`;
   `scenarioArea(name, filter, { random })` and `scenarioAreaCount`; `setAsideDestination` on both faces of the Gateway;
@@ -314,9 +350,12 @@ machinery uses the engine primitives added for this pack (`engine-only-features.
 - Hidden Clause: `tagged("hiddenClause", ...)` on each B stage, resolved by `resolveTagged` from the turn-end Forced
   Response (once per Bargain attachment) and from Alter the Deal, Dark Compulsions and Meager Request.
 - Bargain Response: `enemyActivates(theVillain, { against: you, boostCards: self })`; the sins' constants:
-  `doubleStat`, a forced interrupt on the attack's damage (Slothful Endurance), `resourcesGeneratedAsWild`, `gets("handSize")`, `ignores`.
-- Lilith's and Call of the Demoness's facedown Mystic minions: `putIntoPlayFacedown(..., { from: "discard" })` and
-  `gets(..., { setBase: true })` (1 SCH, 1 ATK, 1 hit point), as Ultron's Drones.
+  `doubleStat`, a forced interrupt on the attack's damage (Slothful Endurance), `resourcesGeneratedAsWild`,
+  `gets("handSize")`, `ignores`.
+- Lilith's, Spawn Magic's and Lilin Army's facedown Lilin minions (1.2.6):
+  `putIntoPlayFacedown(..., { from: "encounterDiscard" })`, or `{ cards }` for "that card" in Lilin Army's
+  `forcedInterrupt(on.wouldBeDiscardedFromEncounterDeck(), ..., instead(...))`, `gets(..., { setBase: true })` (1 SCH,
+  1 ATK, 1 hit point), as Ultron's Drones, and `"encounterDiscardBottom"` for a defeated one.
 
 ### What is not exact (engine gaps, for `game-rules-architect`)
 
@@ -331,8 +370,10 @@ machinery uses the engine primitives added for this pack (`engine-only-features.
 a Bargain accepted and refused; Hidden Clause at the end of the turn per Bargain (and 3 per hero on stage 3B); Devil's
 Pacts (heal, or threat when there is nothing to heal); the Damnation loss at 10 per hero (1 and 2 heroes); Gateway's
 set-aside redirect; stage 3B win and loss; Fiendish Investment; Gateway to Hell with its acceleration token; Slothful
-Endurance's threshold (attacks below the doubled DEF are prevented); Famished Power with and without Shackled Wrath; the facedown Mystic minions (1/1/1, Spawn Magic);
-Hell Lord's damage reduction and recovery; Alter the Deal, Dark Compulsions, Hotel Inferno, Culling the Damned, Exposing
-Intentions; Blackheart's Action and Boost (an attack and a scheme cancelled, and declined); Lilin Remaking; the turn-start Responses; Deathless Persistence; Demon
+Endurance's threshold (attacks below the doubled DEF are prevented); Famished Power with and without Shackled Wrath;
+the 1.2.6 facedown Lilin minions (Lilith, Lilin Army, Spawn Magic); Hell Lord's damage reduction and recovery; Alter
+the Deal, Dark Compulsions, Hotel Inferno, Culling the Damned, Exposing Intentions; Blackheart's Action and Boost (an
+attack and a scheme cancelled, and declined); Lilin Remaking; the turn-start Responses; Deathless Persistence; Demon
 Amalgam; Demonized; Lusting Existence; Condemned Soul Portal; and every encounter card revealed in hero and alter-ego
-form with and without a Bargain attachment. `mc-pack test` plays the scenario (standard and expert) and every modular set.
+form with and without a Bargain attachment. `mc-pack test` plays the scenario (standard and expert) and every modular
+set.

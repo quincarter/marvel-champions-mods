@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# Rebuilds the pack's pictures (cards/<lang>/ and alt-art/<lang>/) for a local build. They are not in git
-# (.gitignore); the pack-art bundle in the content repo's releases carries them.
+# Rebuilds the pack's pictures (cards/<lang>/ and alt-art/<lang>/) and the store cover. The pictures are kept in git
+# in this folder; run this only to regenerate them from their sources.
 #
 #   sh fetch-art.sh                          Spanish card faces and the Spanish Standard/Expert art, fetched from the
 #                                            curated source repository at the commit below.
@@ -13,6 +13,10 @@
 # so only the Spanish pictures are taken from it.
 set -eu
 REPO=https://github.com/bluefireF5ran/mc-digital-custom-packs
+# Pinned before Neptune's 1.2.6: no commit of the curated repository has the 1.2.6 Spanish pictures yet (checked
+# 2026-12-21, main at 97d2ad0). Those come from this pack's own folder (registry PRs #163 and #164), so rerunning this
+# brings back the old faces of the cards 1.2.6 changed and writes none for Treacherous Heir (45) or Lilin Army (46);
+# the map below is the old numbering (b04 = Sinful Ambitions, mod03/mod04 = Lilin Remaking/Spawn Magic).
 COMMIT=29217b40ea4cbe8803dce0d4e335fa39089a24e1
 HERE=$(cd "$(dirname "$0")" && pwd)
 
@@ -22,7 +26,7 @@ fi
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-# The store cover (pack.json "cover", git-ignored like the pictures), from the commit that added the curated
+# The store cover (pack.json "cover", kept in git like the pictures), from the commit that added the curated
 # covers: a blob-less fetch, then just that one file.
 COVER_COMMIT=a51e50da556ece0b0fe9a75848320416b8794cef
 git init --quiet "$TMP/cover"

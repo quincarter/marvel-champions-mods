@@ -68,7 +68,10 @@ const B = [
   ["22", "(B01) Blackheart", "p"],
   ["23", "(B02) Prince's Offer", "l"],
   ["24", "(B03) Black-Hearted", "p"],
-  ["25", "(B04) Sinful Ambitions", "p"],
+  // 1.2.6 numbering (B1/6..B6/6): Treacherous Heir is B4, Sinful Ambitions B5/B6. The file names of the new version
+  // are inferred from the earlier ones (its download was not checked here): a missing file stops the script.
+  ["45", "(B04) Treacherous Heir", "p"],
+  ["25", "(B05) Sinful Ambitions", "p"],
 ].map(([c, n, k]) => [bh + n, c, k]);
 const C = [
   ["26", "(CO01) Deathless Persistence"],
@@ -89,11 +92,14 @@ const D = [
   ["39", "(D11) Hell's Legions", "l"],
   ["40", "(D12) Condemned Soul Portal", "p"],
 ].map(([c, n, k]) => [da + n, c, k]);
+// 1.2.6 numbering (MoD1/6..MoD6/6): Lilin Army is MoD3, Lilin Remaking MoD4, Spawn Magic MoD5/MoD6 (file names
+// inferred from the earlier ones, as for Blackheart).
 const M = [
   ["41", "(MoD01) Lilith", "p"],
   ["42", "(MoD02) Call of the Demoness", "l"],
-  ["43", "(MoD03) Lilin Remaking", "p"],
-  ["44", "(MoD04) Spawn Magic", "p"],
+  ["46", "(MoD03) Lilin Army", "p"],
+  ["43", "(MoD04) Lilin Remaking", "p"],
+  ["44", "(MoD05) Spawn Magic", "p"],
 ].map(([c, n, k]) => [md + n, c, k]);
 const jobs = [...L, ...B, ...C, ...D, ...M].map(([s, c, k]) => [s, "cards/en/" + P + c + ".webp", k]);
 const A = [

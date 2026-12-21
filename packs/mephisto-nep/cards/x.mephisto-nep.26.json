@@ -16,8 +16,8 @@
     }
   ],
   "text": {
-    "printed": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When a character you control would be defeated, place 1 corrupt counter here → heal 1 damage from that character instead.\nResponse: Discard this card → set-aside X[per_hero] cards from the top of your deck facedown, where X is equal to the number of corrupt counters here.",
-    "current": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When a character you control would be defeated, place 1 corrupt counter here → heal 1 damage from that character instead.\nResponse: Discard this card → set-aside X[per_hero] cards from the top of your deck facedown, where X is equal to the number of corrupt counters here."
+    "printed": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When a character you control would be defeated, place 1 corrupt counter here → heal 1 damage from that character instead.\nResponse: After your turn begins, discard this card → set-aside X[per_hero] cards from the top of your deck facedown, where X is equal to the number of corrupt counters here.",
+    "current": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When a character you control would be defeated, place 1 corrupt counter here → heal 1 damage from that character instead.\nResponse: After your turn begins, discard this card → set-aside X[per_hero] cards from the top of your deck facedown, where X is equal to the number of corrupt counters here."
   },
   "abilities": [
     {
