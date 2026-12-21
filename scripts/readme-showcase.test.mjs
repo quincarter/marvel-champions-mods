@@ -290,3 +290,18 @@ test("run refuses an argument it doesn't know instead of rewriting every README"
   assert.match(logs[0], /unknown argument --chek/);
   assert.ok(!existsSync(join(root, "packs", "zed-hero", "README.md")), "nothing was written");
 });
+
+test("placeShowcase skips a # line inside a code fence, and names markers out of order", () => {
+  const block = `${START}\nnew\n${END}`;
+  const readme = "Intro.\n\n```sh\n# a comment\nnpm ci\n```\n\n# Title\n\nText.\n";
+  assert.equal(placeShowcase(readme, block, "T"), `Intro.\n\n\`\`\`sh\n# a comment\nnpm ci\n\`\`\`\n\n# Title\n\n${block}\n\nText.\n`);
+  assert.equal(placeShowcase("Intro.\n\n```sh\n# only a comment\n```\n", block, "T"), `${block}\n\nIntro.\n\n\`\`\`sh\n# only a comment\n\`\`\`\n`);
+  assert.throws(() => placeShowcase(`# T\n${END}\n${START}\n`, block, "T"), /out of order/);
+});
+
+test("run --pack refuses a pack it has no showcase for, such as a draft", () => {
+  const root = fixture();
+  const logs = [];
+  assert.equal(run(root, ["--pack", "half-done"], (l) => logs.push(l)), 1);
+  assert.match(logs[0], /packs\/half-done\.yaml: has no showcase to write/);
+});

@@ -238,10 +238,21 @@ export function placeShowcase(readme, block, name) {
   const start = readme.indexOf(START.slice(0, START.indexOf(" (")));
   const end = readme.indexOf(END);
   if (start >= 0 && end > start) return readme.slice(0, start) + block + readme.slice(end + END.length);
+  if (start >= 0 && end >= 0) throw new Error("has its showcase markers out of order; remove them and rerun");
   if (start >= 0 || end >= 0) throw new Error("has only one of the showcase markers; remove it and rerun");
-  const title = /^# .*$/m.exec(readme);
-  if (!title) return `${block}\n\n${readme}`;
-  const at = title.index + title[0].length;
+  // The first `# ` title outside a code fence (a `# comment` in a shell block is not one).
+  let at = -1;
+  let fenced = false;
+  let offset = 0;
+  for (const line of readme.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    else if (!fenced && line.startsWith("# ")) {
+      at = offset + line.length;
+      break;
+    }
+    offset += line.length + 1;
+  }
+  if (at < 0) return `${block}\n\n${readme}`;
   return `${readme.slice(0, at)}\n\n${block}\n${readme.slice(at).replace(/^\n*/, "\n")}`;
 }
 
@@ -257,6 +268,7 @@ export function readPacks(root, only = null) {
     try {
       const pack = readPack(root, file);
       if (pack) packs.push(pack);
+      else if (only !== null) errors.push(`packs/${file}: has no showcase to write (a repo: entry, a draft, or no pack.json)`);
     } catch (error) {
       errors.push(error.message.startsWith("packs/") ? error.message : `packs/${file}: ${error.message}`);
     }
