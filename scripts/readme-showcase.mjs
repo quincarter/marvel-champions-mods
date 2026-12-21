@@ -3,7 +3,12 @@
 // card pictures, so a new pack gets its showcase by rerunning this, with nothing written by hand.
 //
 //   npm run readme             rewrite the section between the README's showcase markers
-//   npm run readme -- --check  exit 1 if the section is out of date (Script tests runs this)
+//   npm run readme -- --check  exit 1 if the section is out of date
+//   npm run readme -- --check --warn   only print a warning (a GitHub annotation) when it is
+//
+// Script tests fails on --check only for a pull request that changes README.md or this script: a submission may change
+// only its packs/<id>.yaml and an editor only packs/<id>/, so neither can refresh README.md, and their pull requests
+// get the warning instead. A maintainer refreshes it after such a merge.
 //
 // It reads only data: each packs/<id>.yaml (its creator, summary and whether it is kept here), and for a pack kept
 // here its pack.json, cards/*.json and the card pictures in cards/<lang>/. Pictures are linked by their path in this
@@ -20,6 +25,7 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readCards, readJson } from "./lib/pack-cards.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -58,18 +64,26 @@ export function signatureIds(kind, cards) {
 
 /**
  * Top-level fields of an entry's YAML (`id`, `path`, `repo`, `tag`, `creator`, `summary`, `showcase`, ...). Entries
- * are flat, written by hand or by describe.mjs: a value is plain, a double-quoted (JSON) or single-quoted string, or a
- * one-line flow list (`[a, b]`), read as an array of plain items.
+ * are flat, written by hand or by describe.mjs: a value is plain, a double-quoted or single-quoted string, a block
+ * scalar (`>` folded or `|` literal, on the indented lines below), or a one-line flow list (`[a, b]`), read as an
+ * array of plain items. Nested keys are skipped.
  */
 export function entryFields(text) {
   const fields = {};
-  for (const line of text.split(/\r?\n/)) {
-    const m = /^([A-Za-z][\w-]*):[ \t]*(.*)$/.exec(line);
+  const lines = text.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^([A-Za-z][\w-]*):[ \t]*(.*)$/.exec(lines[i]);
     if (!m || m[2] === "") continue;
     let value = m[2];
-    if (value.startsWith('"')) {
-      const end = /^"(?:[^"\\]|\\.)*"/.exec(value);
-      value = end ? JSON.parse(end[0]) : value;
+    const block = /^([|>])[-+]?\s*(#.*)?$/.exec(value);
+    if (block) {
+      const body = [];
+      while (i + 1 < lines.length && (/^\s+\S/.test(lines[i + 1]) || lines[i + 1].trim() === "")) body.push(lines[++i].trim());
+      while (body.length > 0 && body.at(-1) === "") body.pop();
+      value = block[1] === "|" ? body.join("\n") : body.join(" ").replace(/\s+/g, " ").trim();
+    } else if (value.startsWith('"')) {
+      const end = /^"((?:[^"\\]|\\.)*)"/.exec(value);
+      value = end ? unescapeDoubleQuoted(end[1]) : value;
     } else if (value.startsWith("'")) {
       const end = /^'((?:[^']|'')*)'/.exec(value);
       value = end ? end[1].replace(/''/g, "'") : value;
@@ -83,7 +97,14 @@ export function entryFields(text) {
   return fields;
 }
 
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
+// YAML's double-quoted escapes (a superset of JSON's: \x41, \e, \0, \U0001F600 and others).
+const ESCAPES = { 0: "\0", a: "\x07", b: "\b", t: "\t", "\t": "\t", n: "\n", v: "\v", f: "\f", r: "\r", e: "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\", N: "\x85", _: "\xa0", L: "\u2028", P: "\u2029" };
+function unescapeDoubleQuoted(text) {
+  return text.replace(/\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)/g, (all, esc) =>
+    /^[xuU]/.test(esc) && esc.length > 1 ? String.fromCodePoint(parseInt(esc.slice(1), 16)) : (ESCAPES[esc] ?? all),
+  );
+}
+
 const isDir = (path) => existsSync(path) && statSync(path).isDirectory();
 
 /** The language whose pictures are shown: English when the pack has it, else its base language, else the first. */
@@ -151,15 +172,15 @@ export function readPack(root, entryFile) {
   const id = entryFile.replace(/\.yaml$/, "");
   const entry = entryFields(readFileSync(join(root, "packs", entryFile), "utf8"));
   if (!entry.path) {
-    return { id, kind: null, name: id, creator: entry.creator ?? "", summary: entry.summary ?? "", repo: entry.repo, tag: entry.tag, pictures: [] };
+    // A pack in its creator's repo: its pictures aren't in this one. Its kind is its first tag (CONTRIBUTING.md).
+    const tags = Array.isArray(entry.tags) ? entry.tags : [];
+    return { id, kind: tags[0] ?? null, name: id, creator: entry.creator ?? "", summary: entry.summary ?? "", repo: entry.repo, related: [], pictures: [] };
   }
   const dir = join(root, entry.path);
   if (existsSync(join(dir, "DRAFT")) || !existsSync(join(dir, "pack.json"))) return null;
   const pack = readJson(join(dir, "pack.json"));
   const cardsDir = join(dir, "cards");
-  const cards = isDir(cardsDir)
-    ? readdirSync(cardsDir).filter((f) => f.endsWith(".json")).map((f) => readJson(join(cardsDir, f)))
-    : [];
+  const cards = readCards(dir);
   const langs = isDir(cardsDir) ? readdirSync(cardsDir).filter((f) => isDir(join(cardsDir, f))) : [];
   let pictures = [];
   if (langs.length > 0) {
@@ -207,9 +228,9 @@ function section(pack, byId) {
   const label = KINDS.find(([k]) => k === pack.kind)?.[2] ?? pack.kind ?? "Pack";
   const lines = [`### ${escapeMd(heading(pack))}`, ""];
   if (!pack.path) {
-    lines.push(`Pack · by ${escapeMd(pack.creator)} · [${escapeMd(pack.repo ?? "")}](${pack.repo ?? ""}) at \`${pack.tag ?? ""}\``, "");
+    lines.push(`${label} · by ${escapeMd(pack.creator)} · [source](${pack.repo ?? ""})`, "");
     if (pack.summary) lines.push(`> ${escapeMd(pack.summary)}`, "");
-    lines.push("Its card pictures are in the creator's repo.", "");
+    lines.push("This pack is kept in its creator's repo, so its card pictures aren't shown here.", "");
     return lines.join("\n");
   }
   lines.push(`${label} · by ${escapeMd(pack.creator)} · [source](${pack.path})`, "");
@@ -241,7 +262,7 @@ export function renderShowcase(packs) {
   const out = [START, "", "## Packs in the store", ""];
   out.push(
     `${packs.length} packs, each with a few of the cards it brings in. Click a card for the full picture. This section ` +
-      "is generated from each pack's data: run `npm run readme` after adding or changing a pack.",
+      "is generated from each pack's data (`npm run readme`; see Packs kept in this repo).",
     "",
   );
   const listed = groups.filter(([, list]) => list.length > 0);
@@ -274,24 +295,49 @@ export function readPacks(root) {
     .filter(Boolean);
 }
 
-function main() {
-  const check = process.argv.includes("--check");
-  const file = join(ROOT, "README.md");
+const STALE =
+  "README.md's pack showcase is out of date. A maintainer runs `npm run readme` and commits README.md in a pull request " +
+  "of its own; a pack submission or an editor's pull request can't change README.md.";
+
+/**
+ * Rewrites (or with --check, checks) `<root>/README.md`, keeping its line endings. Returns the exit code. With --warn,
+ * a stale section or an entry it can't read is a GitHub warning annotation, never a failure.
+ */
+export function run(root, args, log = console.log) {
+  const check = args.includes("--check");
+  const warn = args.includes("--warn");
+  const problem = (message) => {
+    if (warn) {
+      log(`::warning file=README.md::${message}`);
+      return 0;
+    }
+    log(message);
+    return 1;
+  };
+  const file = join(root, "README.md");
   const raw = readFileSync(file, "utf8");
   const crlf = raw.includes("\r\n");
   const current = raw.replace(/\r\n/g, "\n");
-  const next = replaceShowcase(current, renderShowcase(readPacks(ROOT)));
-  if (check) {
-    if (next !== current) {
-      console.error("README.md's pack showcase is out of date: run `npm run readme` and commit README.md.");
-      process.exit(1);
-    }
-    console.log("README.md's pack showcase is up to date.");
-    return;
+  let next;
+  try {
+    next = replaceShowcase(current, renderShowcase(readPacks(root)));
+  } catch (error) {
+    return problem(error.message);
   }
-  if (next === current) return console.log("README.md's pack showcase is already up to date.");
+  if (check) {
+    if (next !== current) return problem(STALE);
+    log("README.md's pack showcase is up to date.");
+    return 0;
+  }
+  if (next === current) {
+    log("README.md's pack showcase is already up to date.");
+    return 0;
+  }
   writeFileSync(file, crlf ? next.replace(/\n/g, "\r\n") : next);
-  console.log("Updated README.md's pack showcase.");
+  log("Updated README.md's pack showcase.");
+  return 0;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main();
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  process.exitCode = run(ROOT, process.argv.slice(2));
+}

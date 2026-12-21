@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -31,8 +32,17 @@ jobs:
       # The agent links (CLAUDE.md, GEMINI.md, .claude/, Copilot) and the Codex agent files generated from
       # .agents/agents/ are current (AGENTS.md, "Agent links on every system").
       - run: node scripts/link-agents.mjs --check
-      # README.md's "Packs in the store" section matches the packs (scripts/readme-showcase.mjs; `npm run readme`).
-      - run: node scripts/readme-showcase.mjs --check
+      # README.md's "Packs in the store" section matches the packs (scripts/readme-showcase.mjs; `npm run readme`). It
+      # fails only a pull request that changes README.md or the script: a submission or an editor's pull request can't
+      # change README.md (scripts/pr-gate.mjs), so there a stale section is only a warning, and a maintainer refreshes it.
+      # HEAD is the merge of the pull request into its base, HEAD^1 the base (fetch-depth: 2 above).
+      - name: README pack showcase is current
+        run: |
+          if git diff --name-only HEAD^1 HEAD | grep -qE '^(README\.md|scripts/readme-showcase(\.test)?\.mjs)$'; then
+            node scripts/readme-showcase.mjs --check
+          else
+            node scripts/readme-showcase.mjs --check --warn
+          fi
 
   # scripts/build-entry.sh run for real on tests/fixtures/registry/packs/sample-hero (scripts/build-entry-sdk.test.mjs):
   # npm ci of the SDK, `mc-pack validate . --publish`, `mc-pack test .` and `mc-pack build`, so a change to the script

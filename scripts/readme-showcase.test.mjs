@@ -1,6 +1,6 @@
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -12,6 +12,7 @@ import {
   readPacks,
   renderShowcase,
   replaceShowcase,
+  run,
   slug,
 } from "./readme-showcase.mjs";
 
@@ -97,8 +98,14 @@ test("replaceShowcase swaps only what is between the markers, and refuses a READ
   assert.throws(() => replaceShowcase("# Title\n", "x"), /no showcase markers/);
 });
 
+const roots = [];
+after(() => {
+  for (const root of roots) rmSync(root, { recursive: true, force: true });
+});
+
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), "showcase-"));
+  roots.push(root);
   const pack = (id, json, cards = [], pictures = {}) => {
     const dir = join(root, "packs", id);
     mkdirSync(join(dir, "cards"), { recursive: true });
@@ -121,7 +128,7 @@ function fixture() {
   writeFileSync(join(draft, "DRAFT"), "");
   writeFileSync(
     join(root, "packs", "theirs.yaml"),
-    'id: theirs\nrepo: https://github.com/someone/theirs\ntag: v1.0.0\ncreator: "Some_one"\nsummary: Their pack.\n',
+    'id: theirs\nrepo: https://github.com/someone/theirs\ntag: v1.0.0\ncreator: "Some_one"\nsummary: Their pack.\ntags: [scenario]\n',
   );
   return root;
 }
@@ -137,9 +144,12 @@ test("renderShowcase gives every published entry a section, with pictures, links
   assert.match(out, /### Box &lt;One&gt; \(box\)/);
   assert.match(out, /<img src="packs\/box\/cover\.webp" alt="Box &lt;One&gt; cover"/);
   assert.match(out, /Plays with: \[Zed\]\(#zed-zed-hero\)\./, "a required pack that is not listed here gets no link");
-  assert.match(out, /### theirs \(theirs\)\n\nPack · by Some\\_one · \[https:\/\/github\.com\/someone\/theirs\]/);
-  assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Campaigns:\*\* /);
-  assert.match(out, /## Other packs/);
+  assert.match(out, /## Scenarios\n\n### theirs \(theirs\)\n\nScenario · by Some\\_one · \[source\]\(https:\/\/github\.com\/someone\/theirs\)\n/);
+  assert.doesNotMatch(out, /v1\.0\.0/, "a repo entry's tag is left out, so an update doesn't change the README");
+  assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Scenarios:\*\* \[theirs\]\(#theirs-theirs\)\n- \*\*Campaigns:\*\* /);
+  assert.doesNotMatch(out, /## Other packs/);
+  const odd = { id: "odd", kind: "odd", name: "Odd", path: "packs/odd", creator: "c", summary: "", related: [], pictures: [] };
+  assert.match(renderShowcase([odd]), /## Other packs\n\n### Odd \(odd\)\n\nodd · by c/, "a kind it doesn't know gets its own group");
 });
 
 test("pickShowcase leads with the hero, then only the hero's own cards while there are enough", () => {
@@ -194,4 +204,42 @@ test("pickShowcase shows the entry's showcase cards after the lead, in order, an
 test("entryFields reads a one-line flow list as an array", () => {
   assert.deepEqual(entryFields('showcase: [x.p.04, "x.p.03"] # spotlight\n').showcase, ["x.p.04", "x.p.03"]);
   assert.deepEqual(entryFields("tags: [hero]\n").tags, ["hero"]);
+});
+
+test("entryFields reads YAML's own double-quoted escapes and block scalars", () => {
+  const fields = entryFields(
+    ['summary: "Tab\\there \\x41 \\"q\\" \\u00e9"', "creator: >-", "  Folded", "  over lines", "", "note: |", "  one", "  two", "id: x"].join("\n"),
+  );
+  assert.equal(fields.summary, 'Tab\there A "q" é');
+  assert.equal(fields.creator, "Folded over lines");
+  assert.equal(fields.note, "one\ntwo");
+  assert.equal(fields.id, "x");
+});
+
+test("run rewrites a CRLF README as CRLF, and --check fails only when it is stale (--warn only warns)", () => {
+  const root = fixture();
+  const file = join(root, "README.md");
+  writeFileSync(file, `# Title\r\n\r\n${START}\r\nold\r\n${END}\r\n\r\nAfter.\r\n`);
+  const logs = [];
+  const log = (line) => logs.push(line);
+  assert.equal(run(root, ["--check"], log), 1);
+  assert.match(logs.at(-1), /out of date\. A maintainer runs/);
+  assert.equal(run(root, ["--check", "--warn"], log), 0);
+  assert.match(logs.at(-1), /^::warning file=README\.md::/);
+  assert.equal(run(root, [], log), 0);
+  const text = readFileSync(file, "utf8");
+  assert.ok(text.includes("## Packs in the store\r\n") && !/[^\r]\n/.test(text), "every line still ends in CRLF");
+  assert.equal(run(root, ["--check"], log), 0);
+  assert.equal(run(root, [], log), 0);
+  assert.equal(readFileSync(file, "utf8"), text, "a current README is left as it is");
+});
+
+test("run reports an entry it can't show as a failure, or a warning with --warn", () => {
+  const root = fixture();
+  writeFileSync(join(root, "README.md"), `${START}\n${END}\n`);
+  writeFileSync(join(root, "packs", "zed-hero.yaml"), "id: zed-hero\npath: packs/zed-hero\ncreator: Maker\nshowcase: [x.z.99]\n");
+  const logs = [];
+  assert.equal(run(root, ["--check"], (l) => logs.push(l)), 1);
+  assert.match(logs.at(-1), /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
+  assert.equal(run(root, ["--check", "--warn"], (l) => logs.push(l)), 0);
 });
