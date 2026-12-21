@@ -355,8 +355,8 @@ export default definePackAbilities({
   // 27189a); `staysWhenHostLeaves: "defeated"` returns him to your play area instead of the discard pile.
   // Each "Ready" option is offered only while it can ready something (an option that would not change the game state
   // is not chosen, RRG 1.8 "Choose (Option)", p. 12): Sentinel only while he is exhausted, and only exhausted Components
-  // are picked (#137). With neither, he still comes back and nothing is readied. Apps from 1.7.0 also drop such options
-  // themselves (`optionLacksValidTarget`, game #1473); the gates say it here for the older apps this pack supports.
+  // are picked (#137). With neither, he still comes back and nothing is readied. The game itself drops such options
+  // from app and mod SDK 1.7.0 (game #1473); the gates state it here for the older apps this pack supports.
   "x.sentinel-tw.10.juston-seyfert-forced-response": {
     ...forcedInterrupt(
       on.attachedCardDefeated(),

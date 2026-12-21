@@ -1,10 +1,10 @@
 /**
  * Targeted ability tests for the Sentinel pack (the mod SDK's `abilityTest`). Each test stages a situation and runs real
- * engine commands. Run: `node --test packs/sentinel-tw/tests/*.test.mjs`.
+ * engine commands. Run: `node --test "packs/sentinel-tw/tests/*.test.mjs"`.
  *
- * Juston Seyfert (#137): these check what a player is offered. The engine since SDK 1.7.0 also leaves out an option or a
- * target that would ready nothing (game #1473), so they pass on the script before #137's gates too; the gates are for
- * apps older than that. They still fail if either option or its pick offers a card that is already ready.
+ * Juston Seyfert (#137): these check what a player is offered. From app and mod SDK 1.7.0 the game itself leaves out an
+ * option or a target that would ready nothing (game #1473), so they pass on the script before #137's gates too; the
+ * gates are for apps older than that. They still fail if either option or its pick offers a card that is already ready.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
