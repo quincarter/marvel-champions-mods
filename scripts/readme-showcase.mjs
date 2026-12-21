@@ -6,11 +6,12 @@
 //   npm run readme             rewrite every kept pack's showcase (a README without one gets it under its title)
 //   npm run readme -- --check  exit 1 if any showcase is out of date
 //   npm run readme -- --check --warn   only print a warning (a GitHub annotation) when one is
-//   npm run readme -- --pack <id>      only that pack (an editor's pull request may touch only their own pack)
+//   npm run readme -- --pack <id>      only that pack (an editor's pull request may touch only their own pack); repeat
+//                                      --pack for several
 //
-// Script tests fails on --check for a maintainer's pull request and for one that changes this script, and only warns
-// elsewhere: an editor may change only their own packs/<id>/ (scripts/pr-gate.mjs), so another pack's stale showcase
-// isn't theirs to fix. A pack's README is not in its zip (mc-pack build packs only the pack's data, pictures and
+// Script tests fails on --check for the packs a pull request changes (their folder or entry), and for every pack when
+// it changes this script; any other stale showcase is only a warning, since it isn't that pull request's to fix (an
+// editor may change only their own packs/<id>/, scripts/pr-gate.mjs). A pack's README is not in its zip (mc-pack build packs only the pack's data, pictures and
 // CREDITS/PERMISSION), so a maintainer's showcase change needs no version bump and publishes nothing new; the gate
 // still asks an editor to raise the version for any change to their folder, so an editor refreshes their showcase in a
 // pull request that raises it anyway.
@@ -123,19 +124,26 @@ export function pictureLanguage(langs, base) {
 /**
  * Picks the showcased pictures. `cards` are the pack's card records, `pictures` the picture file names in one
  * language folder, `spotlight` the card ids the entry's `showcase:` lists. Returns `[{ file, name }]`, at most
- * `size`. Throws when `spotlight` names a card the pack has no picture of, so a typo can't go unnoticed.
+ * `size`. Throws when `spotlight` names a card the pack has no picture of, or more cards than fit after the lead,
+ * so a typo can't go unnoticed.
  */
 export function pickShowcase(kind, cards, pictures, { spotlight = [], size = SHOWCASE_SIZE } = {}) {
   const files = [...pictures].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const byId = new Map(cards.map((c) => [c.id, c]));
   const shown = files.filter((f) => byId.has(f.replace(/\.webp$/, ""))).map((f) => ({ file: f, card: byId.get(f.replace(/\.webp$/, "")) }));
-  if (shown.length === 0) return files.slice(0, size).map((file) => ({ file, name: null }));
+  if (shown.length === 0) {
+    if (spotlight.length > 0) throw new Error("showcase: this pack's pictures have no card records to choose from");
+    return files.slice(0, size).map((file) => ({ file, name: null }));
+  }
 
   const picked = [];
   const take = (item) => {
     if (item && picked.length < size && !picked.includes(item)) picked.push(item);
   };
   take(shown.find((item) => item.card.type === LEAD_TYPE[kind]));
+  if (spotlight.length > size - picked.length) {
+    throw new Error(`showcase: lists ${spotlight.length} cards, but only ${size - picked.length} fit after the lead card`);
+  }
   for (const id of spotlight) {
     const item = shown.find((i) => i.card.id === id);
     if (!item) throw new Error(`showcase: ${id} is not a card of this pack with a picture`);
@@ -273,9 +281,11 @@ export function run(root, args, log = console.log) {
     log(message);
     return 1;
   };
-  const at = args.indexOf("--pack");
-  const only = at >= 0 ? (args[at + 1] ?? "") : null;
-  const { packs, errors } = readPacks(root, only);
+  const only = args.flatMap((a, i) => (args[i - 1] === "--pack" ? [a] : []));
+  if (args.at(-1) === "--pack") only.push("");
+  const read = only.length > 0 ? only.map((id) => readPacks(root, id)) : [readPacks(root)];
+  const packs = read.flatMap((r) => r.packs);
+  const errors = read.flatMap((r) => r.errors);
   let code = 0;
   for (const error of errors) code = Math.max(code, problem(error));
   let changed = 0;
@@ -303,7 +313,8 @@ export function run(root, args, log = console.log) {
     writeFileSync(file, crlf ? next.replace(/\n/g, "\r\n") : next);
     changed++;
   }
-  if (!check) log(changed ? `Updated the card showcase in ${changed} pack README(s).` : "Every pack README's card showcase is up to date.");
+  if (!check && changed) log(`Updated the card showcase in ${changed} pack README(s).`);
+  else if (!check && problems === 0) log("Every pack README's card showcase is up to date.");
   else if (problems === 0) log("Every pack README's card showcase is up to date.");
   return code;
 }

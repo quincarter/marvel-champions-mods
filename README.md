@@ -91,8 +91,8 @@ spotlight cards. `npm run readme` writes it from the pack's cards and pictures, 
 To choose the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in
 order. A pack's README isn't in its zip, so a maintainer's showcase change needs no version bump; an editor's pull
 request still raises the version, as for any change to their folder, and `npm run readme -- --pack <id>` refreshes
-only their pack. Script tests fails on an out-of-date showcase in a maintainer's pull request and only warns in an
-editor's or a submitter's.
+only their pack. Script tests fails on an out-of-date showcase for the packs a pull request changes, and only
+warns about the others. Up to three `showcase:` cards fit after the hero or villain.
 
 **Editors.** A `path` entry may list GitHub logins under `editors:` (`editors: [someone]`): people who curate that
 pack without write access to this repo. The check's gate (`scripts/pr-gate.mjs`) lets an editor's fork pull request

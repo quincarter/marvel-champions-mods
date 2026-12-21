@@ -32,20 +32,27 @@ jobs:
       # The agent links (CLAUDE.md, GEMINI.md, .claude/, Copilot) and the Codex agent files generated from
       # .agents/agents/ are current (AGENTS.md, "Agent links on every system").
       - run: node scripts/link-agents.mjs --check
-      # Each kept pack's README card showcase matches the pack (scripts/readme-showcase.mjs; `npm run readme`). It fails a
-      # maintainer's pull request and one that changes the script; elsewhere it only warns, since an editor may change
-      # only their own pack's folder (scripts/pr-gate.mjs). HEAD is the merge of the pull request into its base, HEAD^1
-      # the base (fetch-depth: 2 above).
+      # Each kept pack's README card showcase matches the pack (scripts/readme-showcase.mjs; `npm run readme`). It fails
+      # for the packs this pull request changes (their folder or entry), or for every pack when it changes the script;
+      # any other stale showcase only warns, since it isn't this pull request's to fix (an editor may change only their
+      # own pack's folder, scripts/pr-gate.mjs). HEAD is the merge of the pull request into its base, HEAD^1 the base
+      # (fetch-depth: 2 above).
       - name: Pack README showcases are current
-        env:
-          AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association }}
         run: |
-          if [[ "$AUTHOR_ASSOCIATION" =~ ^(OWNER|MEMBER|COLLABORATOR)$ ]] ||
-            git diff --name-only HEAD^1 HEAD | grep -qE '^scripts/(readme-showcase(\.test)?|lib/pack-cards)\.mjs$'; then
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          if grep -qE '^scripts/(readme-showcase(\.test)?|lib/pack-cards)\.mjs$' <<<"$changed"; then
             node scripts/readme-showcase.mjs --check
-          else
-            node scripts/readme-showcase.mjs --check --warn
+            exit
           fi
+          node scripts/readme-showcase.mjs --check --warn
+          args=()
+          for id in $(sed -nE 's#^packs/([a-z0-9-]+)(/.*|\.yaml)$#\1#p' <<<"$changed" | sort -u); do
+            # A withdrawn pack (its entry deleted) or a draft has no showcase to check.
+            if [[ -f "packs/$id.yaml" ]] && grep -q '^path:' "packs/$id.yaml" && [[ ! -f "packs/$id/DRAFT" ]]; then
+              args+=(--pack "$id")
+            fi
+          done
+          if (( ${#args[@]} > 0 )); then node scripts/readme-showcase.mjs --check "${args[@]}"; fi
 
   # scripts/build-entry.sh run for real on tests/fixtures/registry/packs/sample-hero (scripts/build-entry-sdk.test.mjs):
   # npm ci of the SDK, `mc-pack validate . --publish`, `mc-pack test .` and `mc-pack build`, so a change to the script

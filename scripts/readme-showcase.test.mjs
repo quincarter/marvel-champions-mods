@@ -264,3 +264,20 @@ test("renderShowcase encodes picture paths", () => {
   const out = renderShowcase({ name: "N", pictures: [{ src: 'art/my cover"&.webp', name: "c" }] });
   assert.match(out, /href="art\/my%20cover%22%26\.webp"/);
 });
+
+test("pickShowcase refuses a showcase it can't follow: too many cards, or pictures with no card records", () => {
+  const cards = [card("x.p.01a", "hero_identity"), card("x.p.02", "ally"), card("x.p.03", "ally"), card("x.p.04", "ally"), card("x.p.05", "ally")];
+  const pictures = cards.map((c) => `${c.id}.webp`);
+  assert.throws(() => pickShowcase("hero", cards, pictures, { spotlight: ["x.p.02", "x.p.03", "x.p.04", "x.p.05"] }), /lists 4 cards, but only 3 fit/);
+  assert.throws(() => pickShowcase("house-rule", [], ["16070.webp"], { spotlight: ["16070"] }), /no card records/);
+});
+
+test("run takes several --pack, and doesn't call a run with an error up to date", () => {
+  const root = fixture();
+  const logs = [];
+  assert.equal(run(root, ["--pack", "zed-hero", "--pack", "box"], (l) => logs.push(l)), 0);
+  assert.ok(existsSync(join(root, "packs", "box", "README.md")) && existsSync(join(root, "packs", "zed-hero", "README.md")));
+  logs.length = 0;
+  assert.equal(run(root, ["--pack", "nope"], (l) => logs.push(l)), 1);
+  assert.deepEqual(logs, ["packs/nope.yaml: no such entry"]);
+});
