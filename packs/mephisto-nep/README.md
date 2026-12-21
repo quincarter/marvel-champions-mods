@@ -327,8 +327,8 @@ and supplied the pictures (registry PR #163 and the two new cards). What changed
   hazard) finds Lilith, puts Lilin Army into play and has Lilith activate against you. New **Lilin Army** (`46`,
   environment): the 1/1/1 rule, a card about to be discarded from the top of the encounter deck becomes a Lilin minion
   engaged with the player resolving the discard (else the first player; once per player per round), and a defeated
-  Lilin goes to the bottom of the encounter discard pile. Lilin Remaking adds the Lilin trait and drops its Lilith clauses. Spawn Magic
-  takes 2 Lilin from the encounter discard pile, or deals you a facedown encounter card; no Boost.
+  Lilin goes to the bottom of the encounter discard pile. Lilin Remaking adds the Lilin trait and drops its Lilith
+  clauses. Spawn Magic takes 2 Lilin from the encounter discard pile, or deals you a facedown encounter card; no Boost.
 - **Mephisto.** Exposing Intentions puts 1 extra card per batch (limit once per round per player). Hell's end-of-round
   token is a Forced Interrupt.
 - Text only: the Corruptive Offers print "After your turn begins", Culling the Damned prints "Forced Response",
