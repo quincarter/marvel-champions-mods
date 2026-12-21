@@ -89,8 +89,10 @@ immutable. A folder with a `DRAFT` file in it is not built or published; leave i
 **Card showcase.** The top of each kept pack's own `README.md` shows its hero or villain card and a few of its
 spotlight cards. `npm run readme` writes it from the pack's cards and pictures, and adds it to a new pack's README.
 To choose the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in
-order. A pack's README isn't in its zip, so a showcase change needs no version bump. Script tests fails on an
-out-of-date showcase in a maintainer's pull request and only warns in an editor's or a submitter's.
+order. A pack's README isn't in its zip, so a maintainer's showcase change needs no version bump; an editor's pull
+request still raises the version, as for any change to their folder, and `npm run readme -- --pack <id>` refreshes
+only their pack. Script tests fails on an out-of-date showcase in a maintainer's pull request and only warns in an
+editor's or a submitter's.
 
 **Editors.** A `path` entry may list GitHub logins under `editors:` (`editors: [someone]`): people who curate that
 pack without write access to this repo. The check's gate (`scripts/pr-gate.mjs`) lets an editor's fork pull request

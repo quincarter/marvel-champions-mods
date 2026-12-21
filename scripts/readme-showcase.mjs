@@ -6,11 +6,14 @@
 //   npm run readme             rewrite every kept pack's showcase (a README without one gets it under its title)
 //   npm run readme -- --check  exit 1 if any showcase is out of date
 //   npm run readme -- --check --warn   only print a warning (a GitHub annotation) when one is
+//   npm run readme -- --pack <id>      only that pack (an editor's pull request may touch only their own pack)
 //
 // Script tests fails on --check for a maintainer's pull request and for one that changes this script, and only warns
 // elsewhere: an editor may change only their own packs/<id>/ (scripts/pr-gate.mjs), so another pack's stale showcase
 // isn't theirs to fix. A pack's README is not in its zip (mc-pack build packs only the pack's data, pictures and
-// CREDITS/PERMISSION), so a showcase change needs no version bump and publishes nothing new.
+// CREDITS/PERMISSION), so a maintainer's showcase change needs no version bump and publishes nothing new; the gate
+// still asks an editor to raise the version for any change to their folder, so an editor refreshes their showcase in a
+// pull request that raises it anyway.
 //
 // It reads only data: each packs/<id>.yaml with a `path:` (its optional `showcase:` list), and that folder's pack.json,
 // cards/*.json and the card pictures in cards/<lang>/. A pack in its creator's own repo (a `repo:` entry) has its README
@@ -210,7 +213,9 @@ export function renderShowcase(pack) {
   for (const p of pack.pictures) {
     // A picture with no card record (a house rule's replacement for a base-game card) is named by its card code.
     const alt = escapeHtml(p.name ?? `${pack.name}: card ${p.src.split("/").pop().replace(/\.webp$/, "")}`);
-    out.push(`  <a href="${p.src}"><img src="${p.src}" alt="${alt}" title="${alt}" height="${PICTURE_HEIGHT}"></a>`);
+    // A path from pack data (the cover's comes from pack.json): each segment URL-encoded, then made safe in an attribute.
+    const src = escapeHtml(p.src.split("/").map(encodeURIComponent).join("/"));
+    out.push(`  <a href="${src}"><img src="${src}" alt="${alt}" title="${alt}" height="${PICTURE_HEIGHT}"></a>`);
   }
   out.push("</p>", END);
   return out.join("\n");
@@ -232,12 +237,23 @@ export function placeShowcase(readme, block, name) {
   return `${readme.slice(0, at)}\n\n${block}\n${readme.slice(at).replace(/^\n*/, "\n")}`;
 }
 
-export function readPacks(root) {
-  return readdirSync(join(root, "packs"))
-    .filter((f) => f.endsWith(".yaml"))
-    .sort()
-    .map((f) => readPack(root, f))
-    .filter(Boolean);
+/** Every kept pack, `{ packs, errors }`: an entry that can't be read is an error and the others are still read. */
+export function readPacks(root, only = null) {
+  const packs = [];
+  const errors = [];
+  const files = readdirSync(join(root, "packs"))
+    .filter((f) => f.endsWith(".yaml") && (only === null || f === `${only}.yaml`))
+    .sort();
+  if (only !== null && files.length === 0) errors.push(`packs/${only}.yaml: no such entry`);
+  for (const file of files) {
+    try {
+      const pack = readPack(root, file);
+      if (pack) packs.push(pack);
+    } catch (error) {
+      errors.push(error.message.startsWith("packs/") ? error.message : `packs/${file}: ${error.message}`);
+    }
+  }
+  return { packs, errors };
 }
 
 /**
@@ -257,13 +273,11 @@ export function run(root, args, log = console.log) {
     log(message);
     return 1;
   };
-  let packs;
-  try {
-    packs = readPacks(root);
-  } catch (error) {
-    return problem(error.message);
-  }
+  const at = args.indexOf("--pack");
+  const only = at >= 0 ? (args[at + 1] ?? "") : null;
+  const { packs, errors } = readPacks(root, only);
   let code = 0;
+  for (const error of errors) code = Math.max(code, problem(error));
   let changed = 0;
   for (const pack of packs) {
     const file = join(pack.dir, "README.md");
@@ -282,7 +296,7 @@ export function run(root, args, log = console.log) {
     if (check) {
       code = Math.max(
         code,
-        problem(`${shown}: its card showcase is out of date; run \`npm run readme\` and commit it.`, shown),
+        problem(`${shown}: its card showcase is out of date; run \`npm run readme -- --pack ${pack.id}\` and commit it.`, shown),
       );
       continue;
     }

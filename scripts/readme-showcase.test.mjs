@@ -1,6 +1,6 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -192,7 +192,8 @@ test("entryFields reads a block list, so a showcase: written that way isn't igno
 });
 
 test("readPacks reads every kept pack but drafts and repo: entries, with pictures relative to the pack folder", () => {
-  const packs = readPacks(fixture());
+  const { packs, errors } = readPacks(fixture());
+  assert.deepEqual(errors, []);
   assert.deepEqual(packs.map((p) => p.id), ["box", "zed-hero"]);
   const [box, zed] = packs;
   assert.deepEqual(zed.pictures, [{ file: "x.z.01a.webp", name: "Zed", src: "cards/en/x.z.01a.webp" }], "English, front face only");
@@ -222,7 +223,7 @@ test("run writes each pack README keeping CRLF, and --check fails only when one 
   const logs = [];
   const log = (line) => logs.push(line);
   assert.equal(run(root, ["--check"], log), 1);
-  assert.match(logs.join("\n"), /packs\/zed-hero\/README\.md: its card showcase is out of date/);
+  assert.match(logs.join("\n"), /packs\/zed-hero\/README\.md: its card showcase is out of date; run `npm run readme -- --pack zed-hero`/);
   assert.equal(run(root, ["--check", "--warn"], log), 0);
   assert.match(logs.at(-2), /^::warning file=packs\/box\/README\.md::/);
   assert.match(logs.at(-1), /^::warning file=packs\/zed-hero\/README\.md::/);
@@ -241,6 +242,25 @@ test("run reports an entry it can't show as a failure, or a warning with --warn"
   writeFileSync(join(root, "packs", "zed-hero.yaml"), "id: zed-hero\npath: packs/zed-hero\ncreator: Maker\nshowcase: [x.z.99]\n");
   const logs = [];
   assert.equal(run(root, ["--check"], (l) => logs.push(l)), 1);
-  assert.match(logs.at(-1), /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
+  assert.match(logs[0], /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
   assert.equal(run(root, ["--check", "--warn"], (l) => logs.push(l)), 0);
+});
+
+test("run reads every other pack when one entry fails, and --pack touches only that pack", () => {
+  const root = fixture();
+  writeFileSync(join(root, "packs", "zed-hero.yaml"), "id: zed-hero\npath: packs/zed-hero\ncreator: Maker\nshowcase: x.z.99\n");
+  const logs = [];
+  assert.equal(run(root, [], (l) => logs.push(l)), 1, "a single showcase: value is checked too");
+  assert.match(logs[0], /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
+  assert.match(readFileSync(join(root, "packs", "box", "README.md"), "utf8"), /pack-showcase:start/, "box was still written");
+  const other = fixture();
+  assert.equal(run(other, ["--pack", "zed-hero"], () => {}), 0);
+  assert.ok(existsSync(join(other, "packs", "zed-hero", "README.md")));
+  assert.ok(!existsSync(join(other, "packs", "box", "README.md")), "another pack's folder is left alone");
+  assert.equal(run(other, ["--pack", "nope"], () => {}), 1);
+});
+
+test("renderShowcase encodes picture paths", () => {
+  const out = renderShowcase({ name: "N", pictures: [{ src: 'art/my cover"&.webp', name: "c" }] });
+  assert.match(out, /href="art\/my%20cover%22%26\.webp"/);
 });
