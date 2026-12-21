@@ -269,6 +269,11 @@ export function readPacks(root, only = null) {
  * --warn, a stale showcase or an entry it can't read is a GitHub warning annotation, never a failure.
  */
 export function run(root, args, log = console.log) {
+  const unknown = args.filter((a, i) => !["--check", "--warn", "--pack"].includes(a) && args[i - 1] !== "--pack");
+  if (unknown.length > 0) {
+    log(`unknown argument ${unknown[0]}: use --check, --warn and --pack <id> (repeatable)`);
+    return 2;
+  }
   const check = args.includes("--check");
   const warn = args.includes("--warn");
   let problems = 0;
@@ -278,7 +283,8 @@ export function run(root, args, log = console.log) {
       log(`::warning${file ? ` file=${file}` : ""}::${message}`);
       return 0;
     }
-    log(message);
+    // In GitHub Actions, an error annotation, so the pack that fails the job is marked as such.
+    log(process.env.GITHUB_ACTIONS === "true" ? `::error${file ? ` file=${file}` : ""}::${message}` : message);
     return 1;
   };
   const only = args.flatMap((a, i) => (args[i - 1] === "--pack" ? [a] : []));

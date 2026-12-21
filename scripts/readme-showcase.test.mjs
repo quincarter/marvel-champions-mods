@@ -281,3 +281,12 @@ test("run takes several --pack, and doesn't call a run with an error up to date"
   assert.equal(run(root, ["--pack", "nope"], (l) => logs.push(l)), 1);
   assert.deepEqual(logs, ["packs/nope.yaml: no such entry"]);
 });
+
+test("run refuses an argument it doesn't know instead of rewriting every README", () => {
+  const root = fixture();
+  const logs = [];
+  assert.equal(run(root, ["--chek"], (l) => logs.push(l)), 2);
+  assert.equal(run(root, ["--pack=zed-hero"], (l) => logs.push(l)), 2);
+  assert.match(logs[0], /unknown argument --chek/);
+  assert.ok(!existsSync(join(root, "packs", "zed-hero", "README.md")), "nothing was written");
+});

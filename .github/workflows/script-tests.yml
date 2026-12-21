@@ -44,7 +44,6 @@ jobs:
             node scripts/readme-showcase.mjs --check
             exit
           fi
-          node scripts/readme-showcase.mjs --check --warn
           args=()
           for id in $(sed -nE 's#^packs/([a-z0-9-]+)(/.*|\.yaml)$#\1#p' <<<"$changed" | sort -u); do
             # A withdrawn pack (its entry deleted) or a draft has no showcase to check.
@@ -52,7 +51,9 @@ jobs:
               args+=(--pack "$id")
             fi
           done
+          # The changed packs first, as errors (a failure ends the step), then the rest as warnings.
           if (( ${#args[@]} > 0 )); then node scripts/readme-showcase.mjs --check "${args[@]}"; fi
+          node scripts/readme-showcase.mjs --check --warn
 
   # scripts/build-entry.sh run for real on tests/fixtures/registry/packs/sample-hero (scripts/build-entry-sdk.test.mjs):
   # npm ci of the SDK, `mc-pack validate . --publish`, `mc-pack test .` and `mc-pack build`, so a change to the script

@@ -152,7 +152,9 @@ nothing else:
   `editors` stay the maintainer's), not another pack, not `scripts/`, `.github/`, `package.json` or
   `package-lock.json`;
 - `pack.json`'s `version` must go up (a plain `1.2.3`), since published versions are immutable;
-- the pack must pass `mc-pack validate --publish` and `mc-pack test` with the SDK pinned here; the check rebuilds it.
+- the pack must pass `mc-pack validate --publish` and `mc-pack test` with the SDK pinned here; the check rebuilds it;
+- after changing its cards or pictures, run `npm run readme -- --pack <id>` to refresh the card showcase at the top of
+  its `README.md` (Script tests fails while it is out of date).
 
 The gate reads the editors list from `main`, never from the pull request, so a pull request can't add its author.
 If you were added as an editor after you opened the pull request, push a new commit to it (or ask the maintainer to
