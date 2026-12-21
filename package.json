@@ -8,6 +8,7 @@
     "pack:build": "mc-pack build",
     "describe": "node scripts/describe.mjs",
     "agents:link": "node scripts/link-agents.mjs",
+    "readme": "node scripts/readme-showcase.mjs",
     "test:scripts": "node --test \"scripts/*.test.mjs\""
   },
   "devDependencies": {

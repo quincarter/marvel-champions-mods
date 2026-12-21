@@ -86,6 +86,14 @@ let its publish finish before merging the next change. A change to a pack's fold
 published like any other entry: bump the pack's `version` in its `pack.json`, since published versions are
 immutable. A folder with a `DRAFT` file in it is not built or published; leave its entry out until it is ready.
 
+**Card showcase.** The top of each kept pack's own `README.md` shows its hero or villain card and a few of its
+spotlight cards. `npm run readme` writes it from the pack's cards and pictures, and adds it to a new pack's README.
+To choose the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in
+order. A pack's README isn't in its zip, so a maintainer's showcase change needs no version bump; an editor's pull
+request still raises the version, as for any change to their folder, and `npm run readme -- --pack <id>` refreshes
+only their pack. Script tests fails on an out-of-date showcase for the packs a pull request changes, and only
+warns about the others. Up to three `showcase:` cards fit after the hero or villain (four in a pack without one).
+
 **Editors.** A `path` entry may list GitHub logins under `editors:` (`editors: [someone]`): people who curate that
 pack without write access to this repo. The check's gate (`scripts/pr-gate.mjs`) lets an editor's fork pull request
 change files inside `packs/<id>/` and nothing else, and requires `pack.json`'s `version` to go up. It reads the list

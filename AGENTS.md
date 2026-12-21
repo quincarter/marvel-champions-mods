@@ -96,6 +96,7 @@ bump it in a pack change; the game's release workflow opens that bump (`feature/
 | `npm run pack:build -- packs/<id> --out build/<id>`        | Builds the zip and prints the app version it needs.            |
 | `npm run describe -- --pack <id>`                          | Drafts `pack.json`, `CREDITS.md`, `PERMISSION.md`, the entry.  |
 | `npm run agents:link`                                      | Recreates the agent links and the generated Codex agent files. |
+| `npm run readme`                                           | Rewrites the card showcase at the top of each kept pack's README. |
 
 **Run the skill's script first, then use AI for the rest.** Each `SKILL.md` says when to run its script and what to
 do after; the scripts take `--pack <id>` (find-precedent needs no pack; import-pack takes `--id <id>` and writes
@@ -126,7 +127,8 @@ Reference docs (`docs/`): `card-json.md` (every card field by type), `dsl-refere
 
 A new kept pack goes in one pull request: its folder and its entry, `packs/<id>.yaml` in the `path:` form (README,
 "Packs kept in this repo"). Before opening it, `npm run pack:validate -- packs/<id> --publish` and
-`npm run pack:test -- packs/<id>` pass. A pack may list other packs kept here in `requires.packs` (README, "Packs that need other packs").
+`npm run pack:test -- packs/<id>` pass, and `npm run readme -- --pack <id>` has written the card showcase at the top of
+its README (README, "Card showcase"). A pack may list other packs kept here in `requires.packs` (README, "Packs that need other packs").
 
 ### Agent links on every system
 

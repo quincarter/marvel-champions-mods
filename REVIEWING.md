@@ -108,4 +108,6 @@ Not available yet: the check refuses `path:` entries until this repo has a root 
 folders and their `path:` entries, apart from the editors an entry lists under `editors:` (CONTRIBUTING.md, "Packs
 kept in this repo"), who may change that pack's folder only. The same checklist applies,
 with the permission evidence recorded in the folder's `PERMISSION.md` and `pack.json`. Bump the pack's `version` for
-every change; a folder with a `DRAFT` file is not built or published, so leave its entry out until it is ready.
+every change to what it ships (a change to its `README.md` alone needs none, though an editor's pull request still
+raises it). Check that **Script tests** is green: it fails when a changed pack's README card showcase is out of date
+(README, "Card showcase"). A folder with a `DRAFT` file is not built or published, so leave its entry out until it is ready.
