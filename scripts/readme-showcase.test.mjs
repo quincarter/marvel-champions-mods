@@ -1,0 +1,143 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  END,
+  START,
+  entryFields,
+  pickShowcase,
+  pictureLanguage,
+  readPacks,
+  renderShowcase,
+  replaceShowcase,
+  slug,
+} from "./readme-showcase.mjs";
+
+const card = (id, type, name = id) => ({ id, type, name });
+
+test("entryFields reads plain, double-quoted and single-quoted scalars and skips comments and nested keys", () => {
+  const fields = entryFields(
+    [
+      "id: some-pack",
+      "path: packs/some-pack # kept here",
+      'creator: "Someone \\"Q\\""',
+      "summary: 'It''s a pack: with a colon'",
+      "permission:",
+      "  by: Nobody",
+      "tags: [hero]",
+    ].join("\r\n"),
+  );
+  assert.equal(fields.id, "some-pack");
+  assert.equal(fields.path, "packs/some-pack");
+  assert.equal(fields.creator, 'Someone "Q"');
+  assert.equal(fields.summary, "It's a pack: with a colon");
+  assert.equal(fields.by, undefined);
+  assert.equal(fields.permission, undefined);
+});
+
+test("pickShowcase leads a hero pack with its identity, then one card of each player card type", () => {
+  const cards = [
+    card("x.p.01a", "hero_identity", "Hero"),
+    card("x.p.02", "ally", "Pal"),
+    card("x.p.03", "event", "Bam"),
+    card("x.p.04", "event", "Pow"),
+    card("x.p.05", "upgrade", "Gear"),
+    card("x.p.06", "obligation", "Rent"),
+    card("x.p.07", "minion", "Goon"),
+  ];
+  const pictures = ["x.p.07.webp", "x.p.01b.webp", "x.p.05.webp", "x.p.04.webp", "x.p.03.webp", "x.p.02.webp", "x.p.01a.webp", "x.p.06.webp"];
+  assert.deepEqual(
+    pickShowcase("hero", cards, pictures).map((p) => p.name),
+    ["Hero", "Pal", "Gear", "Bam"],
+  );
+});
+
+test("pickShowcase skips back faces and later stages, which are not card ids", () => {
+  const cards = [card("x.s.01", "villain", "Big Bad"), card("x.s.06a", "main_scheme", "Plan"), card("x.s.07", "minion", "Goon")];
+  const pictures = ["x.s.01.webp", "x.s.01b.webp", "x.s.01c.webp", "x.s.06a.webp", "x.s.06b.webp", "x.s.07.webp"];
+  assert.deepEqual(
+    pickShowcase("scenario", cards, pictures).map((p) => p.file),
+    ["x.s.01.webp", "x.s.06a.webp", "x.s.07.webp"],
+  );
+});
+
+test("pickShowcase fills a second round when a pack has fewer types than the showcase holds", () => {
+  const cards = [card("x.h.01", "upgrade", "A"), card("x.h.02", "upgrade", "B"), card("x.h.03", "upgrade", "C")];
+  const pictures = ["x.h.01.webp", "x.h.02.webp", "x.h.03.webp"];
+  assert.deepEqual(pickShowcase("house-rule", cards, pictures).map((p) => p.name), ["A", "B", "C"]);
+});
+
+test("pickShowcase shows the first pictures, in card-number order, when no picture is a card record", () => {
+  const pictures = ["16107a.webp", "16070.webp", "16071.webp", "16106a.webp", "16072.webp"];
+  assert.deepEqual(pickShowcase("house-rule", [], pictures), [
+    { file: "16070.webp", name: null },
+    { file: "16071.webp", name: null },
+    { file: "16072.webp", name: null },
+    { file: "16106a.webp", name: null },
+  ]);
+});
+
+test("pictureLanguage prefers English, then the pack's base language", () => {
+  assert.equal(pictureLanguage(["es", "en"], "es"), "en");
+  assert.equal(pictureLanguage(["fr", "es"], "es"), "es");
+  assert.equal(pictureLanguage(["fr", "de"], "es"), "de");
+});
+
+test("slug matches GitHub's heading anchors", () => {
+  assert.equal(slug("Gwenpool (gwenpool-ptt)"), "gwenpool-gwenpool-ptt");
+  assert.equal(slug("FF Campaign 3: Annihilus (+ Baxter Building modular) (ff-annihilus-dh)"), "ff-campaign-3-annihilus--baxter-building-modular-ff-annihilus-dh");
+  assert.equal(slug("Don't Make Me Angry! (hulk-angry-bf)"), "dont-make-me-angry-hulk-angry-bf");
+});
+
+test("replaceShowcase swaps only what is between the markers, and refuses a README without them", () => {
+  const readme = `# Title\n\nIntro.\n\n${START}\nold\n${END}\n\nAfter.\n`;
+  assert.equal(replaceShowcase(readme, `${START}\nnew\n${END}`), `# Title\n\nIntro.\n\n${START}\nnew\n${END}\n\nAfter.\n`);
+  assert.throws(() => replaceShowcase("# Title\n", "x"), /no showcase markers/);
+});
+
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), "showcase-"));
+  const pack = (id, json, cards = [], pictures = {}) => {
+    const dir = join(root, "packs", id);
+    mkdirSync(join(dir, "cards"), { recursive: true });
+    writeFileSync(join(dir, "pack.json"), JSON.stringify({ id, ...json }));
+    for (const c of cards) writeFileSync(join(dir, "cards", `${c.id}.json`), JSON.stringify(c));
+    for (const [lang, files] of Object.entries(pictures)) {
+      mkdirSync(join(dir, "cards", lang), { recursive: true });
+      for (const f of files) writeFileSync(join(dir, "cards", lang, f), "");
+    }
+    writeFileSync(join(root, "packs", `${id}.yaml`), `id: ${id}\npath: packs/${id}\ncreator: Maker\ntags: [hero]\n`);
+    return dir;
+  };
+  pack("zed-hero", { kind: "hero", name: "Zed", description: "First line.\nMore." }, [card("x.z.01a", "hero_identity", "Zed")], {
+    en: ["x.z.01a.webp", "x.z.01b.webp"],
+    es: ["x.z.01a.webp"],
+  });
+  pack("box", { kind: "campaign", name: "Box <One>", cover: "cover.webp", requires: { packs: ["zed-hero", "elsewhere"] } });
+  writeFileSync(join(root, "packs", "box", "cover.webp"), "");
+  const draft = pack("half-done", { kind: "hero", name: "Half" });
+  writeFileSync(join(draft, "DRAFT"), "");
+  writeFileSync(
+    join(root, "packs", "theirs.yaml"),
+    'id: theirs\nrepo: https://github.com/someone/theirs\ntag: v1.0.0\ncreator: "Some_one"\nsummary: Their pack.\n',
+  );
+  return root;
+}
+
+test("renderShowcase gives every published entry a section, with pictures, links between packs and escaped text", () => {
+  const out = renderShowcase(readPacks(fixture()));
+  assert.ok(out.startsWith(START) && out.endsWith(END));
+  assert.match(out, /^3 packs, each/m, "the draft is left out");
+  assert.doesNotMatch(out, /Half/);
+  assert.match(out, /### Zed \(zed-hero\)\n\nHero · by Maker · \[source\]\(packs\/zed-hero\)\n\n> First line\.\n/);
+  assert.match(out, /<img src="packs\/zed-hero\/cards\/en\/x\.z\.01a\.webp" alt="Zed"/);
+  assert.doesNotMatch(out, /01b\.webp|cards\/es\//);
+  assert.match(out, /### Box &lt;One&gt; \(box\)/);
+  assert.match(out, /<img src="packs\/box\/cover\.webp" alt="Box &lt;One&gt; cover"/);
+  assert.match(out, /Plays with: \[Zed\]\(#zed-zed-hero\)\./, "a required pack that is not listed here gets no link");
+  assert.match(out, /### theirs \(theirs\)\n\nPack · by Some\\_one · \[https:\/\/github\.com\/someone\/theirs\]/);
+  assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Campaigns:\*\* /);
+  assert.match(out, /## Other packs/);
+});
