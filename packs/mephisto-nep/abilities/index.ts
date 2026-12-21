@@ -219,9 +219,10 @@ const bargainDiscardResponse = () =>
 /**
  * The Corruptive Offers' "Response: After your turn begins, discard this card -> set-aside X[per_hero] cards from the
  * top of your deck facedown, where X is equal to the number of corrupt counters here." (the timing is printed since
- * 1.2.6; before, it was the author's ruling of 2026-11-13, "After your turn begins", no exhaust cost). Set aside goes through `"setAside"`, which Gateway to
- * Corruption's rule turns into Damnation (facedown); outside that scenario they are set aside as printed. The discard is
- * the last effect, not a cost: a discarded card's counters are gone, and X reads them here.
+ * 1.2.6; before, it was the author's ruling of 2026-11-13, "After your turn begins", no exhaust cost). Set aside goes
+ * through `"setAside"`, which Gateway to Corruption's rule turns into Damnation (facedown); outside that scenario they
+ * are set aside as printed. The discard is the last effect, not a cost: a discarded card's counters are gone, and X
+ * reads them here.
  */
 const corruptDiscardResponse = () =>
   response(
@@ -468,7 +469,8 @@ export default definePackAbilities({
   "x.mephisto-nep.12.when-defeated": whenDefeated(forEachPlayer(eachPlayer, lookAndShuffleBack(perHero(1)))),
 
   // Culling the Damned. "Forced Response: After a Mystic minion is defeated, place one scorned counter here." (Printed
-  // "Forced Interrupt: After" before 1.2.6, already read as a response.) The ability id keeps its old name.
+  // "Forced Interrupt: After" before 1.2.6, already read as a response.) The id keeps its old "forced-interrupt" name
+  // on purpose: renaming an ability id breaks saved games.
   "x.mephisto-nep.13.forced-interrupt": forcedResponse(
     on.defeated(query("minion", { trait: MYSTIC })),
     addCounters("scorned", 1),

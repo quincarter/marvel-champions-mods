@@ -11,9 +11,12 @@ Mephisto (`mephisto-nep`) is a fan-made scenario pack by **Neptune** (Typhon00).
   Blackheart stays in English), curated by BluefireF5ran in
   https://github.com/bluefireF5ran/mc-digital-custom-packs (commit `a51e50da556ece0b0fe9a75848320416b8794cef`). The
   Spanish card faces and the Spanish Standard/Expert art come from that repository (`fetch-art.sh`).
-- Pictures: en, es (base language en). The English ones are converted from the author's PNGs by `convert-art.cjs`. The eight
-  pictures in `alt-art/` are the author's new art for the base game's Standard (01186-01190) and Expert (01191-01193)
-  encounter cards.
+- Pictures of Neptune's new version (pack 1.2.6): BluefireF5ran, English and Spanish, including the new cards
+  Treacherous Heir (45) and Lilin Army (46), with his card-by-card comparison of the new version (registry PRs #163
+  and #164). They are kept in this folder; his curated repository does not have them yet.
+- Pictures: en, es (base language en). The English ones before 1.2.6 were converted from the author's PNGs by
+  `convert-art.cjs`. The eight pictures in `alt-art/` are the author's new art for the base game's Standard
+  (01186-01190) and Expert (01191-01193) encounter cards.
 - Source: the author's download "Mephisto" (87 files: scenario pack, Standard and Expert art, four modular sets, the
   printouts and the rules insert), shared by the owner. The author distributes it in the community Discord.
 - Scenario select picture (`art/villain.webp`, pack 1.2.0): a Marvel comics panel of Mephisto, chosen by the

@@ -11,6 +11,7 @@
   "atk": 1,
   "sch": 1,
   "hp": 7,
+  "statStars": ["atk", "sch"],
   "boostIcons": 2,
   "traits": ["ELITE", "MYSTIC"],
   "keywords": [
