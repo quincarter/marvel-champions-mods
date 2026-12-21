@@ -280,7 +280,7 @@ export function readPacks(root, only = null) {
  * Rewrites (or with --check, checks) every kept pack's README, keeping its line endings. Returns the exit code. With
  * --warn, a stale showcase or an entry it can't read is a GitHub warning annotation, never a failure.
  */
-export function run(root, args, log = console.log) {
+export function run(root, args, log = console.log, { annotate = false } = {}) {
   const unknown = args.filter((a, i) => !["--check", "--warn", "--pack"].includes(a) && args[i - 1] !== "--pack");
   if (unknown.length > 0) {
     log(`unknown argument ${unknown[0]}: use --check, --warn and --pack <id> (repeatable)`);
@@ -295,8 +295,8 @@ export function run(root, args, log = console.log) {
       log(`::warning${file ? ` file=${file}` : ""}::${message}`);
       return 0;
     }
-    // In GitHub Actions, an error annotation, so the pack that fails the job is marked as such.
-    log(process.env.GITHUB_ACTIONS === "true" ? `::error${file ? ` file=${file}` : ""}::${message}` : message);
+    // In GitHub Actions (annotate), an error annotation, so the pack that fails the job is marked as such.
+    log(annotate ? `::error${file ? ` file=${file}` : ""}::${message}` : message);
     return 1;
   };
   const only = args.flatMap((a, i) => (args[i - 1] === "--pack" ? [a] : []));
@@ -338,5 +338,5 @@ export function run(root, args, log = console.log) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  process.exitCode = run(ROOT, process.argv.slice(2));
+  process.exitCode = run(ROOT, process.argv.slice(2), console.log, { annotate: process.env.GITHUB_ACTIONS === "true" });
 }

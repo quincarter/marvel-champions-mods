@@ -305,3 +305,10 @@ test("run --pack refuses a pack it has no showcase for, such as a draft", () => 
   assert.equal(run(root, ["--pack", "half-done"], (l) => logs.push(l)), 1);
   assert.match(logs[0], /packs\/half-done\.yaml: has no showcase to write/);
 });
+
+test("run marks a failure as a GitHub error annotation only when asked to", () => {
+  const root = fixture();
+  const logs = [];
+  assert.equal(run(root, ["--pack", "nope"], (l) => logs.push(l), { annotate: true }), 1);
+  assert.deepEqual(logs, ["::error::packs/nope.yaml: no such entry"]);
+});
