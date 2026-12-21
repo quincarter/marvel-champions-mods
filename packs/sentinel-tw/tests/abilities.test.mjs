@@ -1,6 +1,10 @@
 /**
  * Targeted ability tests for the Sentinel pack (the mod SDK's `abilityTest`). Each test stages a situation and runs real
  * engine commands. Run: `node --test packs/sentinel-tw/tests/*.test.mjs`.
+ *
+ * Juston Seyfert (#137): these check what a player is offered. The engine since SDK 1.7.0 also leaves out an option or a
+ * target that would ready nothing (game #1473), so they pass on the script before #137's gates too; the gates are for
+ * apps older than that. They still fail if either option or its pick offers a card that is already ready.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -50,23 +54,17 @@ function defeatScheme({ t, juston }) {
   t.useAbility(juston, "10.juston-seyfert-hero-action");
 }
 
-/** Answers the prompts left after the scheme falls: the choose-one's labels and the Components offered, if any. */
+/**
+ * The prompt left after the scheme falls: the choose-one's labels, or the Components offered, or neither when nothing
+ * is asked. Any other prompt fails the test: nothing else should be asked here.
+ */
 function afterDefeat(t) {
-  const seen = { labels: null, components: null };
-  for (let i = 0; i < 20 && t.prompt; i++) {
-    const labels = t.options();
-    if (labels.some((l) => l === READY_SENTINEL || l === READY_COMPONENTS)) {
-      seen.labels = labels;
-      return seen;
-    }
-    if (t.prompt.prompt.kind === "chooseTarget" && t.prompt.prompt.slot === "readied") {
-      seen.components = t.prompt.options.map((o) => o.ref?.instanceId);
-      return seen;
-    }
-    if (t.prompt.minSelections === 0) t.decline();
-    else t.answer(t.prompt.options[0].optionId);
-  }
-  return seen;
+  if (!t.prompt) return { labels: null, components: null };
+  const labels = t.options();
+  if (labels.some((l) => l === READY_SENTINEL || l === READY_COMPONENTS)) return { labels, components: null };
+  if (t.prompt.prompt.kind === "chooseTarget" && t.prompt.prompt.slot === "readied")
+    return { labels: null, components: t.prompt.options.map((o) => o.ref?.instanceId) };
+  assert.fail(`unexpected prompt: ${JSON.stringify(t.prompt.prompt).slice(0, 200)}`);
 }
 
 test("10 Juston forced response: with Sentinel and every Component ready, nothing is offered to ready", () => {
@@ -107,4 +105,8 @@ test("10 Juston forced response: with both exhausted, both options are offered",
   t.answer(READY_COMPONENTS);
   const { components } = afterDefeat(t);
   assert.deepEqual(components, [parts[1]], "only the exhausted Component");
+  t.answer(parts[1]);
+  assert.equal(t.prompt, null, "nothing more is asked");
+  assert.equal(t.exhausted(parts[1]), false, "the Component is readied");
+  assert.equal(t.exhausted(t.identity), true, "Sentinel is not, since the other option was chosen");
 });

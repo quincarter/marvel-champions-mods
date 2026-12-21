@@ -354,8 +354,9 @@ export default definePackAbilities({
   // Sentinel or up to 2 Component upgrades." Heard as the scheme is defeated, with him still attached (Wrist Navigator,
   // 27189a); `staysWhenHostLeaves: "defeated"` returns him to your play area instead of the discard pile.
   // Each "Ready" option is offered only while it can ready something (an option that would not change the game state
-  // is not chosen, RRG 1.8 "Choose One"): Sentinel only while he is exhausted, and only exhausted Components are picked
-  // (#137). With neither, he still comes back and nothing is readied.
+  // is not chosen, RRG 1.8 "Choose (Option)", p. 12): Sentinel only while he is exhausted, and only exhausted Components
+  // are picked (#137). With neither, he still comes back and nothing is readied. Apps from 1.7.0 also drop such options
+  // themselves (`optionLacksValidTarget`, game #1473); the gates say it here for the older apps this pack supports.
   "x.sentinel-tw.10.juston-seyfert-forced-response": {
     ...forcedInterrupt(
       on.attachedCardDefeated(),
