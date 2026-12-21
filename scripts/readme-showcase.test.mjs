@@ -9,11 +9,10 @@ import {
   entryFields,
   pickShowcase,
   pictureLanguage,
+  placeShowcase,
   readPacks,
   renderShowcase,
-  replaceShowcase,
   run,
-  slug,
 } from "./readme-showcase.mjs";
 
 const card = (id, type, name = id) => ({ id, type, name });
@@ -86,18 +85,6 @@ test("pictureLanguage prefers English, then the pack's base language", () => {
   assert.equal(pictureLanguage(["fr", "de"], "es"), "de");
 });
 
-test("slug matches GitHub's heading anchors", () => {
-  assert.equal(slug("Gwenpool (gwenpool-ptt)"), "gwenpool-gwenpool-ptt");
-  assert.equal(slug("FF Campaign 3: Annihilus (+ Baxter Building modular) (ff-annihilus-dh)"), "ff-campaign-3-annihilus--baxter-building-modular-ff-annihilus-dh");
-  assert.equal(slug("Don't Make Me Angry! (hulk-angry-bf)"), "dont-make-me-angry-hulk-angry-bf");
-});
-
-test("replaceShowcase swaps only what is between the markers, and refuses a README without them", () => {
-  const readme = `# Title\n\nIntro.\n\n${START}\nold\n${END}\n\nAfter.\n`;
-  assert.equal(replaceShowcase(readme, `${START}\nnew\n${END}`), `# Title\n\nIntro.\n\n${START}\nnew\n${END}\n\nAfter.\n`);
-  assert.throws(() => replaceShowcase("# Title\n", "x"), /no showcase markers/);
-});
-
 const roots = [];
 after(() => {
   for (const root of roots) rmSync(root, { recursive: true, force: true });
@@ -132,25 +119,6 @@ function fixture() {
   );
   return root;
 }
-
-test("renderShowcase gives every published entry a section, with pictures, links between packs and escaped text", () => {
-  const out = renderShowcase(readPacks(fixture()));
-  assert.ok(out.startsWith(START) && out.endsWith(END));
-  assert.match(out, /^3 packs, each/m, "the draft is left out");
-  assert.doesNotMatch(out, /Half/);
-  assert.match(out, /#### Zed \(zed-hero\)\n\nHero · by Maker · \[source\]\(packs\/zed-hero\)\n\n> First line\.\n/);
-  assert.match(out, /<img src="packs\/zed-hero\/cards\/en\/x\.z\.01a\.webp" alt="Zed"/);
-  assert.doesNotMatch(out, /01b\.webp|cards\/es\//);
-  assert.match(out, /#### Box &lt;One&gt; \(box\)/);
-  assert.match(out, /<img src="packs\/box\/cover\.webp" alt="Box &lt;One&gt; cover"/);
-  assert.match(out, /Plays with: \[Zed\]\(#zed-zed-hero\)\./, "a required pack that is not listed here gets no link");
-  assert.match(out, /### Scenarios\n\n#### theirs \(theirs\)\n\nScenario · by Some\\_one · \[source\]\(https:\/\/github\.com\/someone\/theirs\)\n/);
-  assert.doesNotMatch(out, /v1\.0\.0/, "a repo entry's tag is left out, so an update doesn't change the README");
-  assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Scenarios:\*\* \[theirs\]\(#theirs-theirs\)\n- \*\*Campaigns:\*\* /);
-  assert.doesNotMatch(out, /### Other packs/);
-  const odd = { id: "odd", kind: "odd", name: "Odd", path: "packs/odd", creator: "c", summary: "", related: [], pictures: [] };
-  assert.match(renderShowcase([odd]), /### Other packs\n\n#### Odd \(odd\)\n\nodd · by c/, "a kind it doesn't know gets its own group");
-});
 
 test("pickShowcase leads with the hero, then only the hero's own cards while there are enough", () => {
   const hero = "x.h.01a";
@@ -216,19 +184,53 @@ test("entryFields reads YAML's own double-quoted escapes and block scalars", () 
   assert.equal(fields.id, "x");
 });
 
-test("run rewrites a CRLF README as CRLF, and --check fails only when it is stale (--warn only warns)", () => {
+test("entryFields reads a block list, so a showcase: written that way isn't ignored", () => {
+  const fields = entryFields("showcase:\n  - x.p.04 # spotlight\n  - 'x.p.03'\npermission:\n  by: Someone\nid: x\n");
+  assert.deepEqual(fields.showcase, ["x.p.04", "x.p.03"]);
+  assert.equal(fields.permission, undefined);
+  assert.equal(fields.id, "x");
+});
+
+test("readPacks reads every kept pack but drafts and repo: entries, with pictures relative to the pack folder", () => {
+  const packs = readPacks(fixture());
+  assert.deepEqual(packs.map((p) => p.id), ["box", "zed-hero"]);
+  const [box, zed] = packs;
+  assert.deepEqual(zed.pictures, [{ file: "x.z.01a.webp", name: "Zed", src: "cards/en/x.z.01a.webp" }], "English, front face only");
+  assert.deepEqual(box.pictures, [{ src: "cover.webp", name: "Box <One> cover" }], "no card pictures: the cover");
+});
+
+test("renderShowcase escapes names, and names a picture with no card record by its code", () => {
+  const out = renderShowcase({ name: "Box <One>", pictures: [{ src: "cover.webp", name: "Box <One> cover" }, { src: "cards/en/16070.webp", name: null }] });
+  assert.ok(out.startsWith(`${START}\n<p>\n`) && out.endsWith(`</p>\n${END}`));
+  assert.match(out, /<a href="cover\.webp"><img src="cover\.webp" alt="Box &lt;One&gt; cover"/);
+  assert.match(out, /alt="Box &lt;One&gt;: card 16070"/);
+});
+
+test("placeShowcase replaces the block, or adds it under the title, or writes a new README", () => {
+  const block = `${START}\nnew\n${END}`;
+  assert.equal(placeShowcase(`# T\n\n${START}\nold\n${END}\n\nText.\n`, block, "T"), `# T\n\n${block}\n\nText.\n`);
+  assert.equal(placeShowcase("# T (`t`)\n\nText.\n", block, "T"), `# T (\`t\`)\n\n${block}\n\nText.\n`);
+  assert.equal(placeShowcase("Text.\n", block, "T"), `${block}\n\nText.\n`);
+  assert.equal(placeShowcase(null, block, "T"), `# T\n\n${block}\n`);
+  assert.throws(() => placeShowcase(`# T\n${END}\n`, block, "T"), /only one of the showcase markers/);
+});
+
+test("run writes each pack README keeping CRLF, and --check fails only when one is stale (--warn only warns)", () => {
   const root = fixture();
-  const file = join(root, "README.md");
-  writeFileSync(file, `# Title\r\n\r\n${START}\r\nold\r\n${END}\r\n\r\nAfter.\r\n`);
+  const file = join(root, "packs", "zed-hero", "README.md");
+  writeFileSync(file, "# Zed\r\n\r\nAbout Zed.\r\n");
   const logs = [];
   const log = (line) => logs.push(line);
   assert.equal(run(root, ["--check"], log), 1);
-  assert.match(logs.at(-1), /out of date\. A maintainer runs/);
+  assert.match(logs.join("\n"), /packs\/zed-hero\/README\.md: its card showcase is out of date/);
   assert.equal(run(root, ["--check", "--warn"], log), 0);
-  assert.match(logs.at(-1), /^::warning file=README\.md::/);
+  assert.match(logs.at(-2), /^::warning file=packs\/box\/README\.md::/);
+  assert.match(logs.at(-1), /^::warning file=packs\/zed-hero\/README\.md::/);
   assert.equal(run(root, [], log), 0);
   const text = readFileSync(file, "utf8");
-  assert.ok(text.includes("## Packs in the store\r\n") && !/[^\r]\n/.test(text), "every line still ends in CRLF");
+  assert.ok(text.startsWith(`# Zed\r\n\r\n${START}\r\n`) && !/[^\r]\n/.test(text), "under the title, every line still CRLF");
+  assert.ok(text.endsWith("\r\n\r\nAbout Zed.\r\n"));
+  assert.match(readFileSync(join(root, "packs", "box", "README.md"), "utf8"), /^# Box <One>\n\n<!-- pack-showcase:start/, "a pack with no README gets one");
   assert.equal(run(root, ["--check"], log), 0);
   assert.equal(run(root, [], log), 0);
   assert.equal(readFileSync(file, "utf8"), text, "a current README is left as it is");
@@ -236,17 +238,9 @@ test("run rewrites a CRLF README as CRLF, and --check fails only when it is stal
 
 test("run reports an entry it can't show as a failure, or a warning with --warn", () => {
   const root = fixture();
-  writeFileSync(join(root, "README.md"), `${START}\n${END}\n`);
   writeFileSync(join(root, "packs", "zed-hero.yaml"), "id: zed-hero\npath: packs/zed-hero\ncreator: Maker\nshowcase: [x.z.99]\n");
   const logs = [];
   assert.equal(run(root, ["--check"], (l) => logs.push(l)), 1);
   assert.match(logs.at(-1), /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
   assert.equal(run(root, ["--check", "--warn"], (l) => logs.push(l)), 0);
-});
-
-test("entryFields reads a block list, so a showcase: written that way isn't ignored", () => {
-  const fields = entryFields("showcase:\n  - x.p.04 # spotlight\n  - 'x.p.03'\npermission:\n  by: Someone\nid: x\n");
-  assert.deepEqual(fields.showcase, ["x.p.04", "x.p.03"]);
-  assert.equal(fields.permission, undefined);
-  assert.equal(fields.id, "x");
 });

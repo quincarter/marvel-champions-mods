@@ -96,7 +96,7 @@ bump it in a pack change; the game's release workflow opens that bump (`feature/
 | `npm run pack:build -- packs/<id> --out build/<id>`        | Builds the zip and prints the app version it needs.            |
 | `npm run describe -- --pack <id>`                          | Drafts `pack.json`, `CREDITS.md`, `PERMISSION.md`, the entry.  |
 | `npm run agents:link`                                      | Recreates the agent links and the generated Codex agent files. |
-| `npm run readme`                                           | Rewrites the README's "Packs in the store" showcase from the packs. |
+| `npm run readme`                                           | Rewrites the card showcase at the top of each kept pack's README. |
 
 **Run the skill's script first, then use AI for the rest.** Each `SKILL.md` says when to run its script and what to
 do after; the scripts take `--pack <id>` (find-precedent needs no pack; import-pack takes `--id <id>` and writes
