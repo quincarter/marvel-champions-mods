@@ -86,7 +86,15 @@ there rebuilds and re-checks every pack kept here. The game's release workflow o
 to npm, and moves that same pull request to a newer version published before it is merged. Merge it on its own and
 let its publish finish before merging the next change. A change to a pack's folder is checked and, once merged,
 published like any other entry: bump the pack's `version` in its `pack.json`, since published versions are
-immutable. A folder with a `DRAFT` file in it is not built or published; leave its entry out until it is ready. [Packs in the store](#packs-in-the-store) is generated from the entries and the kept packs' folders by `npm run readme`. After any merge that adds, changes or withdraws a pack (an entry, or a kept pack's cards, pictures, name or summary), the maintainer runs it and commits README.md in a pull request of its own: a submission or an editor's pull request can't change README.md, so for those the Script tests workflow only warns that the section is out of date, and it fails only a pull request that changes README.md or the script. To choose the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in order.
+immutable. A folder with a `DRAFT` file in it is not built or published; leave its entry out until it is ready.
+
+**The README's showcase.** [Packs in the store](#packs-in-the-store) is generated from the entries and the kept
+packs' folders by `npm run readme`. A maintainer's pull request that adds or changes a pack runs it and commits
+README.md too; Script tests fails until it does. A submission or an editor's pull request can't change README.md, so
+there Script tests only warns, and the maintainer refreshes it in a pull request of its own after the merge. To choose
+the cards shown after the hero or villain, list their ids in the entry as `showcase: [<card id>, ...]`, in order. A
+change to an entry rebuilds its pack on merge; the publish skips a version whose files are unchanged, so a
+`showcase:`-only change needs no version bump.
 
 **Editors.** A `path` entry may list GitHub logins under `editors:` (`editors: [someone]`): people who curate that
 pack without write access to this repo. The check's gate (`scripts/pr-gate.mjs`) lets an editor's fork pull request
@@ -177,9 +185,9 @@ These are repository settings, not files, and have to be set by the owner:
 - **Player cards:** [Fantastic Four: player cards](#fantastic-four-player-cards-ff-player-cards-dh) · [FF Campaign: campaign cards](#ff-campaign-campaign-cards-ff-campaign-cards-dh) · [Odysseus: aspect cards for the Namor precon](#odysseus-aspect-cards-for-the-namor-precon-ody-aspect-cards)
 - **House rules:** [Don't Make Me Angry!](#dont-make-me-angry-hulk-angry-bf) · [GMW Fixes](#gmw-fixes-gmw-fixes-gg) · [Lost Traits](#lost-traits-lost-traits-bf)
 
-## Heroes
+### Heroes
 
-### Alicia Masters (alicia-masters-est)
+#### Alicia Masters (alicia-masters-est)
 
 Hero · by Estwald · [source](packs/alicia-masters-est)
 
@@ -192,7 +200,7 @@ Hero · by Estwald · [source](packs/alicia-masters-est)
   <a href="packs/alicia-masters-est/cards/en/x.alicia-masters-est.05.webp"><img src="packs/alicia-masters-est/cards/en/x.alicia-masters-est.05.webp" alt="Reed's Care" title="Reed's Care" height="220"></a>
 </p>
 
-### Brainstorm (brainstorm-dh)
+#### Brainstorm (brainstorm-dh)
 
 Hero · by DesignHacker · [source](packs/brainstorm-dh)
 
@@ -205,7 +213,7 @@ Hero · by DesignHacker · [source](packs/brainstorm-dh)
   <a href="packs/brainstorm-dh/cards/en/x.brainstorm-dh.03.webp"><img src="packs/brainstorm-dh/cards/en/x.brainstorm-dh.03.webp" alt="Bolster" title="Bolster" height="220"></a>
 </p>
 
-### Carnage (carnage-nep)
+#### Carnage (carnage-nep)
 
 Hero · by Neptune · [source](packs/carnage-nep)
 
@@ -218,7 +226,7 @@ Hero · by Neptune · [source](packs/carnage-nep)
   <a href="packs/carnage-nep/cards/en/x.carnage-nep.10.webp"><img src="packs/carnage-nep/cards/en/x.carnage-nep.10.webp" alt="Sinister Flight" title="Sinister Flight" height="220"></a>
 </p>
 
-### Gwenpool (gwenpool-ptt)
+#### Gwenpool (gwenpool-ptt)
 
 Hero · by Patatasaurio · [source](packs/gwenpool-ptt)
 
@@ -231,7 +239,7 @@ Hero · by Patatasaurio · [source](packs/gwenpool-ptt)
   <a href="packs/gwenpool-ptt/cards/en/x.gwenpool-ptt.03.webp"><img src="packs/gwenpool-ptt/cards/en/x.gwenpool-ptt.03.webp" alt="Precise Cut" title="Precise Cut" height="220"></a>
 </p>
 
-### Human Torch (human-torch-dh)
+#### Human Torch (human-torch-dh)
 
 Hero · by DesignHacker · [source](packs/human-torch-dh)
 
@@ -244,7 +252,7 @@ Hero · by DesignHacker · [source](packs/human-torch-dh)
   <a href="packs/human-torch-dh/cards/en/x.human-torch-dh.07.webp"><img src="packs/human-torch-dh/cards/en/x.human-torch-dh.07.webp" alt="Fly-By" title="Fly-By" height="220"></a>
 </p>
 
-### Infamous Iron Man (infamous-iron-man-aqt)
+#### Infamous Iron Man (infamous-iron-man-aqt)
 
 Hero · by AquaTama · [source](packs/infamous-iron-man-aqt)
 
@@ -257,7 +265,7 @@ Hero · by AquaTama · [source](packs/infamous-iron-man-aqt)
   <a href="packs/infamous-iron-man-aqt/cards/en/x.infamous-iron-man-aqt.11.webp"><img src="packs/infamous-iron-man-aqt/cards/en/x.infamous-iron-man-aqt.11.webp" alt="Recharge" title="Recharge" height="220"></a>
 </p>
 
-### Invisible Woman (invisible-woman-dh)
+#### Invisible Woman (invisible-woman-dh)
 
 Hero · by DesignHacker · [source](packs/invisible-woman-dh)
 
@@ -270,7 +278,7 @@ Hero · by DesignHacker · [source](packs/invisible-woman-dh)
   <a href="packs/invisible-woman-dh/cards/en/x.invisible-woman-dh.08.webp"><img src="packs/invisible-woman-dh/cards/en/x.invisible-woman-dh.08.webp" alt="Incognito" title="Incognito" height="220"></a>
 </p>
 
-### Mister Fantastic (mister-fantastic-dh)
+#### Mister Fantastic (mister-fantastic-dh)
 
 Hero · by DesignHacker · [source](packs/mister-fantastic-dh)
 
@@ -283,7 +291,7 @@ Hero · by DesignHacker · [source](packs/mister-fantastic-dh)
   <a href="packs/mister-fantastic-dh/cards/en/x.mister-fantastic-dh.09.webp"><img src="packs/mister-fantastic-dh/cards/en/x.mister-fantastic-dh.09.webp" alt="Stretched Thin" title="Stretched Thin" height="220"></a>
 </p>
 
-### Namor (namor-ody)
+#### Namor (namor-ody)
 
 Hero · by Odysseus · [source](packs/namor-ody)
 
@@ -298,7 +306,7 @@ Hero · by Odysseus · [source](packs/namor-ody)
 
 Plays with: [Odysseus: aspect cards for the Namor precon](#odysseus-aspect-cards-for-the-namor-precon-ody-aspect-cards).
 
-### Night Thrasher (night-thrasher-dh)
+#### Night Thrasher (night-thrasher-dh)
 
 Hero · by DesignHacker · [source](packs/night-thrasher-dh)
 
@@ -311,7 +319,7 @@ Hero · by DesignHacker · [source](packs/night-thrasher-dh)
   <a href="packs/night-thrasher-dh/cards/en/x.night-thrasher-dh.08.webp"><img src="packs/night-thrasher-dh/cards/en/x.night-thrasher-dh.08.webp" alt="The Mancave" title="The Mancave" height="220"></a>
 </p>
 
-### Powerhouse (powerhouse-dh)
+#### Powerhouse (powerhouse-dh)
 
 Hero · by DesignHacker · [source](packs/powerhouse-dh)
 
@@ -324,7 +332,7 @@ Hero · by DesignHacker · [source](packs/powerhouse-dh)
   <a href="packs/powerhouse-dh/cards/en/x.powerhouse-dh.03.webp"><img src="packs/powerhouse-dh/cards/en/x.powerhouse-dh.03.webp" alt="Matter Manipulation" title="Matter Manipulation" height="220"></a>
 </p>
 
-### Sentinel (sentinel-tw)
+#### Sentinel (sentinel-tw)
 
 Hero · by T-Wrecks · [source](packs/sentinel-tw)
 
@@ -337,7 +345,7 @@ Hero · by T-Wrecks · [source](packs/sentinel-tw)
   <a href="packs/sentinel-tw/cards/en/x.sentinel-tw.10.webp"><img src="packs/sentinel-tw/cards/en/x.sentinel-tw.10.webp" alt="Juston Seyfert" title="Juston Seyfert" height="220"></a>
 </p>
 
-### Silver Surfer (silver-surfer-dh)
+#### Silver Surfer (silver-surfer-dh)
 
 Hero · by DesignHacker · [source](packs/silver-surfer-dh)
 
@@ -350,7 +358,7 @@ Hero · by DesignHacker · [source](packs/silver-surfer-dh)
   <a href="packs/silver-surfer-dh/cards/en/x.silver-surfer-dh.06.webp"><img src="packs/silver-surfer-dh/cards/en/x.silver-surfer-dh.06.webp" alt="Cosmic Speed" title="Cosmic Speed" height="220"></a>
 </p>
 
-### Spider-Punisher (spider-punisher-tw)
+#### Spider-Punisher (spider-punisher-tw)
 
 Hero · by T-Wrecks · [source](packs/spider-punisher-tw)
 
@@ -363,7 +371,7 @@ Hero · by T-Wrecks · [source](packs/spider-punisher-tw)
   <a href="packs/spider-punisher-tw/cards/en/x.spider-punisher-tw.07.webp"><img src="packs/spider-punisher-tw/cards/en/x.spider-punisher-tw.07.webp" alt="Concrete Perch" title="Concrete Perch" height="220"></a>
 </p>
 
-### The Punisher (punisher-msp)
+#### The Punisher (punisher-msp)
 
 Hero · by MissSugarPink · [source](packs/punisher-msp)
 
@@ -376,7 +384,7 @@ Hero · by MissSugarPink · [source](packs/punisher-msp)
   <a href="packs/punisher-msp/cards/en/x.punisher-msp.09.webp"><img src="packs/punisher-msp/cards/en/x.punisher-msp.09.webp" alt="Stash House" title="Stash House" height="220"></a>
 </p>
 
-### The Thing (the-thing-dh)
+#### The Thing (the-thing-dh)
 
 Hero · by DesignHacker · [source](packs/the-thing-dh)
 
@@ -389,7 +397,7 @@ Hero · by DesignHacker · [source](packs/the-thing-dh)
   <a href="packs/the-thing-dh/cards/en/x.the-thing-dh.06.webp"><img src="packs/the-thing-dh/cards/en/x.the-thing-dh.06.webp" alt="Rock 'Em" title="Rock 'Em" height="220"></a>
 </p>
 
-### Throg (throg-ptt)
+#### Throg (throg-ptt)
 
 Hero · by Patatasaurio &amp; Caurel · [source](packs/throg-ptt)
 
@@ -402,7 +410,7 @@ Hero · by Patatasaurio &amp; Caurel · [source](packs/throg-ptt)
   <a href="packs/throg-ptt/cards/en/x.throg-ptt.04.webp"><img src="packs/throg-ptt/cards/en/x.throg-ptt.04.webp" alt="Hammer Throw" title="Hammer Throw" height="220"></a>
 </p>
 
-### Yondu (yondu-dh)
+#### Yondu (yondu-dh)
 
 Hero · by DesignHacker &amp; BlueHG (nemesis set) · [source](packs/yondu-dh)
 
@@ -415,9 +423,9 @@ Hero · by DesignHacker &amp; BlueHG (nemesis set) · [source](packs/yondu-dh)
   <a href="packs/yondu-dh/cards/en/x.yondu-dh.08.webp"><img src="packs/yondu-dh/cards/en/x.yondu-dh.08.webp" alt="Ravager Redshirts" title="Ravager Redshirts" height="220"></a>
 </p>
 
-## Scenarios
+### Scenarios
 
-### FF Campaign 1: Namor (ff-namor-dh)
+#### FF Campaign 1: Namor (ff-namor-dh)
 
 Scenario · by DesignHacker · [source](packs/ff-namor-dh)
 
@@ -430,7 +438,7 @@ Scenario · by DesignHacker · [source](packs/ff-namor-dh)
   <a href="packs/ff-namor-dh/cards/en/x.ff-namor-dh.05.webp"><img src="packs/ff-namor-dh/cards/en/x.ff-namor-dh.05.webp" alt="Atlantean Skin" title="Atlantean Skin" height="220"></a>
 </p>
 
-### FF Campaign 2: Mole Man (ff-mole-man-dh)
+#### FF Campaign 2: Mole Man (ff-mole-man-dh)
 
 Scenario · by DesignHacker · [source](packs/ff-mole-man-dh)
 
@@ -443,7 +451,7 @@ Scenario · by DesignHacker · [source](packs/ff-mole-man-dh)
   <a href="packs/ff-mole-man-dh/cards/en/x.ff-mole-man-dh.19.webp"><img src="packs/ff-mole-man-dh/cards/en/x.ff-mole-man-dh.19.webp" alt="Critical Mass" title="Critical Mass" height="220"></a>
 </p>
 
-### FF Campaign 3: Annihilus (+ Baxter Building modular) (ff-annihilus-dh)
+#### FF Campaign 3: Annihilus (+ Baxter Building modular) (ff-annihilus-dh)
 
 Scenario · by DesignHacker · [source](packs/ff-annihilus-dh)
 
@@ -456,7 +464,7 @@ Scenario · by DesignHacker · [source](packs/ff-annihilus-dh)
   <a href="packs/ff-annihilus-dh/cards/en/x.ff-annihilus-dh.17.webp"><img src="packs/ff-annihilus-dh/cards/en/x.ff-annihilus-dh.17.webp" alt="Evolved Blasting" title="Evolved Blasting" height="220"></a>
 </p>
 
-### FF Campaign 4: Super-Skrull (ff-super-skrull-dh)
+#### FF Campaign 4: Super-Skrull (ff-super-skrull-dh)
 
 Scenario · by DesignHacker · [source](packs/ff-super-skrull-dh)
 
@@ -469,7 +477,7 @@ Scenario · by DesignHacker · [source](packs/ff-super-skrull-dh)
   <a href="packs/ff-super-skrull-dh/cards/en/x.ff-super-skrull-dh.15.webp"><img src="packs/ff-super-skrull-dh/cards/en/x.ff-super-skrull-dh.15.webp" alt="Invisibility Stabilizing" title="Invisibility Stabilizing" height="220"></a>
 </p>
 
-### FF Campaign 5: Doctor Doom (+ Doom Mode and 4 modulars) (ff-doctor-doom-dh)
+#### FF Campaign 5: Doctor Doom (+ Doom Mode and 4 modulars) (ff-doctor-doom-dh)
 
 Scenario · by DesignHacker · [source](packs/ff-doctor-doom-dh)
 
@@ -484,7 +492,7 @@ Scenario · by DesignHacker · [source](packs/ff-doctor-doom-dh)
 
 Plays with: [FF Campaign: campaign cards](#ff-campaign-campaign-cards-ff-campaign-cards-dh).
 
-### Mephisto (mephisto-nep)
+#### Mephisto (mephisto-nep)
 
 Scenario · by Neptune (Typhon00) · [source](packs/mephisto-nep)
 
@@ -497,7 +505,7 @@ Scenario · by Neptune (Typhon00) · [source](packs/mephisto-nep)
   <a href="packs/mephisto-nep/cards/en/x.mephisto-nep.16.webp"><img src="packs/mephisto-nep/cards/en/x.mephisto-nep.16.webp" alt="Alter the Deal" title="Alter the Deal" height="220"></a>
 </p>
 
-### The Punisher (punisher-pk)
+#### The Punisher (punisher-pk)
 
 Scenario · by PermaKarma · [source](packs/punisher-pk)
 
@@ -510,7 +518,7 @@ Scenario · by PermaKarma · [source](packs/punisher-pk)
   <a href="packs/punisher-pk/cards/en/x.punisher-pk.16.webp"><img src="packs/punisher-pk/cards/en/x.punisher-pk.16.webp" alt="Extreme Prejudice" title="Extreme Prejudice" height="220"></a>
 </p>
 
-### The Rose (the-rose-bf)
+#### The Rose (the-rose-bf)
 
 Scenario · by BigDarsh &amp; Bluefire · [source](packs/the-rose-bf)
 
@@ -523,9 +531,9 @@ Scenario · by BigDarsh &amp; Bluefire · [source](packs/the-rose-bf)
   <a href="packs/the-rose-bf/cards/en/x.the-rose-bf.10.webp"><img src="packs/the-rose-bf/cards/en/x.the-rose-bf.10.webp" alt="Twisted Allegiance" title="Twisted Allegiance" height="220"></a>
 </p>
 
-## Campaigns
+### Campaigns
 
-### Fantastic Four Campaign (ff-campaign-dh)
+#### Fantastic Four Campaign (ff-campaign-dh)
 
 Campaign · by DesignHacker · [source](packs/ff-campaign-dh)
 
@@ -537,9 +545,9 @@ Campaign · by DesignHacker · [source](packs/ff-campaign-dh)
 
 Plays with: [FF Campaign 1: Namor](#ff-campaign-1-namor-ff-namor-dh), [FF Campaign 2: Mole Man](#ff-campaign-2-mole-man-ff-mole-man-dh), [FF Campaign 3: Annihilus (+ Baxter Building modular)](#ff-campaign-3-annihilus--baxter-building-modular-ff-annihilus-dh), [FF Campaign 4: Super-Skrull](#ff-campaign-4-super-skrull-ff-super-skrull-dh), [FF Campaign 5: Doctor Doom (+ Doom Mode and 4 modulars)](#ff-campaign-5-doctor-doom--doom-mode-and-4-modulars-ff-doctor-doom-dh), [FF Campaign: campaign cards](#ff-campaign-campaign-cards-ff-campaign-cards-dh), [Namor](#namor-namor-ody), [Mister Fantastic](#mister-fantastic-mister-fantastic-dh), [Invisible Woman](#invisible-woman-invisible-woman-dh), [Human Torch](#human-torch-human-torch-dh), [The Thing](#the-thing-the-thing-dh).
 
-## Player cards
+### Player cards
 
-### Fantastic Four: player cards (ff-player-cards-dh)
+#### Fantastic Four: player cards (ff-player-cards-dh)
 
 Player cards · by DesignHacker · [source](packs/ff-player-cards-dh)
 
@@ -552,7 +560,7 @@ Player cards · by DesignHacker · [source](packs/ff-player-cards-dh)
   <a href="packs/ff-player-cards-dh/cards/en/x.ff-player-cards-dh.02.webp"><img src="packs/ff-player-cards-dh/cards/en/x.ff-player-cards-dh.02.webp" alt="Human Torch" title="Human Torch" height="220"></a>
 </p>
 
-### FF Campaign: campaign cards (ff-campaign-cards-dh)
+#### FF Campaign: campaign cards (ff-campaign-cards-dh)
 
 Player cards · by DesignHacker · [source](packs/ff-campaign-cards-dh)
 
@@ -565,7 +573,7 @@ Player cards · by DesignHacker · [source](packs/ff-campaign-cards-dh)
   <a href="packs/ff-campaign-cards-dh/cards/en/x.ff-campaign-cards-dh.36a.webp"><img src="packs/ff-campaign-cards-dh/cards/en/x.ff-campaign-cards-dh.36a.webp" alt="Extinguish Fires" title="Extinguish Fires" height="220"></a>
 </p>
 
-### Odysseus: aspect cards for the Namor precon (ody-aspect-cards)
+#### Odysseus: aspect cards for the Namor precon (ody-aspect-cards)
 
 Player cards · by Odysseus · [source](packs/ody-aspect-cards)
 
@@ -578,9 +586,9 @@ Player cards · by Odysseus · [source](packs/ody-aspect-cards)
   <a href="packs/ody-aspect-cards/cards/en/x.ody-aspect-cards.03.webp"><img src="packs/ody-aspect-cards/cards/en/x.ody-aspect-cards.03.webp" alt="Namora" title="Namora" height="220"></a>
 </p>
 
-## House rules
+### House rules
 
-### Don't Make Me Angry! (hulk-angry-bf)
+#### Don't Make Me Angry! (hulk-angry-bf)
 
 House rules · by Abis Mal &amp; Bluefire · [source](packs/hulk-angry-bf)
 
@@ -592,7 +600,7 @@ House rules · by Abis Mal &amp; Bluefire · [source](packs/hulk-angry-bf)
   <a href="packs/hulk-angry-bf/cards/en/x.hulk-angry-bf.03.webp"><img src="packs/hulk-angry-bf/cards/en/x.hulk-angry-bf.03.webp" alt="&quot;Don't Make Me Angry!&quot;" title="&quot;Don't Make Me Angry!&quot;" height="220"></a>
 </p>
 
-### GMW Fixes (gmw-fixes-gg)
+#### GMW Fixes (gmw-fixes-gg)
 
 House rules · by Gideon's Gaming · [source](packs/gmw-fixes-gg)
 
@@ -605,7 +613,7 @@ House rules · by Gideon's Gaming · [source](packs/gmw-fixes-gg)
   <a href="packs/gmw-fixes-gg/cards/en/16073a.webp"><img src="packs/gmw-fixes-gg/cards/en/16073a.webp" alt="GMW Fixes: card 16073a" title="GMW Fixes: card 16073a" height="220"></a>
 </p>
 
-### Lost Traits (lost-traits-bf)
+#### Lost Traits (lost-traits-bf)
 
 House rules · by Bluefire · [source](packs/lost-traits-bf)
 

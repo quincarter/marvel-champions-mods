@@ -66,14 +66,23 @@ export function signatureIds(kind, cards) {
  * Top-level fields of an entry's YAML (`id`, `path`, `repo`, `tag`, `creator`, `summary`, `showcase`, ...). Entries
  * are flat, written by hand or by describe.mjs: a value is plain, a double-quoted or single-quoted string, a block
  * scalar (`>` folded or `|` literal, on the indented lines below), or a one-line flow list (`[a, b]`), read as an
- * array of plain items. Nested keys are skipped.
+ * array of plain items, or a block list (`- a` items on the lines below). Other nested keys are skipped.
  */
 export function entryFields(text) {
   const fields = {};
   const lines = text.split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const m = /^([A-Za-z][\w-]*):[ \t]*(.*)$/.exec(lines[i]);
-    if (!m || m[2] === "") continue;
+    if (!m) continue;
+    if (m[2] === "" || m[2].startsWith("#")) {
+      // A block list: `- item` lines below the key, at any indent (a nested mapping below it is skipped).
+      const items = [];
+      while (i + 1 < lines.length && /^\s*-\s/.test(lines[i + 1])) {
+        items.push(lines[++i].replace(/^\s*-\s+/, "").replace(/\s+#.*$/, "").trim().replace(/^(["'])(.*)\1$/, "$2"));
+      }
+      if (items.length > 0) fields[m[1]] = items;
+      continue;
+    }
     let value = m[2];
     const block = /^([|>])[-+]?\s*(#.*)?$/.exec(value);
     if (block) {
@@ -226,7 +235,7 @@ const escapeMd = (s) => escapeHtml(s).replace(/([\\`*_[\]|])/g, "\\$1");
 
 function section(pack, byId) {
   const label = KINDS.find(([k]) => k === pack.kind)?.[2] ?? pack.kind ?? "Pack";
-  const lines = [`### ${escapeMd(heading(pack))}`, ""];
+  const lines = [`#### ${escapeMd(heading(pack))}`, ""];
   if (!pack.path) {
     lines.push(`${label} · by ${escapeMd(pack.creator)} · [source](${pack.repo ?? ""})`, "");
     if (pack.summary) lines.push(`> ${escapeMd(pack.summary)}`, "");
@@ -272,7 +281,7 @@ export function renderShowcase(packs) {
   }
   out.push("");
   for (const [title, list] of listed) {
-    out.push(`## ${title}`, "");
+    out.push(`### ${title}`, "");
     for (const pack of list) out.push(section(pack, byId));
   }
   out.push(END);

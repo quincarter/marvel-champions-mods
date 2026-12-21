@@ -138,18 +138,18 @@ test("renderShowcase gives every published entry a section, with pictures, links
   assert.ok(out.startsWith(START) && out.endsWith(END));
   assert.match(out, /^3 packs, each/m, "the draft is left out");
   assert.doesNotMatch(out, /Half/);
-  assert.match(out, /### Zed \(zed-hero\)\n\nHero · by Maker · \[source\]\(packs\/zed-hero\)\n\n> First line\.\n/);
+  assert.match(out, /#### Zed \(zed-hero\)\n\nHero · by Maker · \[source\]\(packs\/zed-hero\)\n\n> First line\.\n/);
   assert.match(out, /<img src="packs\/zed-hero\/cards\/en\/x\.z\.01a\.webp" alt="Zed"/);
   assert.doesNotMatch(out, /01b\.webp|cards\/es\//);
-  assert.match(out, /### Box &lt;One&gt; \(box\)/);
+  assert.match(out, /#### Box &lt;One&gt; \(box\)/);
   assert.match(out, /<img src="packs\/box\/cover\.webp" alt="Box &lt;One&gt; cover"/);
   assert.match(out, /Plays with: \[Zed\]\(#zed-zed-hero\)\./, "a required pack that is not listed here gets no link");
-  assert.match(out, /## Scenarios\n\n### theirs \(theirs\)\n\nScenario · by Some\\_one · \[source\]\(https:\/\/github\.com\/someone\/theirs\)\n/);
+  assert.match(out, /### Scenarios\n\n#### theirs \(theirs\)\n\nScenario · by Some\\_one · \[source\]\(https:\/\/github\.com\/someone\/theirs\)\n/);
   assert.doesNotMatch(out, /v1\.0\.0/, "a repo entry's tag is left out, so an update doesn't change the README");
   assert.match(out, /- \*\*Heroes:\*\* \[Zed\]\(#zed-zed-hero\)\n- \*\*Scenarios:\*\* \[theirs\]\(#theirs-theirs\)\n- \*\*Campaigns:\*\* /);
-  assert.doesNotMatch(out, /## Other packs/);
+  assert.doesNotMatch(out, /### Other packs/);
   const odd = { id: "odd", kind: "odd", name: "Odd", path: "packs/odd", creator: "c", summary: "", related: [], pictures: [] };
-  assert.match(renderShowcase([odd]), /## Other packs\n\n### Odd \(odd\)\n\nodd · by c/, "a kind it doesn't know gets its own group");
+  assert.match(renderShowcase([odd]), /### Other packs\n\n#### Odd \(odd\)\n\nodd · by c/, "a kind it doesn't know gets its own group");
 });
 
 test("pickShowcase leads with the hero, then only the hero's own cards while there are enough", () => {
@@ -242,4 +242,11 @@ test("run reports an entry it can't show as a failure, or a warning with --warn"
   assert.equal(run(root, ["--check"], (l) => logs.push(l)), 1);
   assert.match(logs.at(-1), /packs\/zed-hero\.yaml: showcase: x\.z\.99/);
   assert.equal(run(root, ["--check", "--warn"], (l) => logs.push(l)), 0);
+});
+
+test("entryFields reads a block list, so a showcase: written that way isn't ignored", () => {
+  const fields = entryFields("showcase:\n  - x.p.04 # spotlight\n  - 'x.p.03'\npermission:\n  by: Someone\nid: x\n");
+  assert.deepEqual(fields.showcase, ["x.p.04", "x.p.03"]);
+  assert.equal(fields.permission, undefined);
+  assert.equal(fields.id, "x");
 });
