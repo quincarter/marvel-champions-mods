@@ -128,7 +128,6 @@ const MUTANT = trait("Mutant");
 const THWART = trait("Thwart");
 const ATTACK = trait("Attack");
 
-const YOUR_COMPONENTS = query("upgrade", { trait: COMPONENT, controller: "you" });
 const YOUR_INTACT_COMPONENTS = query("upgrade", { trait: COMPONENT, controller: "you", anyTrait: [INTACT] });
 const YOUR_DESTROYED_COMPONENTS = query("upgrade", { trait: COMPONENT, controller: "you", anyTrait: [DESTROYED] });
 const yourIntact = (name: string) => query("upgrade", { name, controller: "you" });
@@ -140,6 +139,8 @@ const YOUR_READY_INTACT_COMPONENTS = query("upgrade", {
   exhausted: false,
 });
 const YOUR_READY_IDENTITY = query("identity", { controller: "you", exhausted: false });
+const YOUR_EXHAUSTED_IDENTITY = query("identity", { controller: "you", exhausted: true });
+const YOUR_EXHAUSTED_COMPONENTS = query("upgrade", { trait: COMPONENT, controller: "you", exhausted: true });
 const ROGUE_ASSET = query("sideScheme", { name: "Rogue Asset" });
 
 const EXPOSED = "exposed";
@@ -352,14 +353,18 @@ export default definePackAbilities({
   // "Forced Response: After attached side scheme is defeated, put Juston Seyfert in play under your control. Ready
   // Sentinel or up to 2 Component upgrades." Heard as the scheme is defeated, with him still attached (Wrist Navigator,
   // 27189a); `staysWhenHostLeaves: "defeated"` returns him to your play area instead of the discard pile.
+  // Each "Ready" option is offered only while it can ready something (an option that would not change the game state
+  // is not chosen, RRG 1.8 "Choose One"): Sentinel only while he is exhausted, and only exhausted Components are picked
+  // (#137). With neither, he still comes back and nothing is readied.
   "x.sentinel-tw.10.juston-seyfert-forced-response": {
     ...forcedInterrupt(
       on.attachedCardDefeated(),
       chooseOne(
-        option("Ready Sentinel", ready(yourIdentity)),
+        option("Ready Sentinel", { when: exists(YOUR_EXHAUSTED_IDENTITY) }, ready(yourIdentity)),
         option(
           "Ready up to 2 Component upgrades",
-          chooseTarget("readied", YOUR_COMPONENTS, { count: 2, upTo: true }),
+          { when: exists(YOUR_EXHAUSTED_COMPONENTS) },
+          chooseTarget("readied", YOUR_EXHAUSTED_COMPONENTS, { count: 2, upTo: true }),
           ready(chosen("readied")),
         ),
       ),
