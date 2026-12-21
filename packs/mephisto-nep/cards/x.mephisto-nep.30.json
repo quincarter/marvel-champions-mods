@@ -12,8 +12,8 @@
   "traits": [],
   "keywords": [],
   "text": {
-    "printed": "When Revealed: Each player sets aside the top X[per_hero] cards of their deck, where X is equal to the number of corrupt counters on each Bargain attachment they have under their control. Otherwise, this card gains surge.\n[star] Boost: Place 1 corrupt counter on each Bargain attachment you control. If no counters were placed this way, shuffle this card into the encounter deck.",
-    "current": "When Revealed: Each player sets aside the top X[per_hero] cards of their deck, where X is equal to the number of corrupt counters on each Bargain attachment they have under their control. Otherwise, this card gains surge.\n[star] Boost: Place 1 corrupt counter on each Bargain attachment you control. If no counters were placed this way, shuffle this card into the encounter deck."
+    "printed": "When Revealed: Each player sets aside the top X[per_hero] cards of their deck, where X is equal to the number of corrupt counters on each Bargain attachment under their control. If no cards were set aside this way, this card gains surge.\n[star] Boost: Place 1 corrupt counter on each Bargain attachment you control. If no counters were placed this way, shuffle this card into the encounter deck.",
+    "current": "When Revealed: Each player sets aside the top X[per_hero] cards of their deck, where X is equal to the number of corrupt counters on each Bargain attachment under their control. If no cards were set aside this way, this card gains surge.\n[star] Boost: Place 1 corrupt counter on each Bargain attachment you control. If no counters were placed this way, shuffle this card into the encounter deck."
   },
   "abilities": [
     {

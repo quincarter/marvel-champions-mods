@@ -4,7 +4,7 @@
   "name": "Spawn Magic",
   "setCode": "mephisto-nep",
   "cycleId": "mephisto-nep",
-  "collectorNumber": "MoD4/5, MoD5/5",
+  "collectorNumber": "MoD5/6, MoD6/6",
   "quantityInSet": 2,
   "unique": false,
   "encounterSetIds": ["mephisto-nep-mother-of-demons"],
@@ -12,15 +12,12 @@
   "traits": [],
   "keywords": [],
   "text": {
-    "printed": "When Revealed: If Call of the Demoness is in play, put the top 2 cards of your discard pile into play each facedown and engaged with you as a Mystic minion. Otherwise, find Call of the Demoness and reveal it.\n[star] Boost: Resolve this card's \"When Revealed\" ability.",
-    "current": "When Revealed: If Call of the Demoness is in play, put the top 2 cards of your discard pile into play each facedown and engaged with you as a Mystic minion. Otherwise, find Call of the Demoness and reveal it.\n[star] Boost: Resolve this card's \"When Revealed\" ability."
+    "printed": "When Revealed: If Lilin Army is in play, put the top 2 cards of the encounter discard pile into play facedown, engaged with you as Lilin minions. Otherwise, deal yourself 1 facedown encounter card.",
+    "current": "When Revealed: If Lilin Army is in play, put the top 2 cards of the encounter discard pile into play facedown, engaged with you as Lilin minions. Otherwise, deal yourself 1 facedown encounter card."
   },
   "abilities": [
     {
       "id": "x.mephisto-nep.44.when-revealed"
-    },
-    {
-      "id": "x.mephisto-nep.44.boost"
     }
   ],
   "flavor": "\"You seek to challenge me!\" —Lilith"

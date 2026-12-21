@@ -1,0 +1,40 @@
+{
+  "id": "x.mephisto-nep.45",
+  "type": "attachment",
+  "name": "Treacherous Heir",
+  "setCode": "mephisto-nep",
+  "cycleId": "mephisto-nep",
+  "collectorNumber": "B4/6",
+  "quantityInSet": 1,
+  "unique": false,
+  "encounterSetIds": ["mephisto-nep-blackheart"],
+  "attachesTo": {
+    "kind": "namedCard",
+    "name": "Blackheart"
+  },
+  "statModifiers": {
+    "sch": 1
+  },
+  "statStars": ["atk"],
+  "boostIcons": 1,
+  "traits": ["TITLE"],
+  "keywords": [],
+  "text": {
+    "printed": "Attach to Blackheart. Otherwise, this card gains surge.\n[star] Blackheart's attacks gain piercing.\nForced Interrupt: When Blackheart activates against you, if you control Black-Hearted, Blackheart attacks the villain instead. Blackheart gets +1 ATK for that attack. At the end of that attack, discard Treacherous Heir and the villain attacks Blackheart.\nHero Action: Choose to either discard a Bargain attachment you control or exhaust your identity → discard this card.",
+    "current": "Attach to Blackheart. Otherwise, this card gains surge.\n[star] Blackheart's attacks gain piercing.\nForced Interrupt: When Blackheart activates against you, if you control Black-Hearted, Blackheart attacks the villain instead. Blackheart gets +1 ATK for that attack. At the end of that attack, discard Treacherous Heir and the villain attacks Blackheart.\nHero Action: Choose to either discard a Bargain attachment you control or exhaust your identity → discard this card."
+  },
+  "abilities": [
+    {
+      "id": "x.mephisto-nep.45.when-revealed"
+    },
+    {
+      "id": "x.mephisto-nep.45.treacherous-heir-constant"
+    },
+    {
+      "id": "x.mephisto-nep.45.forced-interrupt"
+    },
+    {
+      "id": "x.mephisto-nep.45.hero-action"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
   "name": "Black-Hearted",
   "setCode": "mephisto-nep",
   "cycleId": "mephisto-nep",
-  "collectorNumber": "B3/5",
+  "collectorNumber": "B3/6",
   "quantityInSet": 1,
   "unique": true,
   "encounterSetIds": ["mephisto-nep-blackheart"],
@@ -16,15 +16,15 @@
     }
   ],
   "text": {
-    "printed": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When the villain phase begins, if this is the only Bargain attachment you control, look at the top 3 cards of the encounter deck. Put them back in any order.\nResponse: After your turn begins, discard this card → find Blackheart and reveal him. (If he is already in play, he engages you.) Blackheart activates against you.",
-    "current": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nInterrupt: When the villain phase begins, if this is the only Bargain attachment you control, look at the top 3 cards of the encounter deck. Put them back in any order.\nResponse: After your turn begins, discard this card → find Blackheart and reveal him. (If he is already in play, he engages you.) Blackheart activates against you."
+    "printed": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nForced Interrupt: When the villain phase begins, look at the top 3 cards of the encounter deck → discard any of them and put the rest back in any order. If Blackheart is in play, heal all damage from him.\nResponse: After your turn begins, discard this card → find Blackheart and reveal him. (If he is already in play, he engages you.) Blackheart activates against you.",
+    "current": "Peril.\nWhen Revealed: You may attach this card to your identity. If you do not, discard this card and the villain activates against you.\nForced Interrupt: When the villain phase begins, look at the top 3 cards of the encounter deck → discard any of them and put the rest back in any order. If Blackheart is in play, heal all damage from him.\nResponse: After your turn begins, discard this card → find Blackheart and reveal him. (If he is already in play, he engages you.) Blackheart activates against you."
   },
   "abilities": [
     {
       "id": "x.mephisto-nep.24.when-revealed"
     },
     {
-      "id": "x.mephisto-nep.24.interrupt"
+      "id": "x.mephisto-nep.24.forced-interrupt"
     },
     {
       "id": "x.mephisto-nep.24.response"

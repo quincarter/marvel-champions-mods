@@ -40,12 +40,12 @@
       }
     ],
     "text": {
-      "printed": "Permanent.\n[star] Forced Response: At the end of the round (after the first player token is passed), place 1 acceleration token here.\nForced Interrupt: When a card is set aside from a player's deck, put it facedown into Damnation instead.\nIf there are 10[per_hero] cards in Damnation, the players lose the game.",
-      "current": "Permanent.\n[star] Forced Response: At the end of the round (after the first player token is passed), place 1 acceleration token here.\nForced Interrupt: When a card is set aside from a player's deck, put it facedown into Damnation instead.\nIf there are 10[per_hero] cards in Damnation, the players lose the game."
+      "printed": "Permanent.\nForced Interrupt: At the end of the round (after the first player token is passed), place 1 acceleration token here.\nForced Interrupt: When a card is set aside from a player's deck, put it facedown into Damnation instead.\nIf there are 10[per_hero] cards in Damnation, the players lose the game.",
+      "current": "Permanent.\nForced Interrupt: At the end of the round (after the first player token is passed), place 1 acceleration token here.\nForced Interrupt: When a card is set aside from a player's deck, put it facedown into Damnation instead.\nIf there are 10[per_hero] cards in Damnation, the players lose the game."
     },
     "abilities": [
       {
-        "id": "x.mephisto-nep.03b.forced-response"
+        "id": "x.mephisto-nep.03b.forced-interrupt-end-of-round"
       },
       {
         "id": "x.mephisto-nep.03b.forced-interrupt"
