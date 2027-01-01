@@ -70,6 +70,10 @@ blurred, darkened copy of itself. The campaign's own cover (`art.cover`: The Sag
 art behind its other pages) is a full page of comic art, like the official campaigns': `art/pages/30-c8-2.webp`, which is
 also a finale page.
 
+Three more of the story's pages are pictures to earn (`art.extras`), in Extras under Artwork: the Baxter Building for
+winning scenario 1, Giganto for winning scenario 2 and Doomquest for finishing the campaign. They need a game version
+with `art.extras`; an older one plays the campaign without them.
+
 ## Tests
 
 `mc-pack test` plays the campaign through the real campaign runner with a base precon (18 games, all passed on an SDK

@@ -2056,6 +2056,28 @@
     }
   },
   "art": {
-    "cover": "art/pages/30-c8-2.webp"
+    "cover": "art/pages/30-c8-2.webp",
+    "extras": [
+      {
+        "file": "art/pages/06-c2-4.webp",
+        "title": "The Baxter Building",
+        "credit": "Fantastic Four #35 (2021)",
+        "at": { "after": 1 },
+        "translations": { "es": { "title": "El Edificio Baxter" } }
+      },
+      {
+        "file": "art/pages/29-c8-1.webp",
+        "title": "Giganto Attacks",
+        "credit": "Fantastic Four #1 (2018) · Alex Ross variant cover",
+        "at": { "after": 2 },
+        "translations": { "es": { "title": "Giganto ataca" } }
+      },
+      {
+        "file": "art/pages/28-c7-1.webp",
+        "title": "Doomquest",
+        "credit": "Doomquest #1 · Klein variant cover",
+        "at": { "end": true }
+      }
+    ]
   }
 }
