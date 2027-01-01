@@ -65,9 +65,10 @@ Spanish for all his content (project owner, 2026-12-07).
 
 ## Pictures
 
-`cover.webp` (the store cover, 600 x 984) is the project owner's box render (`art/box.webp`, "FAN-MADE BY
-DESIGNHACKER") centred over a blurred, darkened copy of itself. `art/box.webp` is the campaign's own cover
-(`art.cover`, The Saga tile).
+`cover.webp` (the store cover, 600 x 984) is the project owner's box render ("FAN-MADE BY DESIGNHACKER") centred over a
+blurred, darkened copy of itself. The campaign's own cover (`art.cover`: The Saga, the campaign's cover page and the faded
+art behind its other pages) is a full page of comic art, like the official campaigns': `art/pages/30-c8-2.webp`, which is
+also a finale page.
 
 ## Tests
 

@@ -3,7 +3,7 @@
 - Creator: DesignHacker (MC4)
 - Story and balance: waitingforgo; producers: Inkwire, Talleva, JQTNguyen; rules: Apotropaic and Veral; testers and thanks: booklet page 12
 - Booklet: the author's (English)
-- Box render (`art/box.webp`, and the store cover built from it): DesignHacker's Fantastic Four box, sent by the project owner (2026-12-06)
+- Box render (the store cover `cover.webp` is built from it): DesignHacker's Fantastic Four box, sent by the project owner (2026-12-06)
 - Marvel Champions is a trademark of Fantasy Flight Games; Marvel characters belong to Marvel.
 
 ## Pictures
@@ -41,5 +41,5 @@ most, quality 85). The pack author's permission does not cover the Marvel art.
 - `art/pages/27-c6-4.webp` (campaign story page): Imperial War: Imperial Guardians #1 (2025), page; Dan Abnett, Jonathan Hickman, Cory Smith. Source: https://bleedingcool.com/comics/imperial-war-imperial-guardians-1-preview-super-skrullduggery/
 - `art/pages/28-c7-1.webp` (campaign story page): Doomquest Vol 1 1 Klein Variant Textless. Source: https://marvel.fandom.com/wiki/File:Doomquest_Vol_1_1_Klein_Variant_Textless.jpg
 - `art/pages/29-c8-1.webp` (campaign story page): Fantastic Four Vol 6 1 Alex Ross Art Exclusive Variant Textless. Source: https://marvel.fandom.com/wiki/File:Fantastic_Four_Vol_6_1_Alex_Ross_Art_Exclusive_Variant_Textless.jpg
-- `art/pages/30-c8-2.webp` (campaign story page): Fantastic Four Vol 6 1 Remastered Variant Textless. Source: https://marvel.fandom.com/wiki/File:Fantastic_Four_Vol_6_1_Remastered_Variant_Textless.jpg
+- `art/pages/30-c8-2.webp` (campaign story page, and the campaign's cover in the game): Fantastic Four Vol 6 1 Remastered Variant Textless. Source: https://marvel.fandom.com/wiki/File:Fantastic_Four_Vol_6_1_Remastered_Variant_Textless.jpg
 - `art/pages/31-c8-3.webp` (campaign story page): DesignHacker's Fantastic Four campaign booklet, p. 12 (cropped; covered by his permission)
